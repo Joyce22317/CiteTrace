@@ -1,0 +1,112 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>引文研究台</title>
+<style>
+:root{font-family:"Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;color:#182740;background:#f3f6fb;font-size:15px}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}a{color:#304dbe;text-decoration:none}a:hover{text-decoration:underline}
+header{background:#111e38;color:white}.head{max-width:1270px;margin:auto;padding:22px 32px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;align-items:center;gap:12px;font-weight:700}.mark{width:35px;height:35px;display:grid;place-items:center;border-radius:10px;background:#596cee;color:white;font-size:20px}.head a{color:#dce5ff}
+main{max-width:1270px;margin:auto;padding:34px 32px 52px}.hero{background:linear-gradient(117deg,#15284f,#293f84 78%,#3c4f99);padding:31px 35px;color:white;border-radius:20px;box-shadow:0 14px 32px #24386120;margin-bottom:28px}.hero h1{font-size:clamp(29px,4.5vw,46px);margin:0 0 9px;letter-spacing:-.03em}.hero p{margin:0;color:#dde6ff;line-height:1.65}
+.grid{display:grid;grid-template-columns:minmax(330px,0.85fr) minmax(380px,1.15fr);gap:24px;align-items:start}.panel{background:white;border:1px solid #e0e7f3;border-radius:18px;padding:24px;box-shadow:0 8px 28px #2637590a}.panel h2{font-size:21px;margin:0 0 5px}.muted,small{color:#52647d}.muted{margin:0 0 20px;line-height:1.65}.presets{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 18px}
+button.preset,.secondary{background:#eff3ff;color:#314a9c;border:1px solid #dce4fc;border-radius:9px;padding:8px 11px}.preset[aria-pressed=true]{background:#293fa0;color:white;border-color:#293fa0}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wide{grid-column:1/-1}label{display:grid;gap:6px;font-weight:600;font-size:13px}input:not([type=checkbox]){width:100%;padding:10px;border:1px solid #d6deec;border-radius:9px;background:#fcfdff;color:#152740}input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #8698ff;outline-offset:3px}
+details{margin:16px 0}summary{cursor:pointer;font-weight:650;color:#374970}.mode{display:flex;align-items:center;gap:8px;margin:16px 0}.mode input{accent-color:#3c54c9}.primary{display:block;width:100%;padding:12px;background:#344cc2;color:white;font-weight:700;border:0;border-radius:10px}.primary:disabled{opacity:.55;cursor:wait}.error{color:#a52335;min-height:1em;margin:10px 0 0}
+.heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.badge{border-radius:20px;padding:3px 10px;background:#e6eeff;color:#304b9f;font-size:12px;white-space:nowrap}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:17px 0}.stat{background:#f1f4fe;border-radius:11px;padding:10px}.stat b{display:block;font-size:25px;color:#29409d}.stat span{font-size:12px;color:#536382}.track{height:7px;background:#e9eef9;border-radius:8px;overflow:hidden;margin:8px 0 2px}.track div{height:100%;background:#5970ed;transition:width .3s}.links{display:flex;gap:16px;flex-wrap:wrap;margin:13px 0}.activity{padding-left:20px;color:#4e617d;font-size:13px;margin-bottom:0}.activity li{padding:3px 0}.history{margin-top:20px}.history-list{max-height:240px;overflow:auto;margin-top:12px}.run{display:grid;grid-template-columns:minmax(105px,.7fr) 1fr auto;gap:7px;width:100%;text-align:left;border:0;background:white;border-bottom:1px solid #edf1f7;padding:10px 5px;color:#263b5f}.run:hover,.run[aria-current=true]{background:#eef2ff}.run code{font-size:11px;overflow:hidden;text-overflow:ellipsis}.run small{text-align:right}
+@media(max-width:820px){.grid{grid-template-columns:1fr}main,.head{padding-inline:16px}.hero{padding:23px}.panel{padding:19px}}@media(max-width:460px){.stats{grid-template-columns:1fr 1fr}.run{grid-template-columns:1fr auto}.run code{display:none}}
+</style>
+<header><div class="head"><div class="brand"><span class="mark" aria-hidden="true">引</span> 引文研究台</div><a id="research" href="/output/sjtu-学术影响力调研报告.html">打开综合报告 ↗</a></div></header>
+<main>
+<section class="hero"><h1>学者引用调查</h1><p>从代表作出发核查后续论文，查看原文证据、引用用途和可追溯的判断。</p></section>
+<div class="grid"><section class="panel"><h2>发起调查</h2><p class="muted">选择预设，或填写一位新的学者。</p>
+<div class="presets" aria-label="学者预设"><button class="preset" data-preset="custom" aria-pressed="true">自定义</button><button class="preset" data-preset="wang" aria-pressed="false">王瑞</button><button class="preset" data-preset="chen" aria-pressed="false">陈露</button><button class="preset" data-preset="yu" aria-pressed="false">俞凯</button></div>
+<form id="form"><div class="fields" id="identity">
+<label>学者姓名<input name="name" required placeholder="例如 Danqi Chen" maxlength="100"></label>
+<label>机构<input name="affiliation" placeholder="例如 Princeton University" maxlength="150"></label>
+<label class="wide">OpenAlex 作者 ID<input name="openalex_id" placeholder="例如 A5051064208" maxlength="100"></label>
+</div>
+<details><summary>身份线索与调查范围</summary><div class="fields" style="margin-top:12px">
+<label class="custom">英文署名或别名<input name="alias" placeholder="多项用逗号分隔"></label><label class="custom">ORCID<input name="orcid" placeholder="0000-0000-0000-0000"></label>
+<label class="wide custom">官方主页<input name="homepage" type="url" placeholder="https://…"></label>
+<label class="wide">代表作研究词<input name="keywords" placeholder="例如 summarization，多项用逗号分隔"></label>
+<label>代表作数量<input name="representatives" type="number" min="1" max="8" value="2" required></label><label>每篇后续论文上限<input name="candidates_per_work" type="number" min="1" max="60" value="3" required></label>
+</div></details>
+<label>API Key <input name="api_key" type="password" autocomplete="off" maxlength="1024" placeholder="留空时读取本机 .env"></label>
+<details><summary>模型服务设置</summary><div class="fields" style="margin-top:12px">
+<label class="wide">Base URL<input name="base_url" type="url" placeholder="https://models.sjtu.edu.cn/api/v1"></label>
+<label>聊天模型<input name="model" placeholder="deepseek-chat"></label>
+<label>推理模型<input name="reasoner_model" placeholder="deepseek-reasoner"></label>
+</div></details>
+<label class="mode"><input name="catalog_only" type="checkbox">仅验证身份并检索候选论文</label>
+<button type="submit" class="primary">开始调查</button><p class="error" id="error" role="alert"></p></form></section>
+<div><section class="panel"><div class="heading"><div><h2>调查进度</h2><p class="muted" id="selected">选择一条运行记录</p></div><span class="badge" id="status">未选择</span></div>
+<div class="stats" id="stats"></div><div class="track" role="progressbar" id="progress" aria-label="子任务完成度" aria-valuemin="0" aria-valuemax="100"><div style="width:0%"></div></div><small id="fraction">尚无运行数据</small>
+<div class="links" id="links"></div><ol class="activity" id="activity"></ol></section>
+<section class="panel history"><div class="heading"><h2>运行记录</h2><button class="secondary" id="reload" type="button">刷新</button></div><div class="history-list" id="history"></div></section></div></div></main>
+<script>
+const byId=id=>document.getElementById(id);
+const ui={preset:'custom',selected:null,runs:[]};
+const labels={running:'进行中',processing:'核查结束，整理报告',complete:'报告已生成',catalog:'候选检索完成',failed:'运行失败',waiting:'等待启动'};
+const events={tool_result:'工具返回',verdict:'验收裁决',model_blocked:'模型调用受阻',catalog_blocked:'文献检索受阻',run_started:'启动调查',step_budget_exhausted:'补查步数用尽'};
+const terms={fetch_fulltext:'获取全文',locate_citation:'定位引文',read_span:'扩读原文',find_open_version:'查找开放版本',lookup_official:'查询官方出处',resolve_author:'核对作者',approve:'通过',narrow:'收窄结论',reject:'未通过',needs_more:'需要补证'};
+function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
+function link(text,url){const node=el('a',text);node.href=url;node.target='_blank';node.rel='noopener';return node;}
+async function request(url,body){const response=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined);const data=await response.json();if(!response.ok)throw Error(data.error);return data;}
+function selectPreset(value){
+ ui.preset=value;
+ document.querySelectorAll('.preset').forEach(p=>p.setAttribute('aria-pressed',p.dataset.preset===value));
+ const custom=value==='custom';
+ byId('identity').hidden=!custom;byId('identity').style.display=custom?'grid':'none';
+ document.querySelectorAll('#identity input,.custom input').forEach(input=>input.disabled=!custom);
+ document.querySelectorAll('.custom').forEach(node=>node.style.display=custom?'grid':'none');
+}
+function renderHistory(){
+ byId('history').replaceChildren(...ui.runs.map(r=>{
+ const b=el('button',undefined,'run');b.type='button';b.setAttribute('aria-current',r.id===ui.selected);
+ b.append(el('strong',r.name),el('code',r.id),el('small',labels[r.status]||r.status));
+ b.addEventListener('click',()=>{ui.selected=r.id;renderRun(r);renderHistory();poll();});return b;}));
+}
+function renderRun(r){
+ byId('selected').textContent=r.name+(r.affiliation?' · '+r.affiliation:'');
+ byId('status').textContent=labels[r.status]||r.status;
+ const counts=r.counts;
+ byId('stats').replaceChildren(...[['纳入配对','pairs'],['取得全文','fulltext'],['正文通过','approved'],['正向通过','positive']].map(([label,key])=>{
+ const x=el('div',undefined,'stat');x.append(el('b',counts[key]),el('span',label));return x;}));
+ const fraction= counts.tasks?Math.round(100*counts.finished/counts.tasks):0;
+ byId('progress').firstElementChild.style.width=fraction+'%';byId('progress').setAttribute('aria-valuenow',fraction);
+ byId('fraction').textContent=counts.tasks?counts.finished+' / '+counts.tasks+' 个正文及身份子任务已结束':'正在登记身份、代表作与候选';
+ const links=byId('links');links.replaceChildren();
+ if(r.report)links.append(link('查看个人报告 ↗',r.report),link('证据 JSON',r.report.replace('report.html','evidence.json')));
+ if(counts.pairs)links.append(link('候选记录','/runs/'+encodeURIComponent(r.id)+'/catalog.json'));
+ if(['catalog','failed','processing'].includes(r.status)){
+  const b=el('button','继续调查','secondary');b.addEventListener('click',async()=>{try{
+    const key=byId('form').elements.api_key;
+    await request('/api/resume',{id:r.id,api_key:key.value});key.value='';await poll();
+  }catch(e){byId('error').textContent=e.message;}});links.append(b);
+ }
+ byId('activity').replaceChildren(...r.activity.map(e=>el('li',(events[e.kind]||e.kind)+(e.message?' · '+(terms[e.message]||e.message):''))));
+}
+async function list(){
+ const d=await request('/api/runs');ui.runs=d.runs;byId('research').hidden=!d.reports.includes('research');
+ if(!ui.selected&&ui.runs.length)ui.selected=(ui.runs.find(r=>r.id.startsWith('ui-'))||ui.runs.find(r=>r.report)||ui.runs[0]).id;
+ const item=ui.runs.find(r=>r.id===ui.selected);if(item)renderRun(item);renderHistory();
+}
+async function poll(){
+ if(!ui.selected)return;
+ try{const id=ui.selected;const run=await request('/api/runs/'+encodeURIComponent(id));if(id!==ui.selected)return;
+ const idx=ui.runs.findIndex(r=>r.id===run.id);if(idx>=0)ui.runs[idx]=run;else ui.runs.unshift(run);
+ renderRun(run);renderHistory();}catch(e){if(!ui.runs.some(r=>r.id===ui.selected))byId('status').textContent='正在启动';}
+}
+document.querySelectorAll('.preset').forEach(p=>p.addEventListener('click',()=>selectPreset(p.dataset.preset)));
+byId('reload').addEventListener('click',()=>list().catch(e=>byId('error').textContent=e.message));
+byId('form').addEventListener('submit',async event=>{
+ event.preventDefault();const form=event.currentTarget,button=form.querySelector('[type=submit]');
+ byId('error').textContent='';button.disabled=true;
+ try{
+ const data=Object.fromEntries(new FormData(form));data.preset=ui.preset;
+ for(const k of ['representatives','candidates_per_work'])data[k]=Number(data[k]);
+ data.catalog_only=form.elements.catalog_only.checked;
+ const result=await request('/api/runs',data);form.elements.api_key.value='';ui.selected=result.id;
+ renderRun({id:result.id,name:data.name||document.querySelector('.preset[aria-pressed=true]').textContent,
+   affiliation:data.affiliation,status:'waiting',counts:{pairs:0,fulltext:0,approved:0,positive:0,tasks:0},activity:[]});
+ await poll();
+ }catch(e){byId('error').textContent=e.message;}finally{button.disabled=false;}
+});
+selectPreset('custom');list().catch(e=>byId('error').textContent=e.message);setInterval(poll,4500);
+</script></html>

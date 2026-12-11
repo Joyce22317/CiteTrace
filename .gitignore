@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# CiteTrace local artifacts
+.env
+.env.*
+!.env.example
+runs/
+__pycache__/
+.pytest_cache/
+.venv/
+_build/
+output/
+*.pyc

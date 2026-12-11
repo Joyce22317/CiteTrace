@@ -1,2 +1,164 @@
-# CiteTrace
-CiteTrace is an evidence-grounded AI agent for scholarly citation and impact analysis. It integrates parallel citation analysis, author identity verification, autonomous tool calling, and independent validation to investigate how academic contributions are adopted, evaluated, and extended, generating reliable and traceable research reports.
+# CiteTrace · 学者引用调研智能体
+
+CiteTrace 从指定学者出发筛选代表作，核查后续研究怎样采用、扩展、复用或评价这些成果。中文报告把每项结论连接到所读论文的版本、原文短引、位置以及验收记录。
+
+## 快速启动
+
+```powershell
+git clone https://github.com/Joyce22317/CiteTrace.git
+cd CiteTrace
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python scripts/scholar_ui.py
+```
+
+需要 Python 3.10+。macOS 和 Linux 使用 .venv/bin/python。首次可用 1 篇代表作、每篇 2–3 篇后续论文验证流程。
+
+## 本地研究台
+
+在项目根目录运行 `python scripts/scholar_ui.py`，打开 [引文研究台](http://127.0.0.1:8765/)。
+可用三位学者预设，也可填写新的学者、机构和身份线索。折叠区可以调整代表作数量与每篇的后续论文上限。
+调查由现有 CLI 在后台执行，网页显示运行状态、正文验收、正向证据数量和报告链接。
+填写 API Key 即可发起本轮调查。「模型服务设置」可以自定义 Base URL、聊天模型和可选推理模型。直接使用交大服务时可保留默认地址和模型。已有本机 .env 时，API Key 可以留空。
+
+UI 把密钥传给本轮本地子进程，成功提交后清空输入框。密钥不会写入运行配置、日志、报告或浏览器存储。续跑时可重新输入，或从本机 .env 读取。服务只监听本机回环地址。
+
+从学者身份线索出发调查代表作的后续直接引文。系统保存文献图谱结果、公开全文版本、原文引用位置、官方身份材料和两级裁决，并生成有证据编号的中文 HTML 报告。
+
+## 安装与模型
+
+使用 Python 3.10 或更新版本。在项目根目录执行。
+
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements-dev.txt
+Copy-Item .env.example .env
+~~~
+
+在 .env 设置模型标识、地址与对应的凭据。模型标识以账户可实际调用的服务为准。模型角色配置的优先级依次为角色环境、角色 JSON、默认 JSON、通用环境。正文、身份和复核可共用模型，也可在 JSON 的 models.body、models.identity、models.verifier 中分别设置。
+
+| 服务 | Provider | Base URL | 密钥设置 |
+| --- | --- | --- | --- |
+| DeepSeek | deepseek | https://api.deepseek.com | LLM_API_KEY 或 DEEPSEEK_API_KEY |
+| OpenAI | openai | https://api.openai.com/v1 | LLM_API_KEY 或 OPENAI_API_KEY |
+| 第三方兼容 | compatible | 供应商的 HTTPS Base URL | LLM_API_KEY 或由 LLM_KEY_ENV 指定其他环境变量 |
+| 本地兼容 | compatible | 例如 http://127.0.0.1:11434/v1 | 按本地服务要求设置，可为空 |
+
+使用支持 chat/completions 的模型。支持 JSON 模式时设置 LLM_JSON_MODE=true。无需 JSON 模式时接口仍会校验对象、参数与枚举，并在限制内重试。max_tokens 等参数需符合所选接口约束。Rui、Lu、Kai 及 Danqi 的已运行配置记录了实际用过的 MiniMax 中国区套餐和密钥变量名。用其他服务复现时可删除该配置的 models 字段以继承 .env，也可替换相应的 provider、base_url、model、key_env 和 json_mode。模型密钥只放环境变量、.env 或密码管理工具。
+
+学术来源支持 OpenAlex 与 Semantic Scholar。OpenAlex 可选 OPENALEX_API_KEY，限额不足时根据官方文档配置免费凭据。Semantic Scholar 使用 SEMANTIC_SCHOLAR_API_KEY，程式按域名限速并记录限流。启用 official_search 需提供 Tavily 的 TAVILY_API_KEY，或指定 official_directories 中的公开官方名录。搜索服务只发现候选 URL，正式身份材料从源网页重新读取。期刊、学术组织和学校有各自的访问规则，系统受限时查找公开版本并保留失败原始记录。
+
+[OpenAlex API](https://help.openalex.org/api/) · [Semantic Scholar Academic Graph API](https://api.semanticscholar.org/api-docs) · [DeepSeek JSON 输出](https://api-docs.deepseek.com/guides/json_mode/)
+
+### 上海交通大学模型服务
+
+将以下变量写入项目目录下的 .env。课程的 sjtu_ 配置从这组变量取得模型和地址。写入 .env 的这三个变量覆盖同名继承环境变量。需要临时切换模型时可设置 LLM_MODEL 或角色级变量。
+
+~~~dotenv
+DEEPSEEK_BASE_URL=https://models.sjtu.edu.cn/api/v1
+DEEPSEEK_MODEL=deepseek-chat
+DEEPSEEK_API_KEY=
+DEEPSEEK_REASONER_MODEL=deepseek-reasoner
+~~~
+
+常规 Agent 动作和基本验收使用 DEEPSEEK_MODEL。组引、实质性影响、作者身份和人工复核默认路由到 DEEPSEEK_REASONER_MODEL，验收发现的证据缺口可触发一次推理补查。路由保持原任务、验收层和预算。两个模型使用同一 Base URL、密钥、并发门控和持久配额。可在配置中用 routing.judge=all 把全部语义验收交给推理模型，或用 routing.enabled=false 禁用双模型。结构化动作与报告只使用最终回答，报告模板、原文校验、计数与来源绑定由程序处理。
+
+同一服务主机与凭据在本机共享持久配额账本。交大服务默认每分钟 10 次请求、30 万 Token，每滚动七日 10 亿 Token。请求前保守预留输入与最大输出，服务返回用量后按实际值结算。其他兼容服务可以设置 LLM_RPM、LLM_TPM 和 LLM_WEEKLY_TOKENS。429 根据 Retry-After 与指数退避暂停同一配额的请求。运行目录的 model-usage.json 记录返回的实际 Token，并单列未返回用量的请求。
+
+~~~powershell
+python -m citation_audit batch configs/sjtu_rui_wang.json configs/sjtu_lu_chen.json configs/sjtu_kai_yu.json
+python scripts/candidate_census.py runs/course-rui-wang runs/course-lu-chen runs/course-kai-yu --output runs/sjtu-census
+~~~
+
+### 扩样、查看状态和自动生成汇总
+
+先用 sjtu_ 配置运行任一学者。输出目录独立保存模型动作、裁决、证据和报告。
+
+~~~powershell
+python -m citation_audit run --config configs/sjtu_rui_wang.json --output runs/wang-my-audit
+python scripts/expand_sample.py runs/wang-my-audit runs/wang-larger --per-work 20
+python scripts/sjtu_progress.py 'wang-*'
+python -m citation_audit resume runs/wang-larger
+python -m citation_audit check runs/wang-larger
+~~~
+
+扩样复用原运行的检查点，结束后生成对应的 report.html。每篇代表作的候选扫描上限由 candidate_scan 控制，核查上限由 candidates_per_work 控制。规模须纳入原配置的发表年份、引用年份和预算考虑。需要超过现有候选扫描上限时，复制配置并调高 candidate_scan 及相应的工具、网络和模型预算，使用新运行目录。
+
+多位学者的自动汇总使用 scripts/sjtu_batch.py，输入是已扩样的目录。运行过程中使用 sjtu_progress.py 查看各分支任务状态、请求及 Token。批处理逐个校验产物，通过后生成指定汇总 HTML。若运行中断，用原参数启动同一批处理可续跑现有独立目录。等待超时会给出源运行路径。
+
+## 运行与回查
+
+~~~powershell
+python -m citation_audit run --config configs/rui_wang.json --output runs/rui-demo
+python -m citation_audit run --config configs/lu_chen.json --output runs/lu-demo
+python -m citation_audit run --config configs/kai_yu.json --output runs/kai-demo
+python -m citation_audit run --config configs/danqi_chen.json --output runs/danqi-demo
+python -m citation_audit batch configs/rui_wang.json configs/lu_chen.json configs/kai_yu.json
+python -m citation_audit resume runs/lu-demo
+python -m citation_audit check runs/lu-demo
+python -m citation_audit replay runs/lu-demo
+python -m pytest -q
+~~~
+
+复制 configs/custom_scholar.json 可以新增学者。配置姓名、机构、主页、作者 ID 或 ORCID。中文姓名可以在 aliases 追加论文署名使用的英文姓名。遇同名时，核对作者 ID 与身份锚点，可填少数经过校方主页和署名核实的 DOI，系统仍会自动筛选代表作。身份资料不足或线索冲突时保留候选并停止调查。
+
+~~~powershell
+python -m citation_audit run --name "Your Scholar" --affiliation "Your University" --openalex-id A1234567890 --catalog-only
+python -m citation_audit resume --run-id RUN_ID
+python -m citation_audit replay runs/lu-demo --task TASK_ID
+python -m citation_audit revise runs/lu-demo --task TASK_ID --url https://institution.edu/source --author "调查员" --reason "补充公开版本或官方来源"
+python -m citation_audit recertify runs/lu-demo --claim CLAIM_ID --author "调查员" --reason "指出待核验的原文归因"
+python -m citation_audit check runs/lu-demo --revision REVISION_ID --historical
+~~~
+
+以上用大写标识的位置应替换为实际运行记录，目录型输入也支持绝对路径。身份任务追加官方来源时同时传 --slot 署名位次。--catalog-only 可在模型不可用时验证身份、发表记录和引文方向。resume 继续同目录的未完任务，保留已完成的任务和已消耗预算。每个目录同一时刻只运行一个写入进程。遇限流、模型鉴权或超时先排查凭据与服务配置，再用原目录恢复。步数已耗尽的任务保留停止原因，可通过新增公开材料或新的调查范围触发后续调查。
+
+## Agent 架构与设计亮点
+
+```mermaid
+flowchart LR
+    UI[Web UI 或 CLI] --> CAT[身份消歧与文献候选登记]
+    CAT --> CTRL[Controller 与有限步 Agent Loop]
+    CTRL --> BODY[正文取证]
+    CTRL --> ID[官方身份取证]
+    BODY --> CHECK[确定性证据校验]
+    ID --> CHECK
+    CHECK --> JUDGE[独立语义验收]
+    JUDGE --> REPORT[可视化 HTML 与结构化证据]
+    JUDGE -->|证据缺口| CTRL
+    CTRL <--> STATE[(SQLite 与原文快照)]
+    CHECK <--> STATE
+```
+
+- **从引文关系进入正文语境**。把每对代表作和后续论文作为独立任务，验证后续论文具体采用、复用、扩展、比较或背景提及。
+- **双路取证与两级验收**。正文与身份独立取证，程序复查位置、版本和署名，语义模型核对归因和表述强度。验收反馈可触发补查。
+- **按任务复杂度路由模型**。常规动作与复杂验收可以使用不同模型，共享限速、Token 账本及退避策略。
+- **记录可回放、运行可恢复**。证据编号连接原文、裁决和报告。扩样复用有效快照和检查点，人工修订单独保存。
+
+详细模块与报告生成说明见 [架构与复现](docs/architecture.md)。
+
+## 数据路径和预算
+
+- Catalog 先验证身份，再从限定年份的发表目录中按被引数或发表年份选代表作。候选排序、公开版本偏好、研究词、抽样上限和排除理由可查。OpenAlex 用 cites 拉取结果并对 referenced_works 做反向确认，Semantic Scholar 使用 citations 返回的 citingPaper 字段。
+- Controller 并发派发正文与身份任务，统一注册工具、检查参数、记录动作、限重并控制模型、工具及 HTTP 预算。Agent Loop 按当前原文和缺口决定扩读、换版本、核验身份、提交或停止。
+- 程序回查实际版本、参考条目、正文标记、原文偏移和署名位次。独立 LLM Verifier 判断文献归因、评价主体及语义，按需把缺口送回原任务。报告从通过的裁决生成。
+- SQLite 保存任务、证据、调用、主张和裁决。快照按 SHA-256 定位、校验并复用。调用先登记，失败与中断状态单独记录。发生中断且远程调用结果未知时保留原预算消耗，恢复时跳过有效的已提交结果。
+- 每个任务最大步数是 max_steps，工具预算是 tool_budget，请求预算是 network_budget，重试也消耗 HTTP 或模型预算。model_budget 给 Agent 和 Verifier 共用，verifier_reserve 从 Agent 上限中预留。concurrency 控制任务并行数，各模型角色可降低自己的并行请求数。
+
+## 文件和统计
+
+| 路径 | 用途 |
+| --- | --- |
+| citation_audit/catalog.py | 目标消歧、发表记录筛选、直接引文、版本归并 |
+| citation_audit/fulltext.py、identity.py | PDF/HTML、参考条目定位、候选身份官方核查 |
+| citation_audit/controller.py、llm.py | 共用调查循环和兼容模型客户端 |
+| citation_audit/state.py、verify.py、report.py | 检查点、回查、两级验收和导出 |
+| runs/<运行目录>/report.html | 浏览器可打开的中文报告 |
+| evidence.json、coverage.json、catalog.json | 双方作品、快照、证据、筛选、覆盖分母 |
+| events.json、actions.json、verdicts.json、failures.json | 动态决策与原始调用记录索引 |
+| state.sqlite3、snapshots/ | 完整状态与原始响应、文本及模型动作快照 |
+| original/、R-*.html | 首次输出及后续修订，修订理由和关联裁决见 revisions.json |
+
+统计按代表作和后续作品配对，单篇代表作下的不同版本、不同正文位置只计一次。全文缺失、正文未定位、已定位但未验收、身份未确认分别记录。组引会降低归因强度，PDF 栏序和页内字符偏移按程序规范化文本解释，报告页码为 PDF 文件页序。早期在线版本与正式出版日期有时冲突。身份查询只核查有限人次，联合结论需要正文正向材料和同篇作品的已核实署名同时成立。冻结日期为下次运行前的有效配置，在线索引会更新。
+
+此研究软件按两份本地设计资料独立实现。xcientist 用于了解设计参考，项目没有复制该仓库源码。发布代码包前应核对 .env、环境密钥和运行目录准入。保留输入与可回查 URL，按来源许可和课程提交渠道决定是否分发全文快照。

@@ -1,0 +1,28 @@
+{
+  "scholar": {
+    "name": "YOUR SCHOLAR NAME",
+    "aliases": [],
+    "affiliation": "YOUR UNIVERSITY",
+    "homepage": "",
+    "research_terms": [],
+    "identity_dois": []
+  },
+  "source": "openalex",
+  "work_years": [2015, 2026],
+  "citation_years": [2015, 2026],
+  "representative_rule": "most_cited",
+  "candidate_rule": "open_then_cited",
+  "representatives": 2,
+  "publication_scan": 80,
+  "candidate_scan": 60,
+  "candidates_per_work": 4,
+  "official_search": false,
+  "identity_candidates": 2,
+  "max_steps": 6,
+  "model_budget": 140,
+  "verifier_reserve": 30,
+  "tool_budget": 165,
+  "network_budget": 250,
+  "timeout": 35,
+  "concurrency": 3
+}

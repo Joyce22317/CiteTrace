@@ -1,0 +1,50 @@
+{
+  "source": "openalex",
+  "work_years": [
+    2015,
+    2026
+  ],
+  "citation_years": [
+    2015,
+    2026
+  ],
+  "representatives": 1,
+  "candidate_scan": 20,
+  "candidates_per_work": 2,
+  "publication_scan": 30,
+  "identity_candidates": 1,
+  "official_search": false,
+  "max_steps": 5,
+  "tool_budget": 165,
+  "model_budget": 32,
+  "verifier_reserve": 8,
+  "network_budget": 250,
+  "concurrency": 3,
+  "timeout": 35,
+  "models": {
+    "default": {
+      "provider": "compatible",
+      "base_url": "https://api.minimaxi.com/v1",
+      "model": "MiniMax-M3.1-Flash",
+      "key_env": "MINIMAX_CN_API_KEY",
+      "max_tokens": 2500,
+      "temperature": 0.1,
+      "concurrency": 2,
+      "max_retries": 3
+    }
+  },
+  "candidate_deprioritize_terms": [
+    "survey",
+    "systematic review",
+    "taxonomy"
+  ],
+  "scholar": {
+    "name": "Danqi Chen",
+    "affiliation": "Princeton University",
+    "openalex_id": "A5051064208",
+    "homepage": "https://www.cs.princeton.edu/people/profile/danqic",
+    "identity_dois": [
+      "10.18653/v1/2020.emnlp-main.550"
+    ]
+  }
+}

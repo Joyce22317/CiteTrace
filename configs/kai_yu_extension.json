@@ -1,0 +1,84 @@
+{
+  "source": "openalex",
+  "work_years": [
+    2015,
+    2026
+  ],
+  "citation_years": [
+    2015,
+    2026
+  ],
+  "representatives": 1,
+  "candidate_scan": 65,
+  "candidates_per_work": 5,
+  "publication_scan": 80,
+  "identity_candidates": 2,
+  "official_search": true,
+  "max_steps": 6,
+  "tool_budget": 165,
+  "model_budget": 90,
+  "verifier_reserve": 20,
+  "network_budget": 160,
+  "concurrency": 3,
+  "timeout": 35,
+  "models": {
+    "default": {
+      "provider": "compatible",
+      "base_url": "https://api.minimaxi.com/v1",
+      "model": "MiniMax-M3.1-Flash",
+      "key_env": "MINIMAX_CN_API_KEY",
+      "max_tokens": 2500,
+      "temperature": 0.1,
+      "concurrency": 2,
+      "max_retries": 3
+    }
+  },
+  "scholar": {
+    "name": "俞凯",
+    "aliases": [
+      "Kai Yu"
+    ],
+    "homepage": "https://www.cs.sjtu.edu.cn/jiaoshiml/yukai.html",
+    "affiliation": "Shanghai Jiao Tong University",
+    "affiliation_aliases": [
+      "上海交通大学"
+    ],
+    "openalex_id": "A5043098653",
+    "identity_dois": [
+      "10.18653/v1/2024.findings-emnlp.498",
+      "10.18653/v1/2021.acl-long.198"
+    ],
+    "research_terms": [
+      "speech",
+      "text-to-sql",
+      "speaker recognition",
+      "dialogue"
+    ]
+  },
+  "work_keywords": [
+    "speech",
+    "text-to-sql",
+    "speaker recognition",
+    "dialogue"
+  ],
+  "candidate_deprioritize_terms": [
+    "survey",
+    "systematic review",
+    "taxonomy"
+  ],
+  "work_exclude_title_terms": [
+    "survey",
+    "systematic review"
+  ],
+  "candidate_keywords": [
+    "improving",
+    "optimization",
+    "flow-matching",
+    "flow matching"
+  ],
+  "official_domains": [
+    "microsoft.com",
+    "alibabagroup.com",
+    "tencent.com"
+  ]
+}

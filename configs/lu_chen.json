@@ -1,0 +1,80 @@
+{
+  "source": "openalex",
+  "work_years": [
+    2015,
+    2026
+  ],
+  "citation_years": [
+    2015,
+    2026
+  ],
+  "representatives": 2,
+  "candidate_scan": 60,
+  "candidates_per_work": 4,
+  "publication_scan": 80,
+  "identity_candidates": 2,
+  "official_search": true,
+  "max_steps": 6,
+  "tool_budget": 165,
+  "model_budget": 140,
+  "verifier_reserve": 30,
+  "network_budget": 250,
+  "concurrency": 3,
+  "timeout": 35,
+  "models": {
+    "default": {
+      "provider": "compatible",
+      "base_url": "https://api.minimaxi.com/v1",
+      "model": "MiniMax-M3.1-Flash",
+      "key_env": "MINIMAX_CN_API_KEY",
+      "max_tokens": 2500,
+      "temperature": 0.1,
+      "concurrency": 2,
+      "max_retries": 3
+    }
+  },
+  "scholar": {
+    "name": "陈露",
+    "aliases": [
+      "Lu Chen"
+    ],
+    "homepage": "https://cs.sjtu.edu.cn/en/jiaoshiml/chenlu.html",
+    "affiliation": "Shanghai Jiao Tong University",
+    "affiliation_aliases": [
+      "上海交通大学"
+    ],
+    "openalex_id": "A5100605093",
+    "identity_dois": [
+      "10.18653/v1/2021.naacl-main.441",
+      "10.1109/tpami.2023.3298895"
+    ],
+    "research_terms": [
+      "text-to-sql",
+      "dialogue",
+      "reading comprehension",
+      "natural language processing"
+    ]
+  },
+  "work_keywords": [
+    "text-to-sql",
+    "dialogue",
+    "reading comprehension",
+    "natural language processing"
+  ],
+  "candidate_deprioritize_terms": [
+    "survey",
+    "systematic review",
+    "taxonomy"
+  ],
+  "work_exclude_title_terms": [
+    "survey",
+    "systematic review"
+  ],
+  "candidate_keywords": [
+    "text-to-sql",
+    "document",
+    "benchmark",
+    "web",
+    "multimodal"
+  ]
+}

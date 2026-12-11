@@ -1,0 +1,76 @@
+{
+  "source": "openalex",
+  "work_years": [
+    2015,
+    2026
+  ],
+  "citation_years": [
+    2015,
+    2026
+  ],
+  "representatives": 2,
+  "candidate_scan": 80,
+  "candidates_per_work": 3,
+  "publication_scan": 80,
+  "identity_candidates": 2,
+  "official_search": true,
+  "max_steps": 4,
+  "tool_budget": 165,
+  "model_budget": 140,
+  "verifier_reserve": 30,
+  "network_budget": 250,
+  "concurrency": 3,
+  "timeout": 35,
+  "models": {
+    "default": {
+      "provider": "deepseek",
+      "max_tokens": 900,
+      "timeout": 45,
+      "max_retries": 3,
+      "json_mode": true,
+      "thinking": "disabled"
+    }
+  },
+  "scholar": {
+    "name": "王瑞",
+    "aliases": [
+      "Rui Wang"
+    ],
+    "homepage": "https://cs.sjtu.edu.cn/en/jiaoshiml/wangrui.html",
+    "affiliation": "Shanghai Jiao Tong University",
+    "affiliation_aliases": [
+      "上海交通大学"
+    ],
+    "openalex_id": "A5100431149",
+    "identity_dois": [
+      "10.1162/tacl_a_00642",
+      "10.2197/ipsjjip.28.413"
+    ],
+    "research_terms": [
+      "machine translation",
+      "translation strategy",
+      "multilingual",
+      "domain adaptation"
+    ]
+  },
+  "work_keywords": [
+    "machine translation",
+    "translation strategy",
+    "multilingual",
+    "domain adaptation"
+  ],
+  "candidate_deprioritize_terms": [
+    "survey",
+    "systematic review",
+    "taxonomy"
+  ],
+  "work_exclude_title_terms": [
+    "survey",
+    "systematic review"
+  ],
+  "candidate_keywords": [
+    "translation",
+    "translate",
+    "multilingual"
+  ]
+}
