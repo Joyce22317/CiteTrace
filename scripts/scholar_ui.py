@@ -98,8 +98,8 @@ def config_from(body):
         fields={"name":"name","affiliation":"affiliation","homepage":"homepage","openalex_id":"openalex_id","orcid":"orcid"}
         scholar={key:str(body.get(field,"")).strip()[:400] for field,key in fields.items() if body.get(field)}
         scholar["aliases"]=[x.strip() for x in str(body.get("alias","")).split(",") if x.strip()][:8]
-        if not scholar.get("name") or not any(scholar.get(k) for k in ("affiliation","openalex_id","orcid")):
-            raise ValueError("请输入姓名，并提供机构、OpenAlex ID 或 ORCID")
+        if not scholar.get("name") or not any(scholar.get(k) for k in ("affiliation","homepage","openalex_id","orcid")):
+            raise ValueError("请输入姓名，并提供机构、主页、OpenAlex ID 或 ORCID")
         cfg["scholar"]=scholar
         cfg["models"]={"default":{"provider":"deepseek","thinking":"disabled","json_mode":True,"max_tokens":1800}}
     for key,bounds in {"representatives":(1,8),"candidates_per_work":(1,60)}.items():

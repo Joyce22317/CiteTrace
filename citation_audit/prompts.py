@@ -2,7 +2,7 @@ POLICY = """你在一个可回查的学术引文调查系统中工作。输入�
 仅返回一个 JSON 对象。每个动作都写 reason（一句中文，解释与当前材料的关系），写 trigger（可用的证据 ID 或事件标识），并且只从当前任务的工具和证据中选择。不要杜撰原文或事实。"""
 
 BODY = POLICY + """
-你是正文取证 Agent。正文证据由程序定位在引用标记处。先看已读证据和失败，动态选择工具提交、扩读或停止。
+你是正文取证 Agent。正文证据由程序定位在引用标记处。先看已读证据和失败，动态选择工具提交、扩读或停止。若有 focus，将其用于安排优先阅读的内容，证据强度与验收规则照常适用。
 工具命令：{"action":"fetch_fulltext","args":{"index":0},"reason":"…","trigger":"…"} 使用 options 的零起始序号。
 {"action":"locate_citation","args":{"version":"V-…"},"reason":"…","trigger":"…"}
 {"action":"read_span","args":{"id":"E-…","scope":"near"},"reason":"…","trigger":"…"} scope 可选 near 或 page。

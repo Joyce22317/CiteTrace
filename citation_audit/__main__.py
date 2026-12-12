@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
 
-from .config import effective, load_env, models, read_config
+from .config import effective, load_env, models, read_config, validate_scholar
 from .controller import Controller
 from .net import Unavailable
 from .report import check_report, write_report
@@ -17,12 +17,13 @@ from .state import State, atomic_write, now, stable_id
 
 
 def new_run(config, directory=None):
+    config = effective(config)
+    validate_scholar(config["scholar"])
     name = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid4().hex[:8]
     root = Path(directory) if directory else Path("runs") / name
     if (root / "effective-config.json").exists():
         raise ValueError("该目录已有运行，请使用 resume")
     state = State(root)
-    config = effective(config)
     state.emit("effective-config.json", config)
     return state, config
 
@@ -172,6 +173,7 @@ def main():
     run.add_argument("--s2-id")
     run.add_argument("--orcid")
     run.add_argument("--research-term", action="append", default=[])
+    run.add_argument("--focus", help="可选的正文取证重点，独立于身份消歧与论文过滤")
     run.add_argument("--source", choices=["openalex", "semantic_scholar"])
     run.add_argument("--output")
     run.add_argument("--catalog-only", action="store_true")
@@ -210,6 +212,8 @@ def main():
                                                 "s2_id": args.s2_id, "orcid": args.orcid, "aliases": args.alias,
                                                 "research_terms": args.research_term}.items() if v})
                 config["scholar"] = person
+                if args.focus is not None:
+                    config["focus"] = args.focus
                 if args.source:
                     config["source"] = args.source
                 elif args.openalex_id:

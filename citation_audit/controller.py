@@ -125,16 +125,19 @@ class Controller:
             return
         checked = {item["slot"] for item in task["history"]
                    if item["tool"] == "lookup_official" and "slot" in item}
-        # Alternate from each end of the byline instead of treating its first positions as a ranking.
+        scores = self.identity.priority(authors, task["id"]) if len(authors) > minimum else {}
         positions = sorted(range(1, len(authors) + 1), key=lambda slot: (
-            min(slot - 1, len(authors) - slot), slot))
+            *(-score for score in scores.get(slot, (0, 0))), min(slot - 1, len(authors) - slot), slot))
+        if scores:
+            self.state.event(task["id"], "identity_priority", slots=positions[:limit],
+                             rule="以 OpenAlex h 指数及被引量排序。头衔仍由官方材料核实。")
         for slot in positions:
             if len(checked) >= minimum or task["steps"] >= task["step_limit"]:
                 break
             if slot in checked or (len(task["attempted_slots"]) >= limit and slot not in task["attempted_slots"]):
                 continue
-            outcome = self.dispatch(pair, task, "lookup_official", {"slot": slot},
-                                    "按署名两端交替补查官方头衔", "身份覆盖计划")
+            reason = "按学术索引线索优先核查官方头衔" if scores else "按署名两端交替补查官方头衔"
+            outcome = self.dispatch(pair, task, "lookup_official", {"slot": slot}, reason, "身份覆盖计划")
             task["steps"] += 1
             if "slot" in outcome:
                 checked.add(slot)
@@ -336,6 +339,8 @@ class Controller:
                 "issues": task["issues"][-4:], "evidence": samples, "last_results": task["history"][-4:]}
         if task["role"] == "body":
             data.update(options=task["options"][:18], versions=list(task["versions"]))
+            if self.config.get("focus"):
+                data["focus"] = self.config["focus"]
         else:
             data.update(authorships=[{"slot": i, **a} for i, a in enumerate(pair["citing"]["authors"], 1)],
                         checked=task["attempted_slots"], max_authors=self.config["identity_candidates"])

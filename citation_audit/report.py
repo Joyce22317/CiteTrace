@@ -24,6 +24,47 @@ def link(href, label=None):
     return f'<a href="{h(href)}">{h(label or href)}</a>' if href and href.startswith("https://") else h(label or href)
 
 
+def evidence_excerpt(evidence):
+    quote = evidence["quote"]
+    context = evidence.get("context", "")
+    before, found, after = context.partition(quote)
+    excerpt = f"<blockquote><mark>{h(quote)}</mark></blockquote>"
+    if found and (before or after):
+        excerpt += (f'<details><summary>查看上下文</summary><p class="excerpt">'
+                    f'{h(before[-260:])}<mark>{h(quote)}</mark>{h(after[:260])}</p></details>')
+    return excerpt
+
+
+def source_link(evidence):
+    url = evidence["source_url"]
+    page = evidence.get("page", evidence.get("official_page"))
+    is_pdf = evidence["snapshot"].endswith(".pdf") or evidence.get("official_pdf")
+    if is_pdf and page:
+        return link(url.partition("#")[0] + f"#page={page}", f"打开原文第 {page} 页")
+    return link(url, "打开原始来源")
+
+
+def report_sources_match(node, evidence):
+    links = {a["href"] for a in node.select("a")}
+    origin = evidence["source_url"]
+    page = evidence.get("page", evidence.get("official_page"))
+    located = origin.partition("#")[0] + f"#page={page}"
+    return evidence["snapshot"] in links and (origin in links or located in links)
+
+
+def positive_finding(pair):
+    assessment = pair.get("assessment") or {}
+    if any(item["polarity"] == "positive" for item in assessment.get("findings", [])):
+        return True
+    body = pair["approved"].get("body")
+    if not body:
+        return False
+    verdict = body["verdict"]
+    if assessment.get("status") in {"confirmed", "none", "uncertain"} and verdict["evaluation"] == "positive":
+        verdict = verdict | {"evaluation": "none"}
+    return positive(verdict)
+
+
 def collect(state, results, config, fulltext):
     evidence = state.all("evidence")
     verdicts = state.all("verdict")
@@ -79,9 +120,13 @@ def summarize(results, table):
             else:
                 checks["no_fulltext"] += 1
             body = pair["approved"].get("body", {}).get("verdict")
+            is_positive = positive_finding(pair)
+            if is_positive:
+                checks["positive"] += 1
             if body:
-                if positive(body):
-                    checks["positive"] += 1
+                checks["verified_body"] += 1
+                if not is_positive and body["use"] != "unclear":
+                    checks["verified_nonpositive"] += 1
                 if body["use"] == "background":
                     checks["background"] += 1
                 if body["evaluation"] in {"negative", "mixed"}:
@@ -93,7 +138,7 @@ def summarize(results, table):
                 a = identity["evidence"][0]["author"]
                 author_keys.add(a.get("id") or a["name"])
                 checks["identity_confirmed"] += 1
-                if body and positive(body):
+                if is_positive:
                     checks["positive_with_confirmed_author"] += 1
             else:
                 checks["identity_unconfirmed"] += 1
@@ -105,7 +150,8 @@ def summarize(results, table):
                      "admitted": len(pairs), "screening": dict(counts), "retrieval_error": group["error"],
                      **{k: checks[k] for k in ("fulltext", "located", "positive", "background", "negative_or_mixed",
                          "no_fulltext", "no_location", "unresolved_body", "identity_confirmed", "identity_unconfirmed",
-                         "positive_with_confirmed_author", "technical_failures")}})
+                         "positive_with_confirmed_author", "technical_failures", "verified_body",
+                         "verified_nonpositive")}})
     evaluations = Counter()
     for pair in table["pairs"]:
         if assessment := pair.get("assessment"):
@@ -142,6 +188,10 @@ details{margin:.8rem 0}summary{cursor:pointer}small{color:#435866}code{overflow-
 .case h3{margin:.2rem 0}.case.positive{border-left:4px solid #22826c}
 details[id]:target{outline:2px solid #22826c;outline-offset:4px}
 details[id] summary{color:#205962}.revision{padding:.65rem .9rem;background:#eef6f3;border-radius:.45rem}
+mark{background:#ffeca2;color:#102622}blockquote,.excerpt{white-space:pre-wrap;overflow-wrap:anywhere}
+.graph{list-style:none;padding:0;margin:.7rem 0}.graph li{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;padding:.6rem 0}
+.graph .node{padding:.35rem .55rem;background:#eef6f3;border:1px solid #acd3c8;border-radius:.35rem}
+.graph .edge{color:#425b65;font-size:.88rem}
 @media(max-width:720px){section{padding:1rem}.scroll{overflow:auto}}@media print{body{padding:0}article{break-inside:avoid}}
 """ + CHART_CSS
 
@@ -193,7 +243,9 @@ def render_report(state, results, config, table, events, name="report.html", evi
             verdict = entry["verdict"]
             ids = verdict["ids"]
             note = next((editorial[i] for i in ids if i in editorial), None)
-            marks[pair["id"]] = note or (USES_CN[verdict["use"]], "", positive(verdict))
+            marks[pair["id"]] = note or (USES_CN[verdict["use"]], "", positive_finding(pair))
+        elif positive_finding(pair):
+            marks[pair["id"]] = ("明确肯定", "", True)
     if editorial:
         for row in stats["by_work"]:
             row["positive"] = sum(marks.get(p["id"], ("", "", False))[2] for p in table["pairs"]
@@ -230,6 +282,12 @@ def render_report(state, results, config, table, events, name="report.html", evi
                  f'每篇代表作候选扫描上限 {config["candidate_scan"]} 篇，最多核查 {config["candidates_per_work"]} 篇。</p>'
                  f'<p>本次获取发表记录 {stats["publication_records"]} 条，入选 {stats["representatives"]} 篇代表作。'
                  f'核实知名引用者 {stats["distinct_confirmed_authors"]} 位。{h(stats["denominator"])}</p>')
+    parts.append(f'<p>调用预算为 HTTP {config["network_budget"]} 次、工具 {config["tool_budget"]} 次、'
+                 f'模型 {config["model_budget"]} 次（验收预留 {config["verifier_reserve"]} 次）。'
+                 f'正文最多 {config.get("body_max_steps", config["max_steps"])} 步，'
+                 f'身份最多 {config["max_steps"]} 步。</p>')
+    if focus := config.get("focus"):
+        parts.append(f'<p>关注问题：{h(focus)}</p>')
     filters = [(label, config[key]) for key, label in
                (("work_keywords", "代表作研究词"), ("work_exclude_title_terms", "代表作排除词"),
                 ("candidate_keywords", "候选优先词"), ("candidate_deprioritize_terms", "候选降序词"))
@@ -264,11 +322,12 @@ def render_report(state, results, config, table, events, name="report.html", evi
                 f'<li><a href="#{h(e["id"])}">{h(e["author"]["name"])} · {h(e["title"])}</a></li>'
                 for e in confirmed.values()) + "</ul>")
     parts.append('<div class="scroll"><table><thead><tr><th>代表作</th><th>检索</th><th>去重合格</th>'
-                 '<th>纳入</th><th>全文</th><th>定位</th><th>正向</th><th>知名署名</th></tr></thead><tbody>')
+                 '<th>纳入</th><th>全文</th><th>定位</th><th>正向</th><th>已核实非正向</th>'
+                 '<th>知名署名</th></tr></thead><tbody>')
     for row in stats["by_work"]:
         parts.append("<tr><th>" + h(row["title"]) + "</th>" + "".join(
             f'<td>{row[k]}</td>' for k in ("retrieved", "deduplicated_eligible", "admitted", "fulltext", "located",
-                                          "positive", "identity_confirmed")) + "</tr>")
+                                          "positive", "verified_nonpositive", "identity_confirmed")) + "</tr>")
     parts.append('</tbody></table></div><p><a href="catalog.json">候选纳入、排除与版本登记</a>　'
                  f'<a href="{h(evidence_file)}">结构化证据表</a>　<a href="events.json">决策记录</a>　'
                  '<a href="actions.json">原始调用索引</a>　<a href="failures.json">失败记录</a></p></section>')
@@ -279,6 +338,16 @@ def render_report(state, results, config, table, events, name="report.html", evi
         if group["error"]:
             parts.append(f'<p>检索失败：{h(group["error"])}</p>')
         pairs = [p for p in table["pairs"] if p["target"]["id"] == rep["id"]]
+        verified_links = [(p, p["approved"]["identity"]["evidence"][0]) for p in pairs
+                          if "identity" in p["approved"]]
+        if verified_links:
+            parts.append('<h3>高影响力引用者关系</h3><ul class="graph">')
+            for pair, record in verified_links:
+                parts.append(f'<li><a class="node" href="#{h(record["id"])}">{h(record["author"]["name"])}</a>'
+                             '<span class="edge">参与署名 →</span>'
+                             f'<a class="node" href="#{h(pair["id"])}">{h(pair["citing"]["title"])}</a>'
+                             f'<span class="edge">直接引用 →</span><span class="node">{h(rep["title"])}</span></li>')
+            parts.append('</ul>')
         uses = Counter(marks[p["id"]][0] for p in pairs if p["id"] in marks)
         if uses:
             parts.append(bars("正文引用用途",[(k,n,"accent" if k in
@@ -291,7 +360,7 @@ def render_report(state, results, config, table, events, name="report.html", evi
             citing = pair["citing"]
             mark = marks.get(pair["id"], ("", "", False))
             css_class = "case positive" if mark[2] else "case"
-            parts.append(f'<article class="{css_class}"><h3>{link(citing["source_url"], citing["title"])}</h3><p>{h(citing["year"])}　'
+            parts.append(f'<article class="{css_class}" id="{h(pair["id"])}"><h3>{link(citing["source_url"], citing["title"])}</h3><p>{h(citing["year"])}　'
                          f'{h(", ".join(a["name"] for a in citing["authors"]))}</p>')
             if directed := pair.get("acceptance_control"):
                 parts.append(f'<p class="revision"><strong>定向选入 · {h(directed["kind"])}</strong>　'
@@ -328,7 +397,7 @@ def render_report(state, results, config, table, events, name="report.html", evi
                             f'作者署名第 {e["author_slot"]} 位，官方来源页 {e.get("official_page", 1)}，'
                             f'{h("；".join(e.get("identity_link", [])))}')
                     parts.append(f'<details id="{h(e["id"])}" open><summary><code>{h(e["id"])}</code>　{more}</summary>'
-                                 f'<blockquote>{h(e["quote"])}</blockquote><p>{link(e["source_url"], "原始来源")}　'
+                                 f'{evidence_excerpt(e)}<p>{source_link(e)}　'
                                  f'<a href="{h(e["snapshot"])}">来源快照</a></p></details>')
             if assessment := pair.get("assessment"):
                 status = {"confirmed": "独立评价已确认", "none": "所读原文未发现明确评价",
@@ -338,10 +407,11 @@ def render_report(state, results, config, table, events, name="report.html", evi
                     e = table["evidence"][finding["id"]]
                     label = "明确肯定" if finding["polarity"] == "positive" else "明确局限"
                     parts.append(f'<details open data-evaluation="{h(pair["id"])}-{index}">'
-                                 f'<summary><strong>{label}</strong> · 第 {e["page"]} 页</summary>'
-                                 f'<p class="evaluation-text">{h(finding["text"])}</p><blockquote>{h(finding["quote"])}</blockquote>'
-                                 f'<p>{link(e["source_url"], "原始来源")}　<a href="{h(e["snapshot"])}">来源快照</a></p></details>')
-            if "identity" in pair["approved"] and "body" in pair["approved"] and positive(pair["approved"]["body"]["verdict"]):
+                                 f'<summary><strong>{label}</strong> · 第 {e["page"]} 页 · <code>{h(finding["id"])}</code></summary>'
+                                 f'<p class="evaluation-text">{h(finding["text"])}</p>'
+                                 f'{evidence_excerpt(e | {"quote": finding["quote"]})}'
+                                 f'<p>{source_link(e)}　<a href="{h(e["snapshot"])}">来源快照</a></p></details>')
+            if "identity" in pair["approved"] and mark[2]:
                 parts.append("<p>以上是该论文团队的正向使用或评价。身份记录对应参与署名的作者。</p>")
             parts.append("</article>")
         parts.append("</section>")
@@ -391,7 +461,7 @@ def check_report(state, results, config, fulltext, report="report.html", evidenc
         finding, e = evaluations[node["data-evaluation"]]
         if (node.select_one(".evaluation-text").get_text() != finding["text"]
                 or node.blockquote.get_text() != finding["quote"]
-                or {e["source_url"], e["snapshot"]} - {a["href"] for a in node.select("a")}):
+                or not report_sources_match(node, e)):
             raise ValueError("报告独立评价的表述或来源不一致")
     claims = {row["verdict"]["claim_id"]: row for p in published["pairs"] for row in p["approved"].values()}
     nodes = soup.select("[data-claim]")
@@ -407,8 +477,7 @@ def check_report(state, results, config, fulltext, report="report.html", evidenc
             foot = soup.find(id=evidence_item["id"])
             if not foot or foot.blockquote.get_text() != evidence_item["quote"]:
                 raise ValueError("报告原文短引与证据表不一致")
-            links = {a["href"] for a in foot.select("a")}
-            if {evidence_item["source_url"], evidence_item["snapshot"]} - links:
+            if not report_sources_match(foot, evidence_item):
                 raise ValueError("报告缺少原始来源或快照定位")
             state.read(evidence_item["snapshot"])
     return {"verified_claims": len(claims), "verified_evidence": sum(len(v["evidence"]) for v in claims.values())}

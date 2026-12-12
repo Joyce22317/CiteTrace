@@ -7,6 +7,7 @@
 <style>
 :root{color-scheme:light;--ink:#102622;--muted:#4d615c;--accent:#13614f;--line:#cbdad3;--paper:#f3f6f1}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Inter","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
 header{background:#102e28;color:#fff}
 .hero,main,footer{width:min(100% - 40px,960px);margin:auto}
@@ -39,6 +40,11 @@ a{color:var(--accent);text-underline-offset:.18em}
 .results li button{flex:none}
 .results li small{display:block}
 .pager{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.presets{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+select,textarea{width:100%;font:inherit;color:var(--ink);border:1px solid #a1b8ae;border-radius:8px;padding:9px;background:#fcfdfa}
+textarea{resize:vertical}.actions{display:flex;flex-wrap:wrap;gap:8px}.audit-grid{margin-bottom:16px}
+fieldset{margin:14px 0;border:1px solid var(--line);border-radius:10px;padding:12px}
+fieldset legend{font-weight:700} #audit-form{margin:0;border:0;padding:0}
 footer{color:var(--muted);padding-bottom:28px;font-size:.88rem}
 @media(max-width:580px){.fields{grid-template-columns:1fr}.hero{padding:30px 0}.results li{align-items:flex-start;flex-direction:column}}
 </style>
@@ -52,6 +58,12 @@ footer{color:var(--muted);padding-bottom:28px;font-size:.88rem}
 </div></header>
 <main>
   <form id="search" aria-label="检索学者">
+    <div class="presets" role="group" aria-label="三位授课老师快捷入口">
+      <span class="muted">授课老师</span>
+      <button type="button" data-preset="rui-wang">王瑞</button>
+      <button type="button" data-preset="lu-chen">陈露</button>
+      <button type="button" data-preset="kai-yu">俞凯</button>
+    </div>
     <div class="fields">
       <label for="name">学者姓名<input id="name" required maxlength="160" placeholder="例如 邱锡鹏" autocomplete="off"></label>
       <label for="institution">机构名称<input id="institution" required maxlength="160" placeholder="例如 复旦大学" autocomplete="off"></label>
@@ -69,6 +81,48 @@ footer{color:var(--muted);padding-bottom:28px;font-size:.88rem}
   <section id="authors" aria-labelledby="authors-title" hidden>
     <h2 id="authors-title">确认作者</h2>
     <ul class="results"></ul>
+  </section>
+  <section id="audit" aria-labelledby="audit-title" hidden>
+    <h2 id="audit-title">发起证据调研</h2>
+    <p id="audit-scholar" class="muted"></p>
+    <form id="audit-form">
+      <div class="fields audit-grid">
+        <label>文献来源<select name="source"><option value="openalex">OpenAlex</option><option value="semantic_scholar">Semantic Scholar</option></select></label>
+        <label>ORCID（可选）<input name="orcid" maxlength="45" placeholder="0000-0000-0000-0000"></label>
+        <label>个人或学术主页（可选）<input name="homepage" type="url" maxlength="400" placeholder="https://"></label>
+        <label id="s2-field" hidden>Semantic Scholar 作者 ID<input name="s2_id" maxlength="20" inputmode="numeric" placeholder="或填写 ORCID"></label>
+        <label>代表作排序<select name="representative_rule"><option value="most_cited">被引量优先</option><option value="recent">发表时间优先</option></select></label>
+        <label>候选排序<select name="candidate_rule"><option value="open_then_cited">开放全文优先，再按被引量</option><option value="most_cited">被引量优先</option><option value="recent">发表时间优先</option></select></label>
+        <label>代表作数量<input name="representatives" type="number" min="1" max="3" value="1" required></label>
+        <label>每篇纳入的直接引文上限<input name="candidates_per_work" type="number" min="1" max="6" value="2" required></label>
+      </div>
+      <fieldset><legend>发表与引用年份</legend><div class="fields">
+        <label>代表作起始年<input name="work_from" type="number" min="1800" max="2100" value="2015" required></label>
+        <label>代表作结束年<input name="work_to" type="number" min="1800" max="2100" required></label>
+        <label>引文起始年<input name="cite_from" type="number" min="1800" max="2100" value="2015" required></label>
+        <label>引文结束年<input name="cite_to" type="number" min="1800" max="2100" required></label>
+      </div></fieldset>
+      <fieldset><legend>调用预算</legend><div class="fields">
+        <label>HTTP 请求次数<input name="network_budget" type="number" min="10" max="260" value="120" required></label>
+        <label>工具调用次数<input name="tool_budget" type="number" min="8" max="240" value="100" required></label>
+        <label>模型请求次数<input name="model_budget" type="number" min="8" max="120" value="50" required></label>
+        <label>验收预留次数<input name="verifier_reserve" type="number" min="1" max="30" value="12" required></label>
+        <label>每项任务补查步数<input name="max_steps" type="number" min="3" max="24" value="16" required></label>
+      </div></fieldset>
+      <label>关注问题（可选）<textarea name="focus" rows="2" maxlength="800" placeholder="例如 评测数据是否用于后续研究的实验"></textarea></label>
+      <fieldset><legend>本次调查使用的服务</legend><div class="fields">
+        <label>模型服务<select name="service"><option value="sjtu">上海交通大学模型服务</option><option value="deepseek">DeepSeek</option><option value="openai">OpenAI</option><option value="minimax">MiniMax 中国</option></select></label>
+        <label>聊天模型（可选）<input name="model" maxlength="100" placeholder="留空使用服务默认模型"></label>
+        <label>模型 API Key<input name="model_key" type="password" autocomplete="off" required maxlength="1024"></label>
+        <label>Tavily API Key<input name="tavily_key" type="password" autocomplete="off" maxlength="1024" placeholder="服务端已配置时可留空"></label>
+      </div></fieldset>
+      <p class="muted">调研会使用所选模型和 Tavily 的调用额度。线上任务最长运行 30 分钟，结果保留至多 24 小时。</p>
+      <button class="primary" type="submit">开始调研</button>
+    </form>
+  </section>
+  <section id="audit-result" aria-labelledby="audit-result-title" hidden>
+    <h2 id="audit-result-title">调研结果</h2>
+    <p id="audit-status" role="status"></p><ul class="results"></ul>
   </section>
   <section id="works" aria-labelledby="works-title" hidden>
     <h2 id="works-title">发表论文</h2>

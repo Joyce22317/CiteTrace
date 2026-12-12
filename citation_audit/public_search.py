@@ -3,7 +3,6 @@ import argparse
 import json
 import os
 import re
-import unicodedata
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -12,22 +11,18 @@ from time import monotonic
 from urllib.parse import parse_qs, urlsplit
 
 import requests
-from pypinyin import lazy_pinyin
 
-from citation_audit.catalog import OA
+from . import public_audit
+from .catalog import OA, name_keys, name_variants, normalized as compact
 
 ASSETS = Path(__file__).resolve().parents[1] / "scripts"
 UPSTREAM_SLOTS = BoundedSemaphore(4)
 WORK_FIELDS = "id,display_name,publication_year,cited_by_count,primary_location"
+PRESETS = {"rui-wang": "sjtu_rui_wang.json", "lu-chen": "sjtu_lu_chen.json", "kai-yu": "sjtu_kai_yu.json"}
 
 
 class SearchUnavailable(Exception):
     pass
-
-
-def compact(value):
-    text = unicodedata.normalize("NFKD", value.casefold())
-    return "".join(char for char in text if char.isalnum())
 
 
 def short_id(value, prefix):
@@ -79,26 +74,8 @@ def institutions(name):
     return {"items": sorted(results, key=lambda row: not row["exact"])}
 
 
-def name_variants(name, alias):
-    variants = [name]
-    if alias:
-        variants.append(alias)
-    if re.fullmatch(r"[\u3400-\u9fff]{2,8}", name):
-        syllables = lazy_pinyin(name)
-        split = 2 if len(syllables) >= 4 else 1
-        family = "".join(syllables[:split])
-        given = "".join(syllables[split:])
-        variants.extend([f"{given} {family}", f"{family} {given}"])
-    return list(dict.fromkeys(variants))
-
-
-def name_keys(value):
-    words = re.findall(r"[^\W\d_]+", value.casefold())
-    return {compact(value), compact("".join(sorted(words)))}
-
-
 def authors(name, institution, alias):
-    variants = name_variants(name, alias)
+    variants = list(dict.fromkeys(value for value in [alias, *name_variants(name)] if value))
     keys = set().union(*(name_keys(value) for value in variants))
     candidates = {}
     for variant in variants:
@@ -148,6 +125,12 @@ def search(path, params):
 
     if path == "/api/institutions":
         return institutions(term("name"))
+    if path == "/api/preset":
+        filename = PRESETS.get(term("id"))
+        if not filename:
+            raise FileNotFoundError
+        scholar = json.loads((ASSETS.parent / "configs" / filename).read_text(encoding="utf-8-sig"))["scholar"]
+        return {key: scholar[key] for key in ("name", "affiliation", "aliases", "homepage", "openalex_id")}
     if path == "/api/authors":
         return authors(term("name"), short_id(term("institution"), "I"), term("alias", required=False))
     if path in {"/api/works", "/api/citations"}:
@@ -169,7 +152,7 @@ class Handler(BaseHTTPRequestHandler):
         # Queries can contain names, so omit request URLs from service logs.
         return
 
-    def send(self, value, status=200, kind="application/json"):
+    def send(self, value, status=200, kind="application/json", attachment=None):
         payload = value if isinstance(value, bytes) else json.dumps(value, ensure_ascii=False).encode()
         self.send_response(status)
         self.send_header("Content-Type", f"{kind}; charset=utf-8")
@@ -180,6 +163,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy",
                          "default-src 'self'; style-src 'self' 'unsafe-inline'; "
                          "object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+        if attachment:
+            self.send_header("Content-Disposition", f'attachment; filename="{attachment}"')
         self.end_headers()
         self.wfile.write(payload)
 
@@ -192,6 +177,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send((ASSETS / "public_ui.html").read_bytes(), kind="text/html")
             if url.path == "/app.js":
                 return self.send((ASSETS / "public_ui.js").read_bytes(), kind="text/javascript")
+            if url.path.startswith("/api/audits/"):
+                return self.send(public_audit.status(url.path.rsplit("/", 1)[-1]))
+            if url.path.startswith("/audits/"):
+                parts = url.path.split("/", 3)
+                if len(parts) != 4:
+                    raise FileNotFoundError
+                data, extension = public_audit.artifact(parts[2], parts[3])
+                if parts[3] in {"report.html", "original/report.html"}:
+                    return self.send(data, kind="text/html")
+                return self.send(data, kind="application/octet-stream", attachment=parts[3].rsplit("/", 1)[-1])
             params = parse_qs(url.query, max_num_fields=8)
             self.send(search(url.path, params))
         except ValueError as exc:
@@ -200,6 +195,28 @@ class Handler(BaseHTTPRequestHandler):
             self.send({"error": str(exc)}, 503)
         except FileNotFoundError:
             self.send({"error": "找不到这个页面。"}, 404)
+
+    def do_POST(self):
+        origin = self.headers.get("Origin")
+        host = self.headers.get("Host", "")
+        secure = origin == f"https://{host}" and bool(host)
+        local = origin == f"http://{host}" and host in {
+            f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}"
+        }
+        if self.path != "/api/audits":
+            return self.send({"error": "找不到这个操作。"}, 404)
+        if not (secure or local) or self.headers.get_content_type() != "application/json":
+            return self.send({"error": "请从 CiteTrace 网页提交调查。"}, 403)
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 8192:
+                raise ValueError("调查请求大小有误。")
+            token = public_audit.start(json.loads(self.rfile.read(length)))
+            self.send({"id": token}, 202)
+        except (ValueError, UnicodeError) as exc:
+            self.send({"error": str(exc)}, 400)
+        except public_audit.AuditBusy as exc:
+            self.send({"error": str(exc)}, 429)
 
 
 if __name__ == "__main__":

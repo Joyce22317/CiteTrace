@@ -6,9 +6,11 @@ import os
 import socket
 import threading
 import time
+from contextlib import contextmanager
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import requests
+import urllib3
 
 from .state import stable_id
 
@@ -31,6 +33,34 @@ def public_url(url):
         raise Unavailable("来源 DNS 无法解析") from None
     if any(not ipaddress.ip_address(a[4][0]).is_global for a in addresses):
         raise Unavailable("来源须为公开网络地址")
+    return list(dict.fromkeys(a[4][0] for a in addresses))
+
+
+@contextmanager
+def request_source(method, location, params, payload, headers, timeout):
+    addresses = public_url(location)
+    if os.environ.get("CITETRACE_PUBLIC_WORKER") != "1":
+        with requests.request(method, location, params=params, json=payload, headers=headers,
+                              timeout=timeout, stream=True, allow_redirects=False) as response:
+            yield response
+        return
+    # Use the validated address for the actual connection and the URL host for TLS verification.
+    parsed = urlsplit(location)
+    address = next((ip for ip in addresses if ":" not in ip), addresses[0])
+    pool = urllib3.HTTPSConnectionPool(address, server_hostname=parsed.hostname,
+                                        assert_hostname=parsed.hostname, ca_certs=requests.certs.where(),
+                                        cert_reqs="CERT_REQUIRED", timeout=timeout, retries=False)
+    request = requests.Request(method, location, params=params, json=payload,
+                               headers=headers | {"Host": parsed.netloc}).prepare()
+    try:
+        raw = pool.urlopen(method, request.path_url, body=request.body, headers=request.headers,
+                           preload_content=False, redirect=False)
+        with requests.adapters.HTTPAdapter().build_response(request, raw) as response:
+            yield response
+    except urllib3.exceptions.HTTPError as exc:
+        raise Unavailable(type(exc).__name__) from None
+    finally:
+        pool.close()
 
 
 class Network:
@@ -80,17 +110,15 @@ class Network:
             try:
                 location = url
                 for _ in range(5):
-                    public_url(location)
                     if host(location) != origin:
                         headers.pop("x-api-key", None)
                         headers.pop("Authorization", None)
                     with limiter:
                         time.sleep(max(0, self.last.get(origin, 0) + cooldown - time.monotonic()))
                         self.last[origin] = time.monotonic()
-                    with requests.request("POST" if payload is not None else "GET", location,
-                                          params=params if location == url else None, json=payload,
-                                          headers=headers, timeout=self.config["timeout"],
-                                          stream=True, allow_redirects=False) as response:
+                    with request_source("POST" if payload is not None else "GET", location,
+                                        params if location == url else None, payload,
+                                        headers, self.config["timeout"]) as response:
                         status = response.status_code
                         if response.is_redirect and payload is None:
                             location = urljoin(response.url, response.headers["Location"])

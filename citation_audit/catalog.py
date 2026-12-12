@@ -5,6 +5,7 @@ import unicodedata
 from urllib.parse import quote
 
 from bs4 import BeautifulSoup
+from pypinyin import lazy_pinyin
 
 from .net import Unavailable
 from .state import stable_id
@@ -17,6 +18,21 @@ S2_FIELDS = "title,year,citationCount,authors,externalIds,openAccessPdf,url,publ
 def normalized(text):
     value = unicodedata.normalize("NFKD", text or "").casefold()
     return "".join(c for c in value if c.isalnum())
+
+
+def name_variants(name):
+    yield name
+    if re.fullmatch(r"[㐀-鿿]{2,8}", name):
+        syllables = lazy_pinyin(name)
+        split = 2 if len(syllables) >= 4 else 1
+        family, given = "".join(syllables[:split]), "".join(syllables[split:])
+        yield f"{given} {family}"
+        yield f"{family} {given}"
+
+
+def name_keys(value):
+    words = re.findall(r"[^\W\d_]+", value.casefold())
+    return {normalized(value), normalized("".join(sorted(words)))}
 
 
 def html_text(raw):
@@ -102,7 +118,7 @@ def duplicate_keys(work):
 
 def roster_match(item, aliases):
     names = [item.get("name"), item.get("display_name"), *item.get("display_name_alternatives", [])]
-    return bool({normalized(x) for x in names if x} & aliases)
+    return any(name_keys(x) & aliases for x in names if x)
 
 
 class Catalog:
@@ -118,10 +134,13 @@ class Catalog:
 
     def resolve(self):
         user = self.config["scholar"]
-        names = [user["name"], *user.get("aliases", [])]
-        aliases = {normalized(x) for x in names}
-        institutions = [user.get("affiliation", ""), *user.get("affiliation_aliases", [])]
-        institutions = [normalized(x) for x in institutions if x]
+        names = list(dict.fromkeys([*name_variants(user["name"]), *user.get("aliases", [])]))
+        aliases = set().union(*(name_keys(x) for x in names))
+        institution_names = [user.get("affiliation", ""), *user.get("affiliation_aliases", [])]
+        institutions = [normalized(x) for x in institution_names if x]
+        institution_ids = set()
+        profile_ids = set()
+        profile_dois = []
         profile = None
         if user.get("homepage"):
             body, meta = self.net.get(user["homepage"], "catalog")
@@ -129,8 +148,25 @@ class Catalog:
             if not any(a in normalized(profile_text) for a in aliases):
                 raise Unavailable("主页未显示输入姓名")
             profile = meta
+            soup = BeautifulSoup(body, "html.parser", from_encoding="utf-8")
+            links = [tag["href"] for tag in soup.find_all("a", href=True)] + [meta["url"]]
+            profile_ids = {link.rstrip("/") for link in links if re.fullmatch(
+                r"https://(?:openalex\.org/A\d+|orcid\.org/\d{4}-\d{4}-\d{4}-\d{3}[\dX])/?", link)}
+            profile_dois = [link for link in links if link.startswith("https://doi.org/10.")]
+        if self.source == "openalex" and user.get("affiliation"):
+            try:
+                records = self.oa("/institutions", search=user["affiliation"], per_page=8,
+                                  select="id,display_name,display_name_acronyms,display_name_alternatives").get("results", [])
+                for row in records:
+                    labels = [row.get("display_name") or "", *(row.get("display_name_acronyms") or []),
+                              *(row.get("display_name_alternatives") or [])]
+                    if any(normalized(label) in institutions for label in labels):
+                        institution_ids.add(row["id"])
+                        institutions.extend(normalized(label) for label in labels if label)
+            except Unavailable as exc:
+                self.state.event("catalog", "institution_search_failed", reason=str(exc))
         anchor_checks = []
-        for doi in user.get("identity_dois", [])[:5]:
+        for doi in list(dict.fromkeys([*user.get("identity_dois", []), *profile_dois]))[:5]:
             try:
                 if self.source == "openalex":
                     paper = self.oa("/works/https://doi.org/" + quote(doi_clean(doi), safe="/"))
@@ -154,7 +190,18 @@ class Catalog:
                     raise Unavailable("ORCID 格式无效")
                 pool = self.oa("/authors", filter="orcid:" + safe, per_page=30).get("results", [])
             else:
-                pool = [a for name in names for a in self.oa("/authors", search=name, per_page=40).get("results", [])]
+                params = {"filter": "affiliations.institution.id:" + "|".join(
+                    item.rsplit("/", 1)[-1] for item in sorted(institution_ids))} if institution_ids else {}
+                pool = [a for name in names for a in self.oa("/authors", search=name, per_page=40, **params).get("results", [])]
+                for linked in sorted(profile_ids)[:5]:
+                    try:
+                        if linked.startswith("https://openalex.org/"):
+                            pool.append(self.oa("/authors/" + linked.rsplit("/", 1)[-1]))
+                        else:
+                            pool.extend(self.oa("/authors", filter="orcid:" + linked.rsplit("/", 1)[-1],
+                                                per_page=10).get("results", []))
+                    except Unavailable as exc:
+                        self.state.event("catalog", "homepage_link_failed", url=linked, reason=str(exc))
             key = "id"
         else:
             explicit = user.get("s2_id")
@@ -175,20 +222,36 @@ class Catalog:
             topics = [t["display_name"] for t in (row.get("topics") or [])]
             matches = [a for a in anchor_checks if any(x["id"] == id_ and normalized(x["name"]) in aliases for x in a["authors"])]
             name_match = roster_match(row, aliases) or bool(matches)
-            aff = any(i in afftext for i in institutions)
+            aff = any(i in afftext for i in institutions) or any(
+                institution_id in str(affiliations) for institution_id in institution_ids)
+            identifiers = {id_, row.get("orcid"), *((row.get("observed_orcids") or []))}
+            s2_orcid = (row.get("externalIds") or {}).get("ORCID")
+            if s2_orcid:
+                identifiers.add("https://orcid.org/" + s2_orcid)
+            linked = bool(profile_ids & identifiers)
+            id_conflict = bool(explicit and orcid and not any(
+                ref and ref.rsplit("/", 1)[-1] == orcid.rsplit("/", 1)[-1] for ref in identifiers))
             listed_topics = user.get("research_terms", [])
             research = any(normalized(k) in normalized(" ".join(topics)) for k in listed_topics)
-            if not name_match:
+            if not name_match or id_conflict:
                 accepted = False
             elif explicit or orcid:
-                accepted = bool(matches) or aff or (not institutions and bool(explicit or orcid))
+                accepted = bool(matches) or aff or not institutions
             else:
-                accepted = bool(matches) or (aff and (research or not listed_topics))
+                accepted = (linked and (aff or not institutions)) or bool(matches) or (
+                    aff and (research or not listed_topics))
             candidate_records.append({"id": id_, "record": row, "name_match": name_match, "affiliation_match": aff,
-                                      "research_match": research, "anchors": matches, "eligible": accepted})
+                                      "research_match": research, "homepage_link": linked, "id_conflict": id_conflict,
+                                      "anchors": matches, "eligible": accepted})
         candidates = [x for x in candidate_records if x["eligible"]]
+        preferred = [row for row in candidates if row["homepage_link"] or row["anchors"]]
+        if preferred:
+            candidates = preferred
         self.state.put("catalog", "resolution", {"candidates": candidate_records, "homepage": profile,
-                                                  "anchors": anchor_checks})
+                                                  "institution_ids": sorted(institution_ids), "anchors": anchor_checks,
+                                                  "finalists": [row["id"] for row in candidates]})
+        self.state.event("catalog", "target_resolution", candidates=len(candidate_records),
+                         finalists=len(candidates), preferred_anchors=len(preferred))
         if len(candidates) != 1:
             raise Unavailable(f"身份未消歧（{len(candidates)} 个满足条件的记录），请补充可核实的作者 ID、机构或作品 DOI")
         return {"person": user, "author_id": candidates[0]["id"], "homepage": profile,

@@ -113,6 +113,26 @@ class IdentityTools:
         return bool(self.config.get("official_directories") or
                     (self.config["official_search"] and os.getenv("TAVILY_API_KEY")))
 
+    def priority(self, authors, task):
+        ids_by_slot = {slot: author["id"].rsplit("/", 1)[-1] for slot, author in enumerate(authors, 1)
+                       if re.fullmatch(r"https://openalex\.org/A\d+", author.get("id") or "")}
+        scores = {}
+        unique_ids = list(dict.fromkeys(ids_by_slot.values()))
+        for start in range(0, min(len(unique_ids), 200), 50):
+            ids = unique_ids[start:start + 50]
+            try:
+                data = self.net.json(OA + "/authors", task, params={
+                    "filter": "openalex_id:" + "|".join(ids), "per_page": len(ids),
+                    "select": "id,summary_stats,cited_by_count",
+                })
+            except Unavailable as exc:
+                self.state.event(task, "identity_priority_unavailable", reason=str(exc))
+                break
+            for row in data.get("results", []):
+                stats = row.get("summary_stats") or {}
+                scores[row["id"].rsplit("/", 1)[-1]] = (stats.get("h_index") or 0, row.get("cited_by_count") or 0)
+        return {slot: scores[id_] for slot, id_ in ids_by_slot.items() if id_ in scores}
+
     def resolve(self, pair, slot, task):
         author = pair["citing"]["authors"][slot-1]
         details = {"slot": slot, **author, "sources": []}

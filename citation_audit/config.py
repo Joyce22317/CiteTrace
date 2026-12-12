@@ -76,6 +76,9 @@ def effective(value):
     person = config.get("scholar", {})
     if not person.get("name"):
         raise ValueError("scholar.name is required")
+    focus = config.get("focus", "")
+    if not isinstance(focus, str) or len(focus) > 800:
+        raise ValueError("关注问题须为最多 800 字的文本")
     if config["source"] not in {"semantic_scholar", "openalex"}:
         raise ValueError("source must be semantic_scholar or openalex")
     if config["candidate_rule"] not in {"open_then_cited", "most_cited", "recent"}:
@@ -168,3 +171,8 @@ def models(config):
 
 def read_config(path):
     return json.loads(Path(path).read_text(encoding="utf-8-sig"))
+
+
+def validate_scholar(person):
+    if not any(person.get(key) for key in ("affiliation", "homepage", "orcid", "openalex_id", "s2_id", "identity_dois")):
+        raise ValueError("请提供机构、主页、ORCID、作者 ID 或代表作 DOI 作为消歧线索")
