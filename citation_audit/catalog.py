@@ -14,7 +14,9 @@ OA = "https://api.openalex.org"
 S2 = "https://api.semanticscholar.org/graph/v1"
 S2_FIELDS = "title,year,citationCount,authors,externalIds,openAccessPdf,url,publicationDate,venue"
 INSTITUTION_ALIASES = {
+    "斯坦福": "Stanford University",
     "斯坦福大学": "Stanford University",
+    "史丹佛": "Stanford University",
     "史丹佛大學": "Stanford University",
     "麻省理工学院": "Massachusetts Institute of Technology",
     "卡内基梅隆大学": "Carnegie Mellon University",
