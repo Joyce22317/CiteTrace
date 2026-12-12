@@ -288,6 +288,12 @@ def render_report(state, results, config, table, events, name="report.html", evi
                  f'身份最多 {config["max_steps"]} 步。</p>')
     if focus := config.get("focus"):
         parts.append(f'<p>关注问题：{h(focus)}</p>')
+    if not results.get("acceptance_sample") and (
+        any(event["kind"] == "identity_source_unconfigured" for event in events)
+        or not (config.get("official_search") or config.get("official_directories"))
+    ):
+        parts.append('<p>本轮未配置官方身份搜索来源。引用作者的院士、Fellow 和获奖等身份保留为待核验。'
+                     '正文结论仍以实际取得并通过验收的证据为准。</p>')
     filters = [(label, config[key]) for key, label in
                (("work_keywords", "代表作研究词"), ("work_exclude_title_terms", "代表作排除词"),
                 ("candidate_keywords", "候选优先词"), ("candidate_deprioritize_terms", "候选降序词"))

@@ -22,7 +22,7 @@ python -m venv .venv
 
 在 [Render Dashboard](https://dashboard.render.com/) 选择 **New → Blueprint**，连接此仓库的 `main` 分支并应用根目录的 `render.yaml`。服务部署完成后，分享 Render 显示的 `onrender.com` 地址。部署健康检查使用 `/healthz`。
 
-访客可以直接查论文与引文。Render 后端的 OpenAlex 再遇上游访问限制时，网页浏览器可直接请求公开 OpenAlex 数据。发起完整调查时需要所选模型服务和 Tavily 凭据。线上使用 OpenAlex 调查时也需要 OpenAlex 凭据。部署者可在 Render 设置 `TAVILY_API_KEY` 与 `OPENALEX_API_KEY`，否则由发起调查的人在表单填写。仅核对身份及候选论文时可省略模型和 Tavily 凭据。完成后可打开含引用者关系、引用语境高亮和原文定位的中文报告，并下载证据、覆盖和过程 JSON。线上一次运行一个调查，任务受所填调用预算控制，结果使用随机链接访问，最多保留 24 小时。免费实例重启可能清空临时结果，请及时保存。
+访客可以直接查论文与引文。Render 后端的 OpenAlex 再遇上游访问限制时，网页浏览器可直接请求公开 OpenAlex 数据。发起正文核查时需要所选模型服务的凭据。Tavily 凭据可选，用于查找引用作者的官方身份资料。未配置时仍可核查正文并生成报告，引用作者的头衔留待核验。线上使用 OpenAlex 调查时也需要 OpenAlex 凭据。部署者可在 Render 设置 `TAVILY_API_KEY` 与 `OPENALEX_API_KEY`，也可由发起调查的人在表单填写。仅核对身份及候选论文时可省略模型和 Tavily 凭据。完成后可打开含引用者关系、引用语境高亮和原文定位的中文报告，并下载证据、覆盖和过程 JSON。线上一次运行一个调查，任务受所填调用预算控制，结果使用随机链接访问，最多保留 24 小时。免费实例重启可能清空临时结果，请及时保存。
 
 ## 本地研究台
 

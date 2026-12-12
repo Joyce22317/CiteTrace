@@ -97,8 +97,6 @@ def submission(data):
         raise ValueError("模型名称格式有误。")
     model_key = credential("model_key", required=not catalog_only)
     tavily_key = credential("tavily_key", required=False) or os.getenv("TAVILY_API_KEY", "")
-    if not tavily_key and not catalog_only:
-        raise ValueError("完整调研需要 Tavily 搜索密钥，用于查找引用作者的院士、Fellow 或获奖等官方来源。只查候选论文时，可勾选“仅验证身份并检索候选论文”。")
     model_budget = number("model_budget", 8, 120)
     representatives = number("representatives", 1, 3)
     publication_scan = number("publication_scan", 1, 120)
@@ -119,7 +117,7 @@ def submission(data):
         "model_budget": model_budget, "verifier_reserve": number("verifier_reserve", 1, 30),
         "tool_budget": number("tool_budget", 8, 240), "network_budget": number("network_budget", 10, 260),
         "max_steps": max_steps, "body_max_steps": max_steps,
-        "identity_candidates": 8, "identity_min_authors": 6, "official_search": True,
+        "identity_candidates": 8, "identity_min_authors": 6, "official_search": bool(tavily_key),
         "concurrency": 2, "timeout": 12,
         "models": {"default": {"provider": provider, "base_url": address, "model": model,
                                "key_env": "PUBLIC_AUDIT_LLM_KEY", "timeout": 45, "max_retries": 1}},

@@ -128,7 +128,7 @@ footer{color:var(--muted);padding-bottom:28px;font-size:.88rem}
         <label>聊天模型（可选）<input name="model" maxlength="100" placeholder="留空使用服务默认模型"></label>
         <label>推理模型（可选）<input name="reasoner_model" maxlength="100" placeholder="留空使用服务默认配置"></label>
         <label>模型 API Key<input name="model_key" type="password" autocomplete="off" required maxlength="1024"></label>
-        <label>Tavily 搜索密钥<input name="tavily_key" type="password" autocomplete="off" maxlength="1024" placeholder="服务端已配置时可留空"><small>用于查找引用作者的官方头衔和获奖资料。仅检索候选论文时可留空。</small></label>
+        <label>Tavily 搜索密钥（可选）<input name="tavily_key" type="password" autocomplete="off" maxlength="1024"><small>用于查找引用作者的官方头衔和获奖资料。未配置时仍可核查正文，头衔留待核验。</small></label>
         <label>OpenAlex API Key<input name="openalex_key" type="password" autocomplete="off" maxlength="1024" placeholder="服务端已配置时可留空"></label>
       </div></details>
       <p class="muted">姓名与至少一项身份线索必填。结果保留至多 24 小时。</p>
