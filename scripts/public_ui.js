@@ -12,6 +12,41 @@ const submissionFeedback = document.querySelector("#submission-feedback");
 let auditToken;
 let activeRequest;
 let chosenIdentity = false;
+const keyStorage = "citetrace-service-keys";
+const keyFields = ["model_key", "tavily_key", "openalex_key"];
+let savedKeys = {};
+try {
+  savedKeys = JSON.parse(localStorage.getItem(keyStorage) || "{}") || {};
+} catch {}
+
+function modelStorageKey() {
+  return "model:" + auditForm.elements.service.value;
+}
+
+function persistKey(field) {
+  const name = field === "model_key" ? modelStorageKey() : field;
+  const value = auditForm.elements[field].value.trim();
+  if (value) savedKeys[name] = value;
+  else delete savedKeys[name];
+  try { localStorage.setItem(keyStorage, JSON.stringify(savedKeys)); } catch {}
+}
+
+function restoreKey(field) {
+  const name = field === "model_key" ? modelStorageKey() : field;
+  auditForm.elements[field].value = savedKeys[name] || "";
+}
+
+for (const field of keyFields) {
+  restoreKey(field);
+  auditForm.elements[field].addEventListener("change", () => persistKey(field));
+}
+auditForm.elements.service.addEventListener("change", () => restoreKey("model_key"));
+document.querySelector("#clear-saved-keys").addEventListener("click", () => {
+  savedKeys = {};
+  try { localStorage.removeItem(keyStorage); } catch {}
+  keyFields.forEach(restoreKey);
+  submissionMessage("已清除本浏览器保存的密钥。");
+});
 
 function node(tag, text) {
   const element = document.createElement(tag);
@@ -258,6 +293,11 @@ for (const preset of document.querySelectorAll("[data-preset]")) {
       const author = {id: data.openalex_id, name: data.aliases[0] || data.name, homepage: data.homepage};
       showAuthors(query, institution, [author], false);
       chooseAudit(query, institution, author, false);
+      auditForm.elements.source.value = "openalex";
+      auditForm.elements.source.dispatchEvent(new Event("change"));
+      auditForm.elements.catalog_only.checked = false;
+      auditForm.elements.catalog_only.dispatchEvent(new Event("change"));
+      auditForm.requestSubmit();
     });
   });
 }
@@ -430,6 +470,7 @@ auditForm.addEventListener("invalid", event => {
 auditForm.addEventListener("submit", async event => {
   event.preventDefault();
   const submit = auditForm.querySelector('button[type="submit"]');
+  if (submit.disabled) return;
   const payload = {
     ...Object.fromEntries(new FormData(auditForm)),
     name: document.querySelector("#name").value.trim(),
@@ -451,15 +492,13 @@ auditForm.addEventListener("submit", async event => {
     return;
   }
   submissionMessage("正在提交调查…");
+  keyFields.forEach(persistKey);
   submit.disabled = true;
   try {
     const response = await fetch("/api/audits", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify(payload)});
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
-    auditForm.elements.model_key.value = "";
-    auditForm.elements.tavily_key.value = "";
-    auditForm.elements.openalex_key.value = "";
     recent = [{id: data.id, name: payload.name, at: Date.now()}, ...recent].slice(0, 10);
     try { localStorage.setItem(historyKey, JSON.stringify(recent)); } catch {}
     renderHistory();

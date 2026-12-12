@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import re
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit, urlunsplit
 
 import pymupdf
 from bs4 import BeautifulSoup
@@ -15,12 +15,15 @@ from .state import stable_id
 DOMAINS = (
     "acm.org", "ieee.org", "aclweb.org", "isca-speech.org", "nobelprize.org",
     "nasonline.org", "nae.edu", "cas.cn", "cae.cn", "royalsociety.org", "aaai.org", "isca-archive.org",
-    "ieee-ras.org",
+    "ieee-ras.org", "neurips.cc", "thecvf.com", "futureprize.org",
 )
 TITLES = re.compile(r"(?i)(?:[12]\d{3}\s+)?(?:ACM|IEEE|ACL|ISCA|AAAI)\s+(?:life\s+)?Fellows?"
                     r"|Fellow of (?:the )?(?:ACM|IEEE|ACL|ISCA|AAAI|Royal Society)"
                     r"|Nobel (?:laureate|Prize (?:winner|laureate))|(?:won|received|awarded) (?:the )?Nobel Prize"
                     r"|Turing Award"
+                    r"|Test of Time (?:Paper )?Awards?"
+                    r"|PAMI (?:Young Researcher Award|Distinguished Researcher Award|(?:Mark )?Everingham Prize)"
+                    r"|Longuet[-‑– ]Higgins Prize|Helmholtz Prize|Marr Prize"
                     r"|(?:member|foreign associate) of (?:the )?(?:National Academy of (?:Sciences|Engineering))"
                     r"|(?:中国科学院|中国工程院|外籍)院士|(?:ACM|IEEE|ACL|ISCA|AAAI)\s*会士")
 TITLE_DOMAINS = {
@@ -28,6 +31,7 @@ TITLE_DOMAINS = {
     "ISCA": ("isca-speech.org", "isca-archive.org"), "AAAI": ("aaai.org",),
     "TURING": ("acm.org",), "NOBEL": ("nobelprize.org",),
     "ACADEMY": ("nasonline.org", "nae.edu"), "院士": ("cas.cn", "cae.cn"),
+    "TEST OF TIME": ("neurips.cc", "thecvf.com"), "PAMI": ("thecvf.com", "ieee.org"),
 }
 
 
@@ -171,7 +175,14 @@ class IdentityTools:
         if self.config["official_search"] and os.getenv("TAVILY_API_KEY"):
             aff = author["affiliations"][0][:100] if author["affiliations"] else ""
             name = " ".join(part.strip() for part in reversed(author["name"].split(",")))
-            text = f'"{name}" (ACM IEEE ACL ISCA AAAI Fellow OR Academy OR Turing OR Nobel) {aff} faculty biography'
+            text = f'"{name}" (Fellow OR Academy OR Turing OR Nobel OR "Young Researcher Award" OR "Test of Time Award") {aff} biography'
+            try:
+                work_title = pair["citing"]["title"][:180]
+                paper_awards = self.search(f'"{work_title}" (award OR prize OR honors)', task, limit=5)
+                options.extend([row["url"] for row in paper_awards if row.get("url") and
+                                official_domain(row["url"], self.config)][:2])
+            except Unavailable as exc:
+                self.state.event(task, "paper_award_search_failed", slot=slot, reason=str(exc))
             try:
                 rows = self.search(text, task)
                 options.extend(row["url"] for row in rows if row.get("url"))
@@ -203,8 +214,16 @@ class IdentityTools:
     def read_official(self, pair, slot, url, task):
         if not official_domain(url, self.config):
             raise Unavailable("身份来源不属于配置允许的官方机构域名")
-        raw, source = self.net.get(url, task, limit=12_000_000,
-                                   extension="pdf" if url.split("#")[0].endswith(".pdf") else "html")
+        parsed = urlsplit(url)
+        extension = "pdf" if parsed.path.lower().endswith(".pdf") else "html"
+        try:
+            raw, source = self.net.get(url, task, limit=12_000_000, extension=extension)
+        except Unavailable as exc:
+            # Some official directory URLs redirect to HTTP only when the trailing slash is absent.
+            if extension != "html" or parsed.query or parsed.path.endswith("/") or "要求 HTTPS" not in str(exc):
+                raise
+            canonical = urlunsplit(parsed._replace(path=parsed.path + "/", fragment=""))
+            raw, source = self.net.get(canonical, task, limit=12_000_000, extension=extension)
         if not official_domain(source["url"], self.config):
             raise Unavailable("身份来源跳转至未登记的官方域名")
         person = pair["citing"]["authors"][slot-1]
