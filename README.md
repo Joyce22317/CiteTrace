@@ -126,19 +126,42 @@ python -m citation_audit check runs/lu-demo --revision REVISION_ID --historical
 ## Agent 架构与设计亮点
 
 ```mermaid
-flowchart LR
-    UI[Web UI 或 CLI] --> CAT[身份消歧与文献候选登记]
-    CAT --> CTRL[Controller 与有限步 Agent Loop]
-    CTRL --> BODY[正文取证]
-    CTRL --> ID[官方身份取证]
-    BODY --> CHECK[确定性证据校验]
-    ID --> CHECK
-    CHECK --> JUDGE[独立语义验收]
-    JUDGE --> REPORT[可视化 HTML 与结构化证据]
-    JUDGE -->|证据缺口| CTRL
-    CTRL <--> STATE[(SQLite 与原文快照)]
-    CHECK <--> STATE
+flowchart TB
+    UI["Web UI / CLI<br/>输入学者与样本配置"] --> CAT["学者消歧 · 代表作筛选 · 候选去重"]
+    CAT --> CTRL["Controller 按论文配对派发两类任务"]
+    CTRL --> READ
+    CTRL --> AUTHORS
+    READ["正文取证 · 程序回查<br/>获取全文、定位引文、核对版本与原文"] --> USE
+    READ --> EVAL
+    AUTHORS["身份取证 · 程序回查<br/>按署名查官方头衔，核对同人关联"] --> IDIN
+
+    USE["引用用途<br/>待验收主张和对应正文"] --> VERIFIER
+    EVAL["独立评价<br/>正文循环结束后按条件提交候选原文"] --> VERIFIER
+    IDIN["作者身份<br/>头衔来源及论文署名证据"] --> VERIFIER
+    VERIFIER["共享 Verifier · 分别发起验收<br/>用途与身份按复杂度路由 · 独立评价使用 Reasoner"]
+    VERIFIER --> USEOUT["用途裁决<br/>采用、复用、扩展、比较或背景提及"]
+    VERIFIER --> ASSESS["评价裁决<br/>分别记录明确肯定与局限<br/>未确认时保留状态"]
+    VERIFIER --> IDOUT["身份裁决<br/>记录已核实作者或未确认原因"]
+
+    USEOUT --> REPORT["汇总报告与证据表<br/>分栏展示三项裁决"]
+    ASSESS --> REPORT
+    IDOUT --> REPORT
+    REPORT --> REPLAY["离线回查原文快照<br/>校验报告、裁决与证据一致性"]
+    STATE[("SQLite 检查点 · 原文快照 · 调用记录")] -.- CTRL
+
+    classDef entry fill:#17364d,color:#fff,stroke:#17364d
+    classDef body fill:#eaf7f3,color:#143e38,stroke:#52a791
+    classDef identity fill:#eef3fc,color:#203e68,stroke:#829ccb
+    classDef review fill:#fff3dc,color:#694819,stroke:#c3974d
+    classDef storage fill:#f2f4f6,color:#364657,stroke:#a4aeb8
+    class UI,CAT,CTRL,VERIFIER,REPORT,REPLAY entry
+    class READ,USE,USEOUT body
+    class EVAL,ASSESS review
+    class AUTHORS,IDIN,IDOUT identity
+    class STATE storage
 ```
+
+[查看流程图 PNG](docs/citetrace-workflow.png)
 
 - **从引文关系进入正文语境**。把每对代表作和后续论文作为独立任务，验证后续论文具体采用、复用、扩展、比较或背景提及。
 - **双路取证与两级验收**。正文与身份独立取证，程序复查位置、版本和署名，语义模型核对归因和表述强度。验收反馈可触发补查。
