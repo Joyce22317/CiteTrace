@@ -19,7 +19,6 @@ from .progress import read_progress
 PROJECT = Path(__file__).resolve().parents[1]
 JOBS = Path(tempfile.mkdtemp(prefix="citetrace-audits-"))
 LOCK = threading.Lock()
-TIME_LIMIT = 30 * 60
 RETENTION = 24 * 60 * 60
 SERVICES = {
     "sjtu": ("deepseek", "https://models.sjtu.edu.cn/api/v1", "deepseek-chat", "deepseek-reasoner"),
@@ -99,7 +98,7 @@ def submission(data):
     model_key = credential("model_key", required=not catalog_only)
     tavily_key = credential("tavily_key", required=False) or os.getenv("TAVILY_API_KEY", "")
     if not tavily_key and not catalog_only:
-        raise ValueError("请提供 Tavily API Key 以检索官方身份来源。")
+        raise ValueError("完整调研需要 Tavily 搜索密钥，用于查找引用作者的院士、Fellow 或获奖等官方来源。只查候选论文时，可勾选“仅验证身份并检索候选论文”。")
     model_budget = number("model_budget", 8, 120)
     representatives = number("representatives", 1, 3)
     publication_scan = number("publication_scan", 1, 120)
@@ -149,15 +148,13 @@ def execute(directory, env, catalog_only):
             command,
             env=env, cwd=directory, stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            timeout=TIME_LIMIT, check=False,
+            check=False,
         )
         expected = "catalog.json" if catalog_only else "report-check.json"
         if result.returncode == 0 and (directory / "result" / expected).is_file():
             status = {"status": "complete", "catalog_only": catalog_only}
         else:
             status = {"status": "failed", "message": "调查中止。请检查身份线索、服务凭据及已生成的过程记录。"}
-    except subprocess.TimeoutExpired:
-        status = {"status": "failed", "message": "调查超过线上运行时限。可缩小核查范围后重试。"}
     except OSError:
         status = {"status": "failed", "message": "服务暂时无法启动调研任务。"}
     pending = directory / "status.tmp"
