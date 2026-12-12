@@ -10,12 +10,33 @@ from citation_audit.catalog import Catalog, duplicate_keys, later
 from citation_audit.config import Model, effective
 from citation_audit.controller import Controller, decision_parser
 from citation_audit.fulltext import clean, locate
+from citation_audit.identity import biography_passages, profile_passages, title_passages
 from citation_audit.llm import LLM, parse_object
 from citation_audit.net import Unavailable
 from citation_audit.prompts import VERIFY
 from citation_audit.report import check_report, write_report
 from citation_audit.state import State, stable_id
 from citation_audit.verify import check_evidence, verdict_parser
+
+
+def test_title_in_single_speaker_biography():
+    biography = "Jane Example works at Example University. " + "Prior academic work. " * 32
+    html = f"<p><b>Bio:</b> {biography} She is an IEEE Fellow.</p>"
+    [(_, evidence)] = biography_passages(html.encode(), "Example, Jane")
+    assert evidence["quote"] == "IEEE Fellow"
+    assert "Example University" in evidence["context"]
+    unrelated = f"<p>Bio: {biography}</p><p>John Other is an IEEE Fellow.</p>"
+    assert not list(biography_passages(unrelated.encode(), "Jane Example"))
+
+
+def test_named_introduction_can_continue_into_next_paragraph():
+    intro = "This talk featured, Jane Example, at Example University. " + "Prior work. " * 35
+    body = "<p>An IEEE Fellow, she leads the research group.</p>"
+    [(_, evidence)] = profile_passages(f"<p>{intro}</p>{body}".encode(), "Example, Jane")
+    assert evidence["quote"] == "IEEE Fellow"
+    assert "Example University" in evidence["context"]
+    assert not list(profile_passages(f"<p>{intro}</p><p>Another speaker is an IEEE Fellow.</p>".encode(), "Jane Example"))
+    assert not list(title_passages("Jane Example spoke at the Nobel Prize Dialogue.", "Jane Example"))
 
 
 def config(**extras):
@@ -33,6 +54,23 @@ def work(id_="https://openalex.org/W101", **extra):
 def pair():
     return {"id": "P-fixture", "target": work(), "citing": work("https://openalex.org/W102",
         title="An Independent Follow-up of Sample Text Analysis", year=2022, date="2022-08-13")}
+
+
+def test_identity_scan_reaches_last_author_without_model_planning(tmp_path):
+    state = State(tmp_path)
+    settings = config(identity_candidates=4, identity_min_authors=4, official_search=False,
+                      official_directories=["https://example.edu"])
+    controller = Controller(state, settings, {})
+    controller.identity.read_official = Mock(return_value=[])
+    p = pair()
+    p["citing"]["authors"] = [{"name": f"Author {i}"} for i in range(1, 7)]
+    task = {"id": "identity-fixture", "role": "identity", "status": "running", "attempted_slots": [],
+            "history": [], "steps": 0, "step_limit": 8, "evidence_ids": [], "issues": []}
+    controller.scan_identity(p, task)
+    assert task["attempted_slots"] == [1, 6, 2, 5]
+    assert task["steps"] == 4
+    assert task["status"] == "stopped"
+    assert controller.identity.read_official.call_count == 4
 
 
 class ExampleCatalog(Catalog):
@@ -150,6 +188,21 @@ def task_for(p, **extras):
     return {"id": "t", "pair_id": p["id"], "role": "body", "status": "pending", "issues": [], "steps": 0,
             "versions": {}, "evidence_ids": [], "options": [], "history": [], "step_limit": 1,
             "initialized": True, "attempted_slots": []} | extras
+
+
+def test_body_initial_versions_try_html_when_pdf_fails(tmp_path):
+    control = Controller(State(tmp_path), config(), {})
+    p = pair()
+    p["citing"]["arxiv"] = "2101.12345"
+    task = task_for(p, options=["https://arxiv.org/pdf/2101.12345", "https://arxiv.org/abs/2101.12345"])
+    control.dispatch = Mock(side_effect=[{"error": "PDF 页数不在解析范围内"},
+                                         {"version": "V-html"}, {"evidence_ids": ["E-html"]}])
+    control.prepare_body(p, task)
+    assert task["options"][2] == "https://arxiv.org/html/2101.12345"
+    assert [call.args[2:4] for call in control.dispatch.call_args_list] == [
+        ("fetch_fulltext", {"index": 0}), ("fetch_fulltext", {"index": 2}),
+        ("locate_citation", {"version": "V-html"}),
+    ]
 
 
 def test_repeat_and_step_budget(tmp_path):

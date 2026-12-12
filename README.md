@@ -102,6 +102,10 @@ python -m pytest -q
 
 复制 configs/custom_scholar.json 可以新增学者。配置姓名、机构、主页、作者 ID 或 ORCID。中文姓名可以在 aliases 追加论文署名使用的英文姓名。遇同名时，核对作者 ID 与身份锚点，可填少数经过校方主页和署名核实的 DOI，系统仍会自动筛选代表作。身份资料不足或线索冲突时保留候选并停止调查。
 
+UI 的自定义学者与命令行共用正文和身份核查流程。身份任务默认从署名两端交替搜索，每篇最多覆盖 10 个署名位次，找到能回查且经语义验收的身份时可提前结束。可在配置中用 `identity_min_authors`、`identity_candidates` 和 `max_steps` 调整范围。身份搜索需要 `TAVILY_API_KEY`，或填写 `official_directories` 提供公开官方名录。可用名录因地区和学科而异，`official_domains` 可追加相应的官方机构域名。
+
+正文遇到组引会补读上下文，找不到引文时会尝试其他公开版本。证据支持背景引用、比较、实际使用基准和明确评价时，报告记录各自的含义。对同一批配对重新核查可用 `python scripts/rerun_fixed_sample.py NEW_RUN_PREFIX PRIOR_RUN_DIR ...`。它保留候选名单与可回查的公开来源快照，重新生成正文和身份裁决，逐个验证新报告。使用相同参数可在中断后继续。
+
 ~~~powershell
 python -m citation_audit run --name "Your Scholar" --affiliation "Your University" --openalex-id A1234567890 --catalog-only
 python -m citation_audit resume --run-id RUN_ID

@@ -27,7 +27,7 @@ def prioritize_rechecks(state, cfg):
         if role == "identity" and task["pair_id"] not in positives:
             continue
         task.update(status="pending",retryable=False, failure=None,
-                    step_limit=max(cfg["max_steps"],task["steps"]+3))
+                    step_limit=task["steps"]+cfg["max_steps"])
         task["issues"] = [*task["issues"][-2:], "扩样复查。已有记录可用，优先尝试尚未执行且有明确证据价值的动作。"]
         state.put("task",id_,task)
         state.event(id_,"recheck_requested",limit=task["step_limit"])
@@ -56,15 +56,18 @@ def expand(source, target, per_work, deep_recheck=False):
     cfg["candidates_per_work"] = per_work
     requeued = None
     if deep_recheck:
-        cfg.update(max_steps=7,identity_candidates=3,identity_min_authors=2,concurrency=2)
+        cfg.update(max_steps=max(cfg["max_steps"],13),identity_candidates=max(cfg["identity_candidates"],8),
+                   identity_min_authors=max(cfg.get("identity_min_authors",0),6),concurrency=2)
         for layer in cfg.setdefault("models",{"default":{"provider":"deepseek"}}).values():
-            layer.update(rpm=7,tpm=180000,concurrency=2)
+            layer.update(rpm=7,tpm=180000,concurrency=2,max_tokens=max(layer.get("max_tokens",1500),1500))
+        routing = cfg.setdefault("routing", {})
+        routing["max_tokens"] = max(routing.get("max_tokens",6144),6144)
         requeued = prioritize_rechecks(state,cfg)
     expected_pairs = len(before["groups"]) * per_work
     cfg["verifier_reserve"] = max(cfg["verifier_reserve"], expected_pairs * 4)
     cfg["model_budget"] = max(cfg["model_budget"], expected_pairs * (cfg["max_steps"] * 3 + 8))
     cfg["tool_budget"] = max(cfg["tool_budget"], expected_pairs * (cfg["max_steps"] * 2 + 4))
-    cfg["network_budget"] = max(cfg["network_budget"], expected_pairs * 18)
+    cfg["network_budget"] = max(cfg["network_budget"], expected_pairs * max(18,6+5*cfg.get("identity_min_authors",0)))
     state.emit("effective-config.json", cfg)
     state.emit("expansion.json", {"source_run": source.name, "prior_pairs": len(before["pairs"]),
                                   "candidates_per_work": per_work,"requeued":requeued})

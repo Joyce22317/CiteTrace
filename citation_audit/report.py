@@ -117,6 +117,11 @@ blockquote{border-left:.25rem solid #68a29c;padding:.3rem 1rem;margin:.7rem 0;ba
 details{margin:.8rem 0}summary{cursor:pointer}small{color:#435866}code{overflow-wrap:anywhere}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.65rem;margin:1rem 0}
 .metric{padding:.85rem;border:1px solid #d5e1e8;border-radius:.55rem;background:#f1f7f7}.metric strong{display:block;font-size:1.7rem;line-height:1.3}
+.filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));gap:.75rem;margin:.65rem 0 1.3rem}
+.filter-group{padding:.8rem 1rem;border:1px solid #d6e6e5;border-radius:.6rem;background:#f5faf9}
+.filter-group h4{margin:0 0 .4rem;font-size:1.2rem;color:#18474b}
+.filter-group ul{list-style:none;display:flex;flex-wrap:wrap;gap:.4rem;margin:0;padding:0}
+.filter-group li{padding:.18rem .6rem;border-radius:.35rem;background:#e1efec;color:#18474b;font-size:1.12rem;overflow-wrap:anywhere}
 .sources{padding:.7rem 0;display:flex;gap:1rem;flex-wrap:wrap}
 .nav{display:flex;gap:.65rem 1.25rem;flex-wrap:wrap;margin:0 0 .3rem}
 .case{margin:.85rem 0;padding:.9rem 1rem;border:1px solid #d8e6e5;border-radius:.55rem}
@@ -207,12 +212,35 @@ def render_report(state, results, config, table, events, name="report.html", evi
                  f'每篇代表作候选扫描上限 {config["candidate_scan"]} 篇，最多核查 {config["candidates_per_work"]} 篇。</p>'
                  f'<p>本次获取发表记录 {stats["publication_records"]} 条，入选 {stats["representatives"]} 篇代表作。'
                  f'核实知名引用者 {stats["distinct_confirmed_authors"]} 位。{h(stats["denominator"])}</p>')
-    filters = [f"{label} {', '.join(config[key])}" for key, label in
+    filters = [(label, config[key]) for key, label in
                (("work_keywords", "代表作研究词"), ("work_exclude_title_terms", "代表作排除词"),
                 ("candidate_keywords", "候选优先词"), ("candidate_deprioritize_terms", "候选降序词"))
                if config.get(key)]
     if filters:
-        parts.append("<p>" + h("。".join(filters)) + "。</p>")
+        parts.append('<h3>筛选关键词</h3><div class="filter-grid">')
+        for label, terms in filters:
+            chips = "".join(f"<li><strong>{h(term)}</strong></li>" for term in terms)
+            parts.append(f'<div class="filter-group"><h4>{h(label)}</h4><ul>{chips}</ul></div>')
+        parts.append("</div>")
+    if table["pairs"]:
+        author_slots = sum(len(p["citing"]["authors"]) for p in table["pairs"])
+        examined_slots = 0
+        confirmed = {}
+        for pair in table["pairs"]:
+            examined = set(pair["checks"]["identity"]["checked_slots"])
+            approved = pair["approved"].get("identity")
+            if approved:
+                examined.update(e["author_slot"] for e in approved["evidence"])
+                first = approved["evidence"][0]
+                author = first["author"]
+                confirmed.setdefault(author.get("id") or author["name"], first)
+            examined_slots += len(examined)
+        parts.append(f'<p>身份核查覆盖 {examined_slots} / {author_slots} 个作者署名位次，'
+                     '同一作者参与多篇论文时按论文分别计入。知名引用者仅统计证据验收通过的署名。</p>')
+        if confirmed:
+            parts.append('<ul>' + "".join(
+                f'<li><a href="#{h(e["id"])}">{h(e["author"]["name"])} · {h(e["title"])}</a></li>'
+                for e in confirmed.values()) + "</ul>")
     parts.append('<div class="scroll"><table><thead><tr><th>代表作</th><th>检索</th><th>去重合格</th>'
                  '<th>纳入</th><th>全文</th><th>定位</th><th>正向</th><th>知名署名</th></tr></thead><tbody>')
     for row in stats["by_work"]:

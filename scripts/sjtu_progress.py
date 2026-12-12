@@ -29,8 +29,15 @@ def status(root):
     phases = Counter(t["status"] for t in tasks)
     pair_count = len(json.loads(versions[0])["pairs"]) if versions else 0
     checked = defaultdict(set)
+    author_positions = 0
+    budget_stops = Counter()
     for task in tasks:
         pair = task["pair_id"]
+        if task["role"] == "identity":
+            author_positions += len(set(task.get("attempted_slots", [])))
+        if task["status"] == "stopped" and re.search(
+                r"余量|步数上限|步骤.*不足|预算耗尽|Token 上限", task.get("failure") or ""):
+            budget_stops[task["role"]] += 1
         if task["role"] == "body":
             if task.get("versions"):
                 checked["fulltext"].add(pair)
@@ -54,6 +61,7 @@ def status(root):
     print("  论文配对 | " + " | ".join(f"{label} {len(checked[key])}" for key,label in
           (("fulltext","取得全文"),("located","定位引文"),("body","正文通过"),
            ("positive","正向通过"),("identity","署名身份通过"))))
+    print(f"  已查作者位次 {author_positions} | 因余量或预算停止 正文 {budget_stops['body']}，身份 {budget_stops['identity']}")
     for name, data in model.items():
         print(f"  {name} | 成功 {data['completed']} 次 | 已报告 Token {data['tokens']} | HTTP 429 {data['429']}")
     return pair_count, len(checked["body"]), len(checked["positive"])

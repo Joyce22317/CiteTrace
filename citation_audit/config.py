@@ -17,16 +17,17 @@ DEFAULTS = {
     "publication_scan": 120,
     "representative_rule": "most_cited",
     "candidate_rule": "open_then_cited",
-    "identity_candidates": 3,
-    "max_steps": 8,
-    "tool_budget": 200,
-    "model_budget": 160,
+    "identity_candidates": 10,
+    "identity_min_authors": 10,
+    "max_steps": 17,
+    "tool_budget": 380,
+    "model_budget": 300,
     "verifier_reserve": 30,
-    "network_budget": 270,
+    "network_budget": 600,
     "concurrency": 4,
     "timeout": 18,
     "official_domains": [],
-    "official_search": False,
+    "official_search": True,
 }
 BASES = {"deepseek": "https://api.deepseek.com", "openai": "https://api.openai.com/v1"}
 
@@ -85,8 +86,9 @@ def effective(value):
         if len(years) != 2 or not all(isinstance(y, int) for y in years) or years[0] > years[1]:
             raise ValueError(f"invalid {field}")
     for field, default in DEFAULTS.items():
-        if type(default) is int and (type(config[field]) is not int or config[field] < 1):
-            raise ValueError(f"{field} must be a positive integer")
+        minimum = 0 if field == "identity_min_authors" else 1
+        if type(default) is int and (type(config[field]) is not int or config[field] < minimum):
+            raise ValueError(f"{field} must be an integer greater than or equal to {minimum}")
     if config["verifier_reserve"] >= config["model_budget"]:
         raise ValueError("verifier_reserve must be smaller than model_budget")
     for layer in config.get("models", {}).values():

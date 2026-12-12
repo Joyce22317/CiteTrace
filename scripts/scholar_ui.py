@@ -101,7 +101,7 @@ def config_from(body):
         if not scholar.get("name") or not any(scholar.get(k) for k in ("affiliation","openalex_id","orcid")):
             raise ValueError("请输入姓名，并提供机构、OpenAlex ID 或 ORCID")
         cfg["scholar"]=scholar
-        cfg["models"]={"default":{"provider":"deepseek","thinking":"disabled","json_mode":True,"max_tokens":900}}
+        cfg["models"]={"default":{"provider":"deepseek","thinking":"disabled","json_mode":True,"max_tokens":1800}}
     for key,bounds in {"representatives":(1,8),"candidates_per_work":(1,60)}.items():
         if key in body:
             val=body[key]
@@ -139,7 +139,7 @@ def config_from(body):
     cfg["model_budget"]=max(cfg["model_budget"],pairs*(cfg["max_steps"]*3+8))
     cfg["verifier_reserve"]=max(cfg["verifier_reserve"],pairs*4)
     cfg["tool_budget"]=max(cfg["tool_budget"],pairs*(cfg["max_steps"]*2+4))
-    cfg["network_budget"]=max(cfg["network_budget"],pairs*18)
+    cfg["network_budget"]=max(cfg["network_budget"],pairs*max(18,6+5*cfg.get("identity_min_authors",0)))
     return effective(cfg)
 
 

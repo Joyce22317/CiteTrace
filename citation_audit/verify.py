@@ -4,7 +4,7 @@ import re
 
 from .catalog import normalized
 from .fulltext import clean, heading_matches, locate
-from .identity import official_domain, source_pages, title_passages
+from .identity import extended_passages, official_domain, source_pages, title_passages
 from .net import Unavailable
 
 USES = {"method_adoption", "resource_reuse", "extension", "comparison", "background", "unclear"}
@@ -87,8 +87,10 @@ def _check(state, config, fulltext, pair, role, e):
     raw = state.read(e["snapshot"])
     pages = source_pages(raw)
     page = pages[e.get("official_page", 1)-1]
-    passages = [v for _, v in title_passages(page, e["author"]["name"], 520 if raw.startswith(b"%PDF") else 260)]
-    if not any(all(e[key] == v[key] for key in ("quote", "title", "offset", "context")) for v in passages):
+    passages = (extended_passages(raw, e["author"]["name"]) if "official_block" in e else
+                title_passages(page, e["author"]["name"], 520 if raw.startswith(b"%PDF") else 260))
+    keys = ("quote", "title", "offset", "context", "official_block")
+    if not any(all(e.get(key) == v.get(key) for key in keys) for _, v in passages):
         return "官方来源中的对应片段无法复现"
     affs = e["author"].get("affiliations", [])
     context = normalized(e["context"])

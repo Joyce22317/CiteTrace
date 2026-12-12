@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from copy import deepcopy
+import re
 
 from .catalog import Catalog
 from .fulltext import Fulltext, clean, locate
@@ -112,6 +113,56 @@ class Controller:
                 return False
         return True
 
+    def scan_identity(self, pair, task):
+        """Cover diverse author positions before spending model turns on uncertain cases."""
+        authors = pair["citing"]["authors"]
+        limit = min(self.config["identity_candidates"], len(authors))
+        minimum = min(self.config.get("identity_min_authors", 0), limit)
+        if not minimum or not self.identity.search_available():
+            return
+        checked = {item["slot"] for item in task["history"]
+                   if item["tool"] == "lookup_official" and "slot" in item}
+        # Alternate from each end of the byline instead of treating its first positions as a ranking.
+        positions = sorted(range(1, len(authors) + 1), key=lambda slot: (
+            min(slot - 1, len(authors) - slot), slot))
+        for slot in positions:
+            if len(checked) >= minimum or task["steps"] >= task["step_limit"]:
+                break
+            if slot in checked or (len(task["attempted_slots"]) >= limit and slot not in task["attempted_slots"]):
+                continue
+            outcome = self.dispatch(pair, task, "lookup_official", {"slot": slot},
+                                    "按署名两端交替补查官方头衔", "身份覆盖计划")
+            task["steps"] += 1
+            if "slot" in outcome:
+                checked.add(slot)
+            for id_ in outcome.get("evidence_ids", []):
+                evidence = self.state.get("evidence", id_)
+                if check_evidence(self.state, self.config, self.fulltext, pair, "identity", evidence):
+                    continue
+                self.review(pair, task, {"ids": [id_], "text":
+                            f'{authors[slot-1]["name"]} 是这篇论文的第 {slot} 作者，'
+                            f'官方来源记载其头衔为 {evidence["title"]}。'})
+                if task["status"] == "done" or (task["status"] == "stopped" and task.get("retryable")):
+                    self.persist(task)
+                    return
+                if task["status"] == "stopped":
+                    task["issues"].append(task["failure"])
+                    task.update(status="running", failure=None)
+                break
+            self.persist(task)
+        if len(checked) < limit:
+            return
+        evidence = self.evidences(task)
+        if not any(not check_evidence(self.state, self.config, self.fulltext, pair, "identity", e) for e in evidence):
+            pages = sum(item.get("pages_read", 0) for item in task["history"] if item["tool"] == "lookup_official")
+            result = f"共读取 {pages} 个官方页面，未定位到头衔片段" if pages else "未取得可读取的官方页面"
+            if evidence:
+                result = "找到头衔片段，仍无法通过原文及论文署名的同人关联校验"
+            task.update(status="stopped", retryable=False,
+                        failure=f"已搜索 {len(checked)} 个署名位次；{result}")
+            self.state.event(task["id"], "identity_scan_completed", checked=sorted(checked), max_authors=limit)
+            self.persist(task)
+
     def loop(self, pair, task):
         role, task_id = task["role"], task["id"]
         if task["status"] == "done" and self.verify_done(task, pair):
@@ -128,16 +179,21 @@ class Controller:
         task["status"] = "running"
         self.persist(task)
         if role == "body" and not task["initialized"]:
-            if task["options"]:
-                first = self.dispatch(pair, task, "fetch_fulltext", {"index": 0}, "登记来源的首个公开版本", "catalog")
-                if first.get("version"):
-                    self.dispatch(pair, task, "locate_citation", {"version": first["version"]},
-                                  "将参考文献条目映射到正文引文", "initial_version")
-            else:
+            self.prepare_body(pair, task)
+            if not task["options"]:
                 task["issues"].append("文献登记没有公开全文入口")
-                self.state.event(task_id, "initial_gap", reason=task["issues"][-1])
             task["initialized"] = True
             self.persist(task)
+        if role == "identity":
+            if not task["evidence_ids"] and not self.identity.search_available():
+                task.update(status="stopped", retryable=False,
+                            failure="未配置官方来源搜索凭据或身份名录，无法核查署名头衔")
+                self.state.event(task_id, "identity_source_unconfigured")
+                self.persist(task)
+                return
+            self.scan_identity(pair, task)
+            if task["status"] in {"done", "stopped"}:
+                return
         while task["steps"] < task["step_limit"]:
             context = self.context(pair, task)
             if (task["status"] == "needs_more" and not task.get("complex_route_used")
@@ -159,7 +215,7 @@ class Controller:
                 slots = pair["citing"]["authors"]
                 checked = set(task["attempted_slots"])
                 minimum = min(self.config.get("identity_min_authors", 0), self.config["identity_candidates"], len(slots))
-                official_available = bool(self.config.get("official_search") or self.config.get("official_directories"))
+                official_available = self.identity.search_available()
                 if official_available and len(checked) < minimum and context["steps_remaining"] >= 2:
                     remaining = [(slot, author) for slot, author in enumerate(slots, 1) if slot not in checked]
                     slot, _ = max(remaining, key=lambda item: (bool(item[1].get("orcid")),
@@ -170,6 +226,11 @@ class Controller:
                     task["steps"] += 1
                     self.persist(task)
                     continue
+            if role == "body" and name == "stop" and context["steps_remaining"] >= 2:
+                if followup := self.body_stop_followup(task):
+                    name, args, reason = followup
+                    self.state.event(task_id, "stop_followup", action=name, args=args, reason=reason)
+                    choice.update(action=name, args=args, reason=reason, trigger="全文覆盖计划")
             if name == "stop":
                 task.update(status="stopped", failure=choice["reason"], retryable=False)
             elif name == "submit":
@@ -183,6 +244,48 @@ class Controller:
         task.update(status="stopped", failure="达到单任务补查步数上限", retryable=False)
         self.state.event(task_id, "step_budget_exhausted", reason=task["failure"])
         self.persist(task)
+
+    def prepare_body(self, pair, task):
+        arxiv = pair["citing"].get("arxiv")
+        html_url = f"https://arxiv.org/html/{arxiv}" if arxiv else None
+        if html_url and html_url not in task["options"]:
+            task["options"].append(html_url)
+        indexes = list(range(len(task["options"])))
+        if html_url and indexes:
+            html_index = task["options"].index(html_url)
+            if html_index:
+                indexes.remove(html_index)
+                indexes.insert(1, html_index)
+        for index in indexes[:3]:
+            loaded = self.dispatch(pair, task, "fetch_fulltext", {"index": index},
+                                   "依次尝试可回查的公开版本", "全文覆盖计划")
+            if loaded.get("version"):
+                located = self.dispatch(pair, task, "locate_citation", {"version": loaded["version"]},
+                                        "将参考文献条目映射到正文引文", "全文覆盖计划")
+                if located.get("evidence_ids"):
+                    break
+
+    def body_stop_followup(self, task):
+        attempted = {item["signature"] for item in task["history"]}
+        if not task["evidence_ids"]:
+            for version in task["versions"]:
+                args = {"version": version}
+                if stable_id("tool", [task["id"], "locate_citation", args, None]) not in attempted:
+                    return "locate_citation", args, "已获取公开全文，停止前定位其中的引文"
+            for index, url in enumerate(task["options"]):
+                args = {"index": index}
+                if stable_id("tool", [task["id"], "fetch_fulltext", args, url]) not in attempted:
+                    return "fetch_fulltext", args, "尚有未访问的全文版本，停止前尝试另一来源"
+            if stable_id("tool", [task["id"], "find_open_version", {}, None]) not in attempted:
+                return "find_open_version", {}, "公开版本未能定位引文，补查开放版本索引"
+            return None
+        evidence = self.evidences(task)
+        if any(e.get("scope") in {"near", "page"} for e in evidence):
+            return None
+        grouped = next((e for e in evidence if e.get("grouped")), None)
+        if grouped:
+            return "read_span", {"id": grouped["id"], "scope": "near"}, "停止前扩读一次组引上下文"
+        return None
 
     def context(self, pair, task):
         evidence = self.evidences(task)
@@ -231,7 +334,10 @@ class Controller:
                 return {"error": "重复动作"}
             except (OSError, ValueError, TypeError):
                 self.state.event(task_id, "tool_cache_invalid", tool=name, args=args)
-        if not manual and name != "fetch_fulltext" and any(item.get("signature") == signature for item in task["history"]):
+        repeats = [item for item in task["history"] if item.get("signature") == signature]
+        transient = (name == "fetch_fulltext" and len(repeats) == 1 and re.search(
+            r"ConnectionError|Timeout|HTTP (?:408|429|5\d\d)|下载时限", repeats[0].get("error", "")))
+        if not manual and repeats and not transient:
             self.state.event(task_id, "duplicate_tool", tool=name, args=args, trigger=trigger)
             task["issues"].append(f"重复动作 {name} 未产生新证据")
             return {"error": "重复动作"}
@@ -303,15 +409,23 @@ class Controller:
             return {"identity_record": self.identity.resolve(pair, slot, task_id)}
         urls = self.identity.discover(pair, slot, task_id)
         found = []
+        pages_read = 0
         for url in urls[:4]:
             try:
                 found.extend(self.identity.read_official(pair, slot, url, task_id))
+                pages_read += 1
             except Unavailable as exc:
                 self.state.event(task_id, "official_page_failed", url=url, reason=str(exc))
         for evidence in found:
             self.store(task, evidence)
-        return {"slot": slot, "sources": urls, "evidence_ids": [e["id"] for e in found],
-                "gap": None if found else "可达官方来源中没有可定位的头衔片段"}
+        if found:
+            gap = None
+        elif pages_read:
+            gap = "已读取的官方页面未定位到头衔片段"
+        else:
+            gap = "未取得可读取的官方页面"
+        return {"slot": slot, "sources": urls, "pages_read": pages_read,
+                "evidence_ids": [e["id"] for e in found], "gap": gap}
 
     def review(self, pair, task, args):
         role = task["role"]

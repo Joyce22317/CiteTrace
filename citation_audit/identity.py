@@ -5,6 +5,7 @@ import re
 from urllib.parse import quote
 
 import pymupdf
+from bs4 import BeautifulSoup
 
 from .catalog import OA, S2, html_text, normalized
 from .fulltext import clean
@@ -14,12 +15,20 @@ from .state import stable_id
 DOMAINS = (
     "acm.org", "ieee.org", "aclweb.org", "isca-speech.org", "nobelprize.org",
     "nasonline.org", "nae.edu", "cas.cn", "cae.cn", "royalsociety.org", "aaai.org", "isca-archive.org",
+    "ieee-ras.org",
 )
 TITLES = re.compile(r"(?i)(?:[12]\d{3}\s+)?(?:ACM|IEEE|ACL|ISCA|AAAI)\s+(?:life\s+)?Fellows?"
                     r"|Fellow of (?:the )?(?:ACM|IEEE|ACL|ISCA|AAAI|Royal Society)"
-                    r"|Nobel (?:Prize|laureate)|Turing Award"
+                    r"|Nobel (?:laureate|Prize (?:winner|laureate))|(?:won|received|awarded) (?:the )?Nobel Prize"
+                    r"|Turing Award"
                     r"|(?:member|foreign associate) of (?:the )?(?:National Academy of (?:Sciences|Engineering))"
                     r"|(?:中国科学院|中国工程院|外籍)院士|(?:ACM|IEEE|ACL|ISCA|AAAI)\s*会士")
+TITLE_DOMAINS = {
+    "IEEE": ("ieee.org", "ieee-ras.org"), "ACM": ("acm.org",), "ACL": ("aclweb.org",),
+    "ISCA": ("isca-speech.org", "isca-archive.org"), "AAAI": ("aaai.org",),
+    "TURING": ("acm.org",), "NOBEL": ("nobelprize.org",),
+    "ACADEMY": ("nasonline.org", "nae.edu"), "院士": ("cas.cn", "cae.cn"),
+}
 
 
 def official_domain(url, config):
@@ -58,9 +67,51 @@ def source_pages(raw):
     return [html_text(raw)]
 
 
+def biography_passages(raw, name):
+    """Read a speaker biography as a single block, apart from other speakers and page navigation."""
+    soup = BeautifulSoup(raw, "html.parser", from_encoding="utf-8")
+    for index, paragraph in enumerate(soup.find_all("p")):
+        text = " ".join(paragraph.stripped_strings)
+        heading, sep, bio = text.partition(":")
+        if not sep or heading.strip().casefold() not in {"bio", "biography", "speaker bio"}:
+            continue
+        bio = bio.strip()
+        for distance, snippet in title_passages(bio, name, 1300):
+            if snippet["offset"] == 0:
+                yield distance, {**snippet, "official_block": index, "context": bio}
+
+
+def profile_passages(raw, name):
+    """Read a named introduction followed by a paragraph continuing that biography."""
+    soup = BeautifulSoup(raw, "html.parser", from_encoding="utf-8")
+    for index, paragraph in enumerate(soup.find_all("p")):
+        intro = " ".join(paragraph.stripped_strings)
+        if not re.match(r"(?i)(?:this (?:talk|event|seminar) featured[, :]+|(?:speaker|presenter)[: ]+)", intro):
+            continue
+        next_paragraph = paragraph.find_next_sibling()
+        if next_paragraph is None or next_paragraph.name != "p":
+            continue
+        detail = " ".join(next_paragraph.stripped_strings)
+        if not re.search(r"(?i)\b(?:she|he)\b", detail[:160]):
+            continue
+        bio = f"{intro} {detail}"
+        for distance, snippet in title_passages(bio, name, 1050):
+            if snippet["offset"] <= 100 and snippet["title"] in detail[:150]:
+                yield distance, {**snippet, "official_block": index, "context": bio}
+
+
+def extended_passages(raw, name):
+    yield from biography_passages(raw, name)
+    yield from profile_passages(raw, name)
+
+
 class IdentityTools:
     def __init__(self, net, state, config):
         self.net, self.state, self.config = net, state, config
+
+    def search_available(self):
+        return bool(self.config.get("official_directories") or
+                    (self.config["official_search"] and os.getenv("TAVILY_API_KEY")))
 
     def resolve(self, pair, slot, task):
         author = pair["citing"]["authors"][slot-1]
@@ -102,14 +153,32 @@ class IdentityTools:
             name = " ".join(part.strip() for part in reversed(author["name"].split(",")))
             text = f'"{name}" (ACM IEEE ACL ISCA AAAI Fellow OR Academy OR Turing OR Nobel) {aff} faculty biography'
             try:
-                lookup = self.net.json("https://api.tavily.com/search", task, payload={
-                    "query": text, "search_depth": "basic", "max_results": 6,
-                    "include_raw_content": False, "include_answer": False, "auto_parameters": False,
-                })
-                options.extend(row["url"] for row in lookup.get("results", []) if row.get("url"))
+                rows = self.search(text, task)
+                options.extend(row["url"] for row in rows if row.get("url"))
+                hints = [hit for row in rows for hit in title_passages(
+                    f'{row.get("title") or ""} {row.get("content") or ""}', name)]
+                if hints:
+                    # Search snippets guide discovery only. They are never stored as identity evidence.
+                    _, hint = min(hints, key=lambda item: item[0])
+                    title = re.sub(r"^[12]\d{3}\s+", "", hint["title"])
+                    domains = next((value for keyword, value in TITLE_DOMAINS.items()
+                                    if keyword in title.upper()), ())
+                    official_rows = self.search(f'"{name}" "{title}" site:edu', task, limit=10)
+                    if domains and not any(official_domain(row.get("url") or "", self.config) for row in official_rows):
+                        sites = " OR ".join(f"site:{domain}" for domain in domains)
+                        official_rows = self.search(f'"{name}" "{title}" {sites}', task, limit=10)
+                    options[0:0] = [row["url"] for row in official_rows if row.get("url")]
             except Unavailable as exc:
                 self.state.event(task, "official_search_failed", slot=slot, reason=str(exc))
-        return [url for url in dict.fromkeys(options) if official_domain(url, self.config)][:8]
+        return [url for url in dict.fromkeys(options)
+                if url.startswith("https://") and official_domain(url, self.config)][:8]
+
+    def search(self, query, task, limit=8):
+        lookup = self.net.json("https://api.tavily.com/search", task, payload={
+            "query": query, "search_depth": "basic", "max_results": limit,
+            "include_raw_content": False, "include_answer": False, "auto_parameters": False,
+        })
+        return lookup.get("results") or []
 
     def read_official(self, pair, slot, url, task):
         if not official_domain(url, self.config):
@@ -124,13 +193,18 @@ class IdentityTools:
         matches = [(distance, snippet | {"official_page": i, "official_pdf": is_pdf})
                    for i, page in enumerate(pages, 1)
                    for distance, snippet in title_passages(page, person["name"], 520 if is_pdf else 260)]
+        if not is_pdf:
+            matches.extend((distance, snippet | {"official_page": 1, "official_pdf": False})
+                           for distance, snippet in extended_passages(raw, person["name"]))
         passages = sorted(matches, key=lambda item: item[0])[:8]
         evidence = []
         for _, snippet in passages:
             sample = snippet | {"source_url": source["url"], "snapshot": source["snapshot"],
                                 "type": "identity", "pair_id": pair["id"], "author_slot": slot,
                                 "author": person, "work_id": pair["citing"]["id"]}
-            sample["id"] = stable_id("I", [pair["id"], slot, source["snapshot"], snippet["official_page"],
-                                           snippet["offset"], snippet["title"]])
+            location = [snippet["official_page"], snippet["offset"], snippet["title"]]
+            if "official_block" in snippet:
+                location.insert(0, snippet["official_block"])
+            sample["id"] = stable_id("I", [pair["id"], slot, source["snapshot"], *location])
             evidence.append(sample)
         return evidence

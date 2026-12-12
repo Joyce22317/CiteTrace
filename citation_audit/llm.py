@@ -161,7 +161,10 @@ class LLM:
                 code = sanitized.get("base_resp", {}).get("status_code", 0)
                 if code:
                     raise Unavailable(f"模型服务错误码 {code}")
-                content = sanitized["choices"][0]["message"]["content"]
+                choice = sanitized["choices"][0]
+                if choice.get("finish_reason") == "length":
+                    raise Unavailable("模型输出达到 Token 上限")
+                content = choice["message"]["content"]
                 result["object"] = validate(parse_object(content or ""))
                 self.state.end(action, "ok", result)
                 return result["object"]
