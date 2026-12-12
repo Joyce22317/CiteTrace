@@ -91,7 +91,8 @@ def bibliography(document, target):
     start_offset, end_offset = offsets[start], offsets[start+len(title)-1] + 1
     before = ref[max(0, start_offset-320):start_offset]
     after = ref[end_offset:end_offset+170]
-    author = target["authors"][0]["name"].split()[-1] if target["authors"] else ""
+    name = target["authors"][0]["name"] if target["authors"] else ""
+    author = name.split(",", 1)[0].strip() if "," in name else (name.split() or [""])[-1]
     if not author:
         return None
     authors_found = list(re.finditer(re.escape(author), before, re.I))
@@ -104,9 +105,18 @@ def bibliography(document, target):
     marker_match = list(re.finditer(r"\[(\d{1,4})\]", before[:matched_author.start()]))
     number = marker_match[-1][1] if marker_match and len(before) - marker_match[-1].end() < 260 else ""
     entry_before = before[matched_author.start():]
-    year_matches = [y for y in re.findall(r"\b((?:19|20)\d{2}[a-z]?)\b", entry_before + " " + after[:90])
-                    if abs(int(y[:4])-target["year"]) <= 2]
-    years = list(dict.fromkeys(year_matches + [str(target["year"])]))
+    year_pattern = r"\b((?:19|20)\d{2}[a-z]?)\b"
+    leading = re.search(year_pattern + r"[\s.,;:()]*$", entry_before, re.I)
+    trailing = re.search(year_pattern, after[:90], re.I)
+    trailing_label = re.search(r",\s*((?:19|20)\d{2}[a-z])\.(?=\s|$)", after, re.I)
+    if leading:
+        years = [leading[1].lower()]
+    elif trailing_label and abs(int(trailing_label[1][:4]) - target["year"]) <= 2:
+        years = [trailing_label[1].lower()]
+    elif trailing and abs(int(trailing[1][:4]) - target["year"]) <= 2:
+        years = [trailing[1].lower()]
+    else:
+        years = [str(target["year"])]
     return {"page_index": pi, "body": [*pages[:pi], page[:header.start()]],
             "author": author, "years": years, "numeric": number,
             "snippet": clean((before[max(0, matched_author.start()-35):] + ref[start_offset:end_offset]
@@ -122,7 +132,7 @@ def locate(document, target):
     # Adjacent author–date and narrative style. Never match arbitrary years or a surname in isolation.
     author_date = re.compile(
         rf"(?<![\w-]){surname}(?:\s+et\s+al\.?|(?:,?\s+(?:and|&)\s+[\w’'-]+)?)"
-        rf"\s*,?\s*\(?\s*(?:{years})(?:[a-z])?\b\)?", re.I)
+        rf"\s*,?\s*\(?\s*(?:{years})\b\)?", re.I)
     numeric = re.compile(r"\[\s*\d{1,4}(?:\s*[,–—-]\s*\d{1,4})*\s*\]") if ref["numeric"] else None
     spans = []
     for pi, raw in enumerate(ref["body"]):

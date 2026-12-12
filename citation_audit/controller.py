@@ -71,16 +71,17 @@ class Controller:
             for pair in result["pairs"]:
                 for role in ("body", "identity"):
                     task_id = stable_id("T", [pair["id"], role])
+                    step_limit = self.config.get("body_max_steps", self.config["max_steps"]) if role == "body" else self.config["max_steps"]
                     if only and task_id != only:
                         continue
                     task = self.state.get("task", task_id) or {
                         "id": task_id, "pair_id": pair["id"], "role": role, "status": "pending",
                         "issues": [], "steps": 0, "versions": {}, "evidence_ids": [],
                         "attempted_slots": [], "options": pair["citing"]["versions"], "history": [],
-                        "step_limit": self.config["max_steps"], "failure": None, "initialized": False,
+                        "step_limit": step_limit, "failure": None, "initialized": False,
                     }
                     if recheck and task["status"] == "stopped":
-                        task.update(status="pending", step_limit=task["steps"]+self.config["max_steps"],
+                        task.update(status="pending", step_limit=task["steps"]+step_limit,
                                     initialized=bool(task["versions"]), issues=task["issues"][-3:])
                         task["options"] = list(dict.fromkeys(task["options"] + pair["citing"]["versions"]))
                         self.state.event(task_id, "recheck_requested", limit=task["step_limit"])
@@ -231,6 +232,8 @@ class Controller:
                     name, args, reason = followup
                     self.state.event(task_id, "stop_followup", action=name, args=args, reason=reason)
                     choice.update(action=name, args=args, reason=reason, trigger="全文覆盖计划")
+            if role == "body" and name == "stop" and task["evidence_ids"] and self.review_background(pair, task):
+                return
             if name == "stop":
                 task.update(status="stopped", failure=choice["reason"], retryable=False)
             elif name == "submit":
@@ -241,9 +244,31 @@ class Controller:
             self.persist(task)
             if task["status"] in {"done", "stopped"}:
                 return
+        if role == "body" and task["evidence_ids"] and self.review_background(pair, task):
+            return
         task.update(status="stopped", failure="达到单任务补查步数上限", retryable=False)
         self.state.event(task_id, "step_budget_exhausted", reason=task["failure"])
         self.persist(task)
+
+    def review_background(self, pair, task):
+        if not self.config.get("review_located_stops", True):
+            return False
+        evidence = [e for e in self.evidences(task)
+                    if not check_evidence(self.state, self.config, self.fulltext, pair, "body", e)]
+        if not evidence:
+            return False
+        preferred = sorted(evidence, key=lambda e: (e.get("scope") == "anchor", e.get("grouped", False)))
+        locations = {}
+        for e in preferred:
+            locations.setdefault((e["version"]["id"], e["page"], e["offset"]), e["id"])
+        ids_to_review = list(locations.values())[:5]
+        self.state.event(task["id"], "located_stop_review", ids=ids_to_review)
+        self.review(pair, task, {"ids": ids_to_review, "use": "background",
+                                "evaluation": "none", "text": "复核所附正文片段能否支持对代表作的背景引用或其他引用用途。"},
+                    classify=True)
+        task["steps"] += 1
+        self.persist(task)
+        return task["status"] in {"done", "stopped"}
 
     def prepare_body(self, pair, task):
         arxiv = pair["citing"].get("arxiv")
@@ -427,7 +452,7 @@ class Controller:
         return {"slot": slot, "sources": urls, "pages_read": pages_read,
                 "evidence_ids": [e["id"] for e in found], "gap": gap}
 
-    def review(self, pair, task, args):
+    def review(self, pair, task, args, classify=False):
         role = task["role"]
         claim = {"pair_id": pair["id"], "task_id": task["id"], "subject": "论文团队" if role == "body" else "署名作者",
                  "use": "unclear", "evaluation": "none"} | args
@@ -461,6 +486,8 @@ class Controller:
                                     "representative": pair["target"]["title"], "citing": pair["citing"]["title"],
                                     "evidence": [{k: val for k, val in e.items() if k not in {"version", "snapshot"}}
                                                  for e in checked]}
+                if classify:
+                    verifier_context["classify_located_evidence"] = True
                 if task.get("review_instruction"):
                     verifier_context["audit_issue"] = task["review_instruction"]
                 routing = self.config.get("routing", {})

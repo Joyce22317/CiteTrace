@@ -205,6 +205,23 @@ def test_body_initial_versions_try_html_when_pdf_fails(tmp_path):
     ]
 
 
+def test_same_surname_and_year_require_exact_bibliography_suffix():
+    target = work(title="A Verifiable Method for Sample Text Analysis", year=2021,
+                  authors=[{"name": "Chen, Li"}])
+    document = {"pages": [
+        "An unrelated method appears in Chen et al. (2021a). The target appears in Chen et al. (2021b). "
+        "Chen et al. (2021) is ambiguous.\nReferences\n"
+        "Jie Chen, A. Lee. 2021a. An unrelated method.\n"
+        "Li Chen, B. Jones. 2021b. A Verifiable Method for Sample Text Analysis.\n"
+        "L. Chen. 2021c. Another different method."
+    ]}
+    assert [item["marker"] for item in locate(document, target)] == ["Chen et al. (2021b)"]
+    document["pages"][0] = document["pages"][0].replace(
+        "Li Chen, B. Jones. 2021b. A Verifiable Method for Sample Text Analysis.",
+        "Li Chen, B. Jones. A Verifiable Method for Sample Text Analysis. In the 2021 Conference, pp. 40–50, 2021b.")
+    assert [item["marker"] for item in locate(document, target)] == ["Chen et al. (2021b)"]
+
+
 def test_repeat_and_step_budget(tmp_path):
     control = Controller(State(tmp_path), config(), {})
     p, task = pair(), task_for(pair())

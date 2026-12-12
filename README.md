@@ -106,6 +106,10 @@ UI 的自定义学者与命令行共用正文和身份核查流程。身份任�
 
 正文遇到组引会补读上下文，找不到引文时会尝试其他公开版本。证据支持背景引用、比较、实际使用基准和明确评价时，报告记录各自的含义。对同一批配对重新核查可用 `python scripts/rerun_fixed_sample.py NEW_RUN_PREFIX PRIOR_RUN_DIR ...`。它保留候选名单与可回查的公开来源快照，重新生成正文和身份裁决，逐个验证新报告。使用相同参数可在中断后继续。
 
+正文定位依据参考文献中的作者和年份标记，同姓同年时保留字母后缀。已定位但尚未验收的证据可用 `python scripts/review_body_evidence.py NEW_RUN_PREFIX RUN_1 RUN_2 RUN_3 --previous-prefix runs/EARLIER_RUN_PREFIX` 定向复核，新的报告保存在独立目录。正文默认有 24 个决策步骤，可通过 `body_max_steps` 单独调整。
+
+使用 `python scripts/run_acceptance_sample.py ACCEPTANCE_PREFIX RUN_1 RUN_2 RUN_3 --controls configs/acceptance_controls.json` 可以构建并核查独立的 60 篇正文验收集。对照案例在报告和 `sample-design.json` 中单列，人工评价标签不进入模型的核查输入。验收集的正向比例只描述该验收集。运行中可以使用 `sjtu_progress.py` 查看检查点，或用 `python scripts/watch_audit_batches.py output/progress.html RUN_1 RUN_2 ... --baseline-prefix runs/BASELINE_PREFIX` 生成自动刷新的本地进度页。
+
 ~~~powershell
 python -m citation_audit run --name "Your Scholar" --affiliation "Your University" --openalex-id A1234567890 --catalog-only
 python -m citation_audit resume --run-id RUN_ID

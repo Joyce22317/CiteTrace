@@ -20,6 +20,7 @@ DEFAULTS = {
     "identity_candidates": 10,
     "identity_min_authors": 10,
     "max_steps": 17,
+    "body_max_steps": 24,
     "tool_budget": 380,
     "model_budget": 300,
     "verifier_reserve": 30,

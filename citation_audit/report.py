@@ -222,6 +222,10 @@ def render_report(state, results, config, table, events, name="report.html", evi
             chips = "".join(f"<li><strong>{h(term)}</strong></li>" for term in terms)
             parts.append(f'<div class="filter-group"><h4>{h(label)}</h4><ul>{chips}</ul></div>')
         parts.append("</div>")
+    if selection := results.get("acceptance_sample"):
+        parts.append('<p class="revision">独立正文验收样本。定向选入案例用于测试能否识别原文评价。'
+                     '本批只评估正文，验收集的结果不用于估计一般候选中的评价比例。</p>'
+                     f'<p><a href="sample-design.json">查看全部样本的入选记录</a>。本组定向选入 {selection["directed"]} 篇。</p>')
     if table["pairs"]:
         author_slots = sum(len(p["citing"]["authors"]) for p in table["pairs"])
         examined_slots = 0
@@ -271,7 +275,13 @@ def render_report(state, results, config, table, events, name="report.html", evi
             css_class = "case positive" if mark[2] else "case"
             parts.append(f'<article class="{css_class}"><h3>{link(citing["source_url"], citing["title"])}</h3><p>{h(citing["year"])}　'
                          f'{h(", ".join(a["name"] for a in citing["authors"]))}</p>')
+            if directed := pair.get("acceptance_control"):
+                parts.append(f'<p class="revision"><strong>定向选入 · {h(directed["kind"])}</strong>　'
+                             f'人工核对 {h(directed["expected"])}。{h(directed["reason"])} '
+                             f'{link(directed["source"], "查看原文")}</p>')
             for role in ("body", "identity"):
+                if role == "identity" and results.get("acceptance_sample"):
+                    continue
                 if role not in pair["approved"]:
                     check = pair["checks"][role]
                     label = "正文" if role == "body" else "身份"

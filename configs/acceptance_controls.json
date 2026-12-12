@@ -1,0 +1,37 @@
+[
+  {
+    "group": 1,
+    "target_prefix": "Exploring Human-Like Translation Strategy",
+    "title": "Translating Movie Subtitles by Large Language Models using Movie-meta Information",
+    "authors": ["Ashmari Pramodya", "Yusuke Sakai", "Justin Vasselli", "Hidetaka Kamigaito", "Taro Watanabe"],
+    "year": 2025,
+    "kind": "会议论文",
+    "source": "https://aclanthology.org/2025.acl-srw.22.pdf#page=6",
+    "expected": "明确肯定与局限并存",
+    "reason": "作者肯定 MAPS 在上下文丰富的任务中整合外部知识的效果，并指出在片段化字幕上的效果较弱。"
+  },
+  {
+    "group": 3,
+    "target_prefix": "F5-TTS:",
+    "title": "A Scalable Pipeline for Enabling Non-Verbal Speech Generation and Understanding",
+    "authors": ["Runchuan Ye", "Yixuan Zhou", "Renjie Yu", "Zijian Lin", "Kehan Li", "Xiang Li", "Xin Liu", "Guoyang Zeng", "Zhiyong Wu"],
+    "year": 2025,
+    "arxiv": "2508.05385",
+    "kind": "预印本 v1",
+    "source": "https://arxiv.org/html/2508.05385v1",
+    "pdf": "https://arxiv.org/pdf/2508.05385v1",
+    "expected": "明确肯定与局限并存",
+    "reason": "结果章节称 F5-TTS 是表现有竞争力的强基线，同时指出预训练版不支持非语言语音生成。"
+  },
+  {
+    "group": 3,
+    "target_prefix": "F5-TTS:",
+    "title": "Automatic Speech Recognition for Children's Speech",
+    "authors": ["Kai Lin Pang"],
+    "year": 2025,
+    "kind": "剑桥大学硕士学位论文",
+    "source": "https://www.mlmi.eng.cam.ac.uk/files/2025-11/Pang-Automatic-2025-web.pdf#page=22",
+    "expected": "明确肯定",
+    "reason": "作者明确说明选择 F5-TTS 的理由是它已展现出在合理推理时间内生成高质量音频的能力。"
+  }
+]
