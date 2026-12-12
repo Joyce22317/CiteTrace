@@ -147,7 +147,7 @@ class Controller:
                     continue
                 self.review(pair, task, {"ids": [id_], "text":
                             f'{authors[slot-1]["name"]} 是这篇论文的第 {slot} 作者，'
-                            f'官方来源记载其头衔为 {evidence["title"]}。'})
+                            f'官方来源提及 {evidence["title"]}，请核对实际获奖或受表彰对象。'})
                 if task["status"] == "done" or (task["status"] == "stopped" and task.get("retryable")):
                     self.persist(task)
                     return
