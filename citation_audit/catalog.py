@@ -13,6 +13,19 @@ from .state import stable_id
 OA = "https://api.openalex.org"
 S2 = "https://api.semanticscholar.org/graph/v1"
 S2_FIELDS = "title,year,citationCount,authors,externalIds,openAccessPdf,url,publicationDate,venue"
+INSTITUTION_ALIASES = {
+    "斯坦福大学": "Stanford University",
+    "史丹佛大學": "Stanford University",
+    "麻省理工学院": "Massachusetts Institute of Technology",
+    "卡内基梅隆大学": "Carnegie Mellon University",
+    "加州大学伯克利分校": "University of California, Berkeley",
+    "普林斯顿大学": "Princeton University",
+    "多伦多大学": "University of Toronto",
+}
+
+
+def institution_query(name):
+    return INSTITUTION_ALIASES.get(name.strip(), name)
 
 
 def normalized(text):
@@ -137,7 +150,7 @@ class Catalog:
         names = list(dict.fromkeys([*name_variants(user["name"]), *user.get("aliases", [])]))
         aliases = set().union(*(name_keys(x) for x in names))
         institution_names = [user.get("affiliation", ""), *user.get("affiliation_aliases", [])]
-        institutions = [normalized(x) for x in institution_names if x]
+        institutions = [normalized(institution_query(x)) for x in institution_names if x]
         institution_ids = set()
         profile_ids = set()
         profile_dois = []
@@ -155,7 +168,7 @@ class Catalog:
             profile_dois = [link for link in links if link.startswith("https://doi.org/10.")]
         if self.source == "openalex" and user.get("affiliation"):
             try:
-                records = self.oa("/institutions", search=user["affiliation"], per_page=8,
+                records = self.oa("/institutions", search=institution_query(user["affiliation"]), per_page=8,
                                   select="id,display_name,display_name_acronyms,display_name_alternatives").get("results", [])
                 for row in records:
                     labels = [row.get("display_name") or "", *(row.get("display_name_acronyms") or []),

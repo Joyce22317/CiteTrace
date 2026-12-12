@@ -126,7 +126,8 @@ async function request(path, params, loading, render) {
     });
     let data = await response.json();
     if (response.status === 503 && data.upstream === "openalex") {
-      data = await openAlexFallback(path, params, data.names, controller.signal);
+      const query = data.institution ? {...params, name: data.institution} : params;
+      data = await openAlexFallback(path, query, data.names, controller.signal);
     } else if (!response.ok) {
       throw new Error(data.error || "检索失败，请稍后重试。");
     }

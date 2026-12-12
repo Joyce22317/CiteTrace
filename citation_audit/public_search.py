@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 import requests
 
 from . import public_audit
-from .catalog import OA, name_keys, name_variants, normalized as compact
+from .catalog import OA, institution_query, name_keys, name_variants, normalized as compact
 
 ASSETS = Path(__file__).resolve().parents[1] / "scripts"
 UPSTREAM_SLOTS = BoundedSemaphore(4)
@@ -59,6 +59,7 @@ def lookup(entity, **params):
 
 
 def institutions(name):
+    name = institution_query(name)
     rows, _ = lookup("institutions", search=name, per_page=8,
                      select="id,display_name,display_name_acronyms,display_name_alternatives,geo")
     results = []
@@ -198,7 +199,8 @@ class Handler(BaseHTTPRequestHandler):
                 name = params.get("name", [""])[0].strip()
                 alias = params.get("alias", [""])[0].strip()
                 fallback_names = list(dict.fromkeys(value for value in [alias, *name_variants(name)] if value))
-            self.send({"error": str(exc), "upstream": "openalex", "names": fallback_names}, 503)
+            institution = institution_query(params.get("name", [""])[0]) if url.path == "/api/institutions" else None
+            self.send({"error": str(exc), "upstream": "openalex", "names": fallback_names, "institution": institution}, 503)
         except FileNotFoundError:
             self.send({"error": "找不到这个页面。"}, 404)
 
