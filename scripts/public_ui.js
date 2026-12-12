@@ -8,6 +8,7 @@ const auditPanel = document.querySelector("#audit");
 const auditForm = document.querySelector("#audit-form");
 const auditResult = document.querySelector("#audit-result");
 const auditStatus = document.querySelector("#audit-status");
+const submissionFeedback = document.querySelector("#submission-feedback");
 let auditToken;
 let activeRequest;
 let chosenIdentity = false;
@@ -42,6 +43,11 @@ function openAlex(recordId, label) {
 function setStatus(message, error = false) {
   status.textContent = message;
   status.classList.toggle("error", error);
+}
+
+function submissionMessage(message = "") {
+  submissionFeedback.textContent = message;
+  submissionFeedback.hidden = !message;
 }
 
 function hideFrom(index) {
@@ -275,6 +281,7 @@ const customButton = document.querySelector("#custom-scholar");
 customButton.addEventListener("click", () => {
   form.reset();
   resetIdentity();
+  submissionMessage();
   selectPreset(customButton);
   activeRequest?.abort();
   setStatus("");
@@ -284,6 +291,7 @@ customButton.addEventListener("click", () => {
 for (const field of ["name", "institution", "alias"]) {
   document.getElementById(field).addEventListener("input", () => {
     if (chosenIdentity) resetIdentity();
+    submissionMessage();
     selectPreset(customButton);
   });
 }
@@ -297,6 +305,8 @@ function chooseAudit(query, institution, author, scroll = true) {
   auditForm.elements.orcid.value = author.orcid || "";
   auditForm.elements.homepage.value = author.homepage || "";
   document.querySelector("#audit-scholar").textContent = author.name + " · " + institution.name + " · " + author.id;
+  submissionMessage();
+  if (!auditToken) auditStatus.textContent = "已确认作者，点击「开始调研」后将显示进度。";
   if (scroll) auditPanel.scrollIntoView({block: "start"});
 }
 
@@ -408,6 +418,15 @@ function renderHistory() {
 }
 renderHistory();
 
+auditForm.addEventListener("input", () => submissionMessage());
+auditForm.addEventListener("invalid", event => {
+  const field = event.target;
+  const details = field.closest("details");
+  if (details) details.open = true;
+  const label = field.labels?.[0]?.firstChild?.textContent.trim();
+  submissionMessage(label ? `${label}：${field.validationMessage}` : field.validationMessage);
+}, true);
+
 auditForm.addEventListener("submit", async event => {
   event.preventDefault();
   const submit = auditForm.querySelector('button[type="submit"]');
@@ -420,13 +439,18 @@ auditForm.addEventListener("submit", async event => {
   };
   for (const input of auditForm.querySelectorAll('input[type="number"]')) payload[input.name] = input.valueAsNumber;
   auditResult.hidden = false;
-  auditResult.querySelector("ul").replaceChildren();
-  if (!payload.name || ![payload.affiliation, payload.homepage, payload.orcid,
-                        payload.source === "openalex" ? payload.author_id : payload.s2_id].some(value => value?.trim())) {
-    auditStatus.textContent = "请输入学者姓名，并至少填写一个身份线索。";
+  if (!payload.name) {
+    submissionMessage("请在上方填写学者姓名。");
+    document.querySelector("#name").focus();
     return;
   }
-  auditStatus.textContent = "正在提交调查…";
+  if (![payload.affiliation, payload.homepage, payload.orcid,
+                        payload.source === "openalex" ? payload.author_id : payload.s2_id].some(value => value?.trim())) {
+    submissionMessage("请填写所属机构、个人主页、ORCID 或对应文献来源的作者 ID。");
+    document.querySelector("#institution").focus();
+    return;
+  }
+  submissionMessage("正在提交调查…");
   submit.disabled = true;
   try {
     const response = await fetch("/api/audits", {method: "POST", headers: {"Content-Type": "application/json"},
@@ -439,12 +463,14 @@ auditForm.addEventListener("submit", async event => {
     recent = [{id: data.id, name: payload.name, at: Date.now()}, ...recent].slice(0, 10);
     try { localStorage.setItem(historyKey, JSON.stringify(recent)); } catch {}
     renderHistory();
+    submissionMessage();
+    auditResult.querySelector("ul").replaceChildren();
     renderProgress({});
     history.replaceState(null, "", "#audit=" + data.id);
     auditResult.scrollIntoView({block: "start"});
     pollAudit(data.id);
   } catch (error) {
-    auditStatus.textContent = error instanceof TypeError ? "提交失败，请检查网络。" : error.message;
+    submissionMessage(error instanceof TypeError ? "提交失败，请检查网络。" : error.message);
   } finally {
     submit.disabled = false;
   }
