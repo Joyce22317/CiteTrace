@@ -25,9 +25,15 @@ def render(runs, output, baseline_prefix, interval):
     all_done = True
     for root in runs:
         complete = (root / "report-check.json").is_file()
-        all_done &= complete
+        paused = (root / "paused.json").is_file()
+        all_done &= complete or paused
         config = root / "effective-config.json"
-        scholar = json.loads(config.read_bytes())["scholar"]["name"] if config.is_file() else root.name
+        settings = json.loads(config.read_bytes()) if config.is_file() else {}
+        scholar = settings.get("scholar", {}).get("name", root.name)
+        if paused:
+            scholar += " · 已暂停，保留检查点"
+        elif settings.get("acceptance_reasoner_only"):
+            scholar += " · Reasoner 对照"
         message = io.StringIO()
         with contextlib.redirect_stdout(message):
             totals = status(root.resolve())
@@ -62,7 +68,7 @@ def render(runs, output, baseline_prefix, interval):
             'body{max-width:66rem;margin:2rem auto;padding:0 1rem}section{background:#fff;border:1px solid #d7e5e8;'
             'border-radius:.7rem;margin:1rem 0;padding:1rem 1.4rem}pre{white-space:pre-wrap;font:inherit}'
             'a{color:#146964}h2{margin:.2rem 0}</style><h1>引文核查进度</h1>'
-            f'<p>最近刷新 {now} · {"全部报告已通过回查" if all_done else "后台运行中"}</p>' + "".join(parts))
+            f'<p>最近刷新 {now} · {"运行已结束或暂停" if all_done else "后台运行中"}</p>' + "".join(parts))
     atomic_write(output, html.encode())
     return all_done
 

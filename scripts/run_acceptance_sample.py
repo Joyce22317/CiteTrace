@@ -26,7 +26,7 @@ def directed_pair(control, result):
             "acceptance_control": {k: control[k] for k in ("kind", "source", "expected", "reason")}}
 
 
-def build(source, root, controls, chosen):
+def build(source, root, controls, chosen, reasoner_only=False):
     prior, cfg = open_run(source)
     catalog = prior.get("catalog", "result")
     directed = [directed_pair(control, catalog) for control in controls]
@@ -47,6 +47,8 @@ def build(source, root, controls, chosen):
                      candidates=[{"status": "纳入", "work": p["citing"]} for p in rows])
         selected.extend(rows)
     cfg.update(candidates_per_work=10, body_max_steps=24, concurrency=3)
+    if reasoner_only:
+        cfg["acceptance_reasoner_only"] = True
     catalog.update(pairs=selected, acceptance_sample={"directed": len(directed)})
     if (root / "effective-config.json").exists():
         state, cfg = open_run(root)
@@ -103,6 +105,10 @@ def main():
     parser.add_argument("sources", nargs=3, type=Path)
     parser.add_argument("--controls", type=Path, default=Path("configs/acceptance_controls.json"))
     parser.add_argument("--refresh-controls", action="store_true")
+    parser.add_argument("--reasoner-only", action="store_true",
+                        help="使用已配置的推理模型执行正文取证和验收")
+    parser.add_argument("--match-sample-prefix",
+                        help="校验三组配对与指定验收集完全相同")
     args = parser.parse_args()
     load_env()
     controls = json.loads(args.controls.read_bytes())
@@ -111,8 +117,23 @@ def main():
     queues, semaphores = [], {}
     for i, source in enumerate(args.sources, 1):
         root = Path("runs") / f"{args.prefix}-{i}"
-        state, cfg, catalog = build(source, root, [c for c in controls if c["group"] == i], chosen)
-        controller = Controller(state, cfg, models(cfg))
+        state, cfg, catalog = build(source, root, [c for c in controls if c["group"] == i], chosen,
+                                    reasoner_only=args.reasoner_only)
+        if args.match_sample_prefix:
+            baseline, _ = open_run(Path("runs") / f"{args.match_sample_prefix}-{i}")
+            if baseline.get("catalog", "result")["pairs"] != catalog["pairs"]:
+                raise ValueError("Reasoner 对照必须使用相同的配对及顺序")
+        model_set = models(cfg)
+        if cfg.get("acceptance_reasoner_only"):
+            if not {"body_reasoner", "verifier_reasoner"} <= model_set.keys():
+                raise ValueError("请配置推理模型后运行 Reasoner 对照")
+            for role in ("body", "verifier"):
+                model_set[role] = model_set[f"{role}_reasoner"]
+        state.emit("models.json", {k: model.public() for k, model in model_set.items()})
+        paused = root / "paused.json"
+        if paused.is_file():
+            paused.unlink()
+        controller = Controller(state, cfg, model_set)
         for role, quota in controller.llm.quotas.items():
             controller.llm.semaphores[role] = semaphores.setdefault(quota.scope, controller.llm.semaphores[role])
         queues.append((controller, catalog))
