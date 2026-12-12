@@ -52,12 +52,16 @@ a{color:var(--accent);text-underline-offset:.18em}
 .pager{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
 .presets{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 select,textarea{width:100%;font:inherit;color:var(--ink);border:1px solid #a1b8ae;border-radius:8px;padding:9px;background:#fcfdfa}
-textarea{resize:vertical}.actions{display:flex;flex-wrap:wrap;gap:8px}.audit-grid{margin-bottom:16px}
+textarea{resize:vertical}.audit-grid{margin-bottom:16px}
+#authors .results li{display:grid;grid-template-columns:minmax(0,1fr) 9.5rem}
+#authors .actions{display:grid;gap:8px}
+#authors .actions button{overflow-wrap:normal}
 fieldset{margin:14px 0;border:1px solid var(--line);border-radius:10px;padding:12px}
 fieldset legend{font-weight:700} #audit-form{margin:0;border:0;padding:0}
 footer{color:var(--muted);padding-bottom:28px;font-size:.88rem}
 @media(max-width:960px){.research-grid{grid-template-columns:1fr}}
 @media(max-width:580px){.fields{grid-template-columns:1fr}.hero{padding:30px 0}.results li{align-items:flex-start;flex-direction:column}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:580px){#authors .results li{grid-template-columns:minmax(0,1fr)}#authors .actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <script src="/app.js" defer></script>
 </head>
