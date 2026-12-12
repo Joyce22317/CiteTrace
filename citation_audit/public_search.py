@@ -162,6 +162,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy",
                          "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+                         "connect-src 'self' https://api.openalex.org; "
                          "object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
         if attachment:
             self.send_header("Content-Disposition", f'attachment; filename="{attachment}"')
@@ -192,7 +193,12 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError as exc:
             self.send({"error": str(exc)}, 400)
         except SearchUnavailable as exc:
-            self.send({"error": str(exc)}, 503)
+            fallback_names = []
+            if url.path == "/api/authors":
+                name = params.get("name", [""])[0].strip()
+                alias = params.get("alias", [""])[0].strip()
+                fallback_names = list(dict.fromkeys(value for value in [alias, *name_variants(name)] if value))
+            self.send({"error": str(exc), "upstream": "openalex", "names": fallback_names}, 503)
         except FileNotFoundError:
             self.send({"error": "找不到这个页面。"}, 404)
 

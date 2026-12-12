@@ -5,18 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CiteTrace · 学者引文检索</title>
 <style>
-:root{color-scheme:light;--ink:#102622;--muted:#4d615c;--accent:#13614f;--line:#cbdad3;--paper:#f3f6f1}
+:root{color-scheme:light;--ink:#172847;--muted:#4f6080;--accent:#2e43a0;--line:#d8e0f0;--paper:#f2f5fb}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Inter","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
-header{background:#102e28;color:#fff}
-.hero,main,footer{width:min(100% - 40px,960px);margin:auto}
-.hero{padding:44px 0 48px}
-.brand{font-weight:750;letter-spacing:.14em;color:#b7ead3;font-size:.92rem}
-h1{font-size:clamp(2.1rem,6vw,4rem);line-height:1.12;margin:18px 0 12px;letter-spacing:-.04em}
-.hero p{margin:0;color:#d0e6dc}
+header{background:linear-gradient(120deg,#162949,#34478b);color:#fff}
+.hero,main,footer{width:min(100% - 40px,1320px);margin:auto}
+.hero{padding:34px 0 38px}
+.brand{font-weight:750;letter-spacing:.14em;color:#d5dfff;font-size:.92rem}
+h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.12;margin:12px 0 10px;letter-spacing:-.04em}
+.hero p{margin:0;color:#dbe3fa}
 main{padding:28px 0 18px}
 form,section{background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(18px,4vw,32px);margin-bottom:20px}
+.research-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+#workbench #search,#workbench #audit{border:0;margin:0;padding:0}
+#workbench #audit{margin-top:22px;padding-top:20px;border-top:1px solid var(--line);border-radius:0}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:15px 0}
+.metric{background:#edf1ff;border-radius:10px;padding:10px;overflow-wrap:anywhere}
+.metric strong{font-size:1.55rem;color:var(--accent);display:block;line-height:1.25}
+progress{width:100%;height:12px;accent-color:var(--accent)}
+.history,.activity{padding-left:1.3em}.history a{overflow-wrap:anywhere}
 h2{font-size:1.3rem;margin:0 0 13px}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 label{display:grid;gap:5px;font-weight:650}
@@ -29,6 +37,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #2684
 details{margin:14px 0 18px;color:var(--muted)}
 summary{cursor:pointer;width:fit-content}
 details label{margin-top:10px;max-width:450px}
+.choice{display:flex;align-items:center;gap:8px;margin-top:12px}
+.choice input{width:auto}
 a{color:var(--accent);text-underline-offset:.18em}
 .muted,small{color:var(--muted)}
 #status{margin:0 0 18px;overflow-wrap:anywhere}
@@ -46,56 +56,58 @@ textarea{resize:vertical}.actions{display:flex;flex-wrap:wrap;gap:8px}.audit-gri
 fieldset{margin:14px 0;border:1px solid var(--line);border-radius:10px;padding:12px}
 fieldset legend{font-weight:700} #audit-form{margin:0;border:0;padding:0}
 footer{color:var(--muted);padding-bottom:28px;font-size:.88rem}
-@media(max-width:580px){.fields{grid-template-columns:1fr}.hero{padding:30px 0}.results li{align-items:flex-start;flex-direction:column}}
+@media(max-width:960px){.research-grid{grid-template-columns:1fr}}
+@media(max-width:580px){.fields{grid-template-columns:1fr}.hero{padding:30px 0}.results li{align-items:flex-start;flex-direction:column}.metrics{grid-template-columns:repeat(2,1fr)}}
 </style>
 <script src="/app.js" defer></script>
 </head>
 <body>
 <header><div class="hero">
   <div class="brand">CiteTrace</div>
-  <h1>学者引文检索</h1>
-  <p>通过姓名和机构确认作者，再查看其论文及直接引用这些论文的研究。</p>
+  <h1>学者引用调研</h1>
+  <p>检索学者及其直接引文，按调查范围核查论文正文和引用者身份。</p>
 </div></header>
 <main>
+<div class="research-grid">
+<section id="workbench" aria-labelledby="workbench-title">
+  <h2 id="workbench-title">发起调查</h2>
   <form id="search" aria-label="检索学者">
     <div class="presets" role="group" aria-label="三位授课老师快捷入口">
-      <span class="muted">授课老师</span>
+      <button type="button" id="custom-scholar" aria-pressed="true">自定义</button>
       <button type="button" data-preset="rui-wang">王瑞</button>
       <button type="button" data-preset="lu-chen">陈露</button>
       <button type="button" data-preset="kai-yu">俞凯</button>
     </div>
     <div class="fields">
       <label for="name">学者姓名<input id="name" required maxlength="160" placeholder="例如 邱锡鹏" autocomplete="off"></label>
-      <label for="institution">机构名称<input id="institution" required maxlength="160" placeholder="例如 复旦大学" autocomplete="off"></label>
+      <label for="institution">所属机构<input id="institution" maxlength="160" placeholder="例如 复旦大学" autocomplete="off"></label>
     </div>
     <details><summary>添加英文署名或拼音</summary>
       <label for="alias">论文署名<input id="alias" maxlength="160" placeholder="例如 Xipeng Qiu" autocomplete="off"></label>
     </details>
-    <button class="primary" type="submit">检索学者</button>
+    <button type="submit">检索学者</button>
   </form>
-  <p id="status" role="status"></p>
-  <section id="institutions" aria-labelledby="institutions-title" hidden>
-    <h2 id="institutions-title">确认机构</h2>
-    <ul class="results"></ul>
-  </section>
-  <section id="authors" aria-labelledby="authors-title" hidden>
-    <h2 id="authors-title">确认作者</h2>
-    <ul class="results"></ul>
-  </section>
-  <section id="audit" aria-labelledby="audit-title" hidden>
-    <h2 id="audit-title">发起证据调研</h2>
+  <section id="audit" aria-labelledby="audit-title">
+    <h2 id="audit-title">身份线索与调查范围</h2>
     <p id="audit-scholar" class="muted"></p>
     <form id="audit-form">
       <div class="fields audit-grid">
         <label>文献来源<select name="source"><option value="openalex">OpenAlex</option><option value="semantic_scholar">Semantic Scholar</option></select></label>
         <label>ORCID（可选）<input name="orcid" maxlength="45" placeholder="0000-0000-0000-0000"></label>
         <label>个人或学术主页（可选）<input name="homepage" type="url" maxlength="400" placeholder="https://"></label>
-        <label id="s2-field" hidden>Semantic Scholar 作者 ID<input name="s2_id" maxlength="20" inputmode="numeric" placeholder="或填写 ORCID"></label>
+        <label id="oa-field">OpenAlex 作者 ID（可选）<input name="author_id" maxlength="45" placeholder="例如 A5043098653"></label>
+        <label id="s2-field" hidden>Semantic Scholar 作者 ID（可选）<input name="s2_id" maxlength="20" inputmode="numeric" placeholder="或填写 ORCID"></label>
+      </div>
+      <fieldset><legend>文献筛选</legend><div class="fields">
         <label>代表作排序<select name="representative_rule"><option value="most_cited">被引量优先</option><option value="recent">发表时间优先</option></select></label>
         <label>候选排序<select name="candidate_rule"><option value="open_then_cited">开放全文优先，再按被引量</option><option value="most_cited">被引量优先</option><option value="recent">发表时间优先</option></select></label>
         <label>代表作数量<input name="representatives" type="number" min="1" max="3" value="1" required></label>
-        <label>每篇纳入的直接引文上限<input name="candidates_per_work" type="number" min="1" max="6" value="2" required></label>
-      </div>
+        <label>每篇纳入的直接引文上限<input name="candidates_per_work" type="number" min="1" max="20" value="2" required></label>
+        <label>发表记录扫描上限<input name="publication_scan" type="number" min="1" max="120" value="70" required></label>
+        <label>每篇引文扫描上限<input name="candidate_scan" type="number" min="1" max="100" value="35" required></label>
+        <label>代表作研究词（可选）<input name="work_keywords" maxlength="400" placeholder="如 summarization，多项用逗号分隔"></label>
+        <label>候选优先词（可选）<input name="candidate_keywords" maxlength="400" placeholder="如 evaluation, benchmark"></label>
+      </div></fieldset>
       <fieldset><legend>发表与引用年份</legend><div class="fields">
         <label>代表作起始年<input name="work_from" type="number" min="1800" max="2100" value="2015" required></label>
         <label>代表作结束年<input name="work_to" type="number" min="1800" max="2100" required></label>
@@ -110,19 +122,46 @@ footer{color:var(--muted);padding-bottom:28px;font-size:.88rem}
         <label>每项任务补查步数<input name="max_steps" type="number" min="3" max="24" value="16" required></label>
       </div></fieldset>
       <label>关注问题（可选）<textarea name="focus" rows="2" maxlength="800" placeholder="例如 评测数据是否用于后续研究的实验"></textarea></label>
-      <fieldset><legend>本次调查使用的服务</legend><div class="fields">
+      <label class="choice"><input name="catalog_only" type="checkbox">仅验证身份并检索候选论文</label>
+      <details id="services" open><summary>模型与数据服务设置</summary><div class="fields">
         <label>模型服务<select name="service"><option value="sjtu">上海交通大学模型服务</option><option value="deepseek">DeepSeek</option><option value="openai">OpenAI</option><option value="minimax">MiniMax 中国</option></select></label>
         <label>聊天模型（可选）<input name="model" maxlength="100" placeholder="留空使用服务默认模型"></label>
+        <label>推理模型（可选）<input name="reasoner_model" maxlength="100" placeholder="留空使用服务默认配置"></label>
         <label>模型 API Key<input name="model_key" type="password" autocomplete="off" required maxlength="1024"></label>
         <label>Tavily API Key<input name="tavily_key" type="password" autocomplete="off" maxlength="1024" placeholder="服务端已配置时可留空"></label>
-      </div></fieldset>
-      <p class="muted">调研会使用所选模型和 Tavily 的调用额度。线上任务最长运行 30 分钟，结果保留至多 24 小时。</p>
+        <label>OpenAlex API Key<input name="openalex_key" type="password" autocomplete="off" maxlength="1024" placeholder="服务端已配置时可留空"></label>
+      </div></details>
+      <p class="muted">姓名与至少一项身份线索必填。线上任务最长运行 30 分钟，结果保留至多 24 小时。</p>
       <button class="primary" type="submit">开始调研</button>
     </form>
   </section>
-  <section id="audit-result" aria-labelledby="audit-result-title" hidden>
-    <h2 id="audit-result-title">调研结果</h2>
-    <p id="audit-status" role="status"></p><ul class="results"></ul>
+</section>
+<div>
+  <section id="audit-result" aria-labelledby="audit-result-title">
+    <h2 id="audit-result-title">调查进度</h2>
+    <p id="audit-status" role="status">提交调查后，这里会显示核查进度和可下载的结果。</p>
+    <div class="metrics" aria-label="核查统计">
+      <div class="metric"><strong data-count="pairs">0</strong>纳入配对</div>
+      <div class="metric"><strong data-count="fulltext">0</strong>取得全文</div>
+      <div class="metric"><strong data-count="approved">0</strong>正文通过</div>
+      <div class="metric"><strong data-count="positive">0</strong>正向通过</div>
+    </div>
+    <progress id="audit-progress" aria-label="已结束的子任务" value="0" max="1"></progress>
+    <p class="muted" id="audit-tasks"></p><ol class="activity" id="audit-activity"></ol>
+    <ul class="results"></ul>
+  </section>
+  <section id="run-history" hidden>
+    <h2>本浏览器的运行记录</h2>
+    <ul class="history"></ul>
+  </section>
+  <p id="status" role="status"></p>
+  <section id="institutions" aria-labelledby="institutions-title" hidden>
+    <h2 id="institutions-title">确认机构</h2>
+    <ul class="results"></ul>
+  </section>
+  <section id="authors" aria-labelledby="authors-title" hidden>
+    <h2 id="authors-title">确认作者</h2>
+    <ul class="results"></ul>
   </section>
   <section id="works" aria-labelledby="works-title" hidden>
     <h2 id="works-title">发表论文</h2>
@@ -136,6 +175,8 @@ footer{color:var(--muted);padding-bottom:28px;font-size:.88rem}
     <ul class="results"></ul>
     <div class="pager"></div>
   </section>
+</div>
+</div>
 </main>
 <footer>数据来自 <a href="https://openalex.org/">OpenAlex</a>。作者收录、机构历史及引文数量以其索引为准。</footer>
 </body>

@@ -8,9 +8,9 @@ const auditPanel = document.querySelector("#audit");
 const auditForm = document.querySelector("#audit-form");
 const auditResult = document.querySelector("#audit-result");
 const auditStatus = document.querySelector("#audit-status");
-let subject;
 let auditToken;
 let activeRequest;
+let chosenIdentity = false;
 
 function node(tag, text) {
   const element = document.createElement(tag);
@@ -46,7 +46,73 @@ function setStatus(message, error = false) {
 
 function hideFrom(index) {
   for (const panel of panels.slice(index)) panel.hidden = true;
-  if (index <= 1) auditPanel.hidden = true;
+}
+
+function compactName(value) {
+  return value.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+function nameKeys(value) {
+  const words = value.toLowerCase().match(/\p{L}+/gu) || [];
+  return [compactName(value), compactName(words.sort().join(""))];
+}
+
+async function openAlexList(entity, params, signal) {
+  const response = await fetch("https://api.openalex.org/" + entity + "?" + new URLSearchParams(params), {
+    signal, credentials: "omit", referrerPolicy: "no-referrer"
+  });
+  if (!response.ok) throw new Error("OpenAlex 暂时无法返回结果，请稍后再试。");
+  return response.json();
+}
+
+async function openAlexFallback(path, params, names, signal) {
+  const short = id => id.split("/").at(-1);
+  if (path === "institutions") {
+    const data = await openAlexList("institutions", {
+      search: params.name, per_page: 8,
+      select: "id,display_name,display_name_acronyms,display_name_alternatives,geo"
+    }, signal);
+    const items = data.results.map(row => ({
+      id: short(row.id), name: row.display_name,
+      location: [row.geo?.city, row.geo?.country].filter(Boolean).join(" · "),
+      exact: [row.display_name, ...(row.display_name_acronyms || []), ...(row.display_name_alternatives || [])]
+        .some(value => compactName(value) === compactName(params.name))
+    }));
+    return {items: items.sort((a, b) => Number(b.exact) - Number(a.exact))};
+  }
+  if (path === "authors") {
+    const keys = new Set(names.flatMap(nameKeys));
+    const candidates = new Map();
+    for (const name of names) {
+      const data = await openAlexList("authors", {
+        search: name, filter: "affiliations.institution.id:" + params.institution, per_page: 12,
+        select: "id,display_name,display_name_alternatives,affiliations,works_count,cited_by_count,orcid"
+      }, signal);
+      for (const row of data.results) {
+        const id = short(row.id);
+        if (candidates.has(id)) continue;
+        const aliases = [row.display_name, ...(row.display_name_alternatives || [])];
+        const years = (row.affiliations || []).filter(a => short(a.institution.id) === params.institution)
+          .flatMap(a => a.years || []);
+        candidates.set(id, {
+          id, name: row.display_name, years: [...new Set(years)].sort(),
+          exact: aliases.flatMap(nameKeys).some(key => keys.has(key)), works: row.works_count, orcid: row.orcid
+        });
+      }
+      const exact = [...candidates.values()].filter(row => row.exact);
+      if (exact.length) return {items: exact};
+    }
+    return {items: [...candidates.values()].slice(0, 8)};
+  }
+  const field = path === "works" ? "authorships.author.id:" : "cites:";
+  const data = await openAlexList("works", {
+    filter: field + params.id, page: params.page, per_page: 10, sort: "cited_by_count:desc",
+    select: "id,display_name,publication_year,cited_by_count,primary_location"
+  }, signal);
+  return {total: data.meta.count, items: data.results.map(row => ({
+    id: short(row.id), title: row.display_name, year: row.publication_year, citations: row.cited_by_count,
+    venue: row.primary_location?.source?.display_name
+  }))};
 }
 
 async function request(path, params, loading, render) {
@@ -58,8 +124,12 @@ async function request(path, params, loading, render) {
     const response = await fetch("/api/" + path + "?" + new URLSearchParams(params), {
       signal: controller.signal
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "检索失败，请稍后重试。");
+    let data = await response.json();
+    if (response.status === 503 && data.upstream === "openalex") {
+      data = await openAlexFallback(path, params, data.names, controller.signal);
+    } else if (!response.ok) {
+      throw new Error(data.error || "检索失败，请稍后重试。");
+    }
     if (controller !== activeRequest) return;
     setStatus("");
     render(data);
@@ -123,7 +193,7 @@ function searchAuthors(query, institution) {
   });
 }
 
-function showAuthors(query, institution, items) {
+function showAuthors(query, institution, items, scroll = true) {
   panels[1].querySelector("h2").textContent = "确认作者 · " + institution.name;
   showRows(panels[1], items, item => item.name, item => item.homepage ? "课程快捷入口" : [
     item.exact ? "" : "姓名近似，请核对",
@@ -137,7 +207,7 @@ function showAuthors(query, institution, items) {
       button("发起证据调研", () => chooseAudit(query, institution, item)));
     return actions;
   });
-  panels[1].scrollIntoView({block: "nearest"});
+  if (scroll) panels[1].scrollIntoView({block: "nearest"});
 }
 
 form.addEventListener("submit", event => {
@@ -148,6 +218,10 @@ form.addEventListener("submit", event => {
   };
   const institution = document.querySelector("#institution").value.trim();
   hideFrom(0);
+  if (!institution) {
+    setStatus("查找作者候选时请填写机构。已有主页、ORCID 或作者 ID 时，也可直接发起调查。");
+    return;
+  }
   request("institutions", {name: institution}, "正在查找机构…", data => {
     if (!data.items.length) {
       setStatus("OpenAlex 未找到该机构，请尝试全称或英文名称。");
@@ -168,23 +242,61 @@ for (const preset of document.querySelectorAll("[data-preset]")) {
   preset.addEventListener("click", () => {
     hideFrom(0);
     request("preset", {id: preset.dataset.preset}, "正在载入授课老师…", data => {
+      selectPreset(preset);
       document.querySelector("#name").value = data.name;
       document.querySelector("#institution").value = data.affiliation;
       document.querySelector("#alias").value = data.aliases[0] || "";
-      showAuthors({name: data.name}, {name: data.affiliation}, [{
-        id: data.openalex_id, name: data.aliases[0] || data.name, homepage: data.homepage
-      }]);
+      const query = {name: data.name};
+      const institution = {name: data.affiliation};
+      const author = {id: data.openalex_id, name: data.aliases[0] || data.name, homepage: data.homepage};
+      showAuthors(query, institution, [author], false);
+      chooseAudit(query, institution, author, false);
     });
   });
 }
 
-function chooseAudit(query, institution, author) {
-  subject = {name: query.name, author_name: author.name, affiliation: institution.name, author_id: author.id};
+function selectPreset(selected) {
+  document.querySelectorAll("[data-preset],#custom-scholar").forEach(button => {
+    button.setAttribute("aria-pressed", String(button === selected));
+  });
+}
+
+function resetIdentity() {
+  chosenIdentity = false;
+  auditForm.elements.author_id.value = "";
+  auditForm.elements.orcid.value = "";
+  auditForm.elements.homepage.value = "";
+  auditForm.elements.s2_id.value = "";
+  document.querySelector("#audit-scholar").textContent = "";
+}
+
+const customButton = document.querySelector("#custom-scholar");
+customButton.addEventListener("click", () => {
+  form.reset();
+  resetIdentity();
+  selectPreset(customButton);
+  activeRequest?.abort();
+  setStatus("");
+  hideFrom(0);
+  document.querySelector("#name").focus();
+});
+for (const field of ["name", "institution", "alias"]) {
+  document.getElementById(field).addEventListener("input", () => {
+    if (chosenIdentity) resetIdentity();
+    selectPreset(customButton);
+  });
+}
+
+function chooseAudit(query, institution, author, scroll = true) {
+  chosenIdentity = true;
+  document.querySelector("#name").value = query.name;
+  document.querySelector("#institution").value = institution.name;
+  document.querySelector("#alias").value = author.name;
+  auditForm.elements.author_id.value = author.id;
   auditForm.elements.orcid.value = author.orcid || "";
   auditForm.elements.homepage.value = author.homepage || "";
   document.querySelector("#audit-scholar").textContent = author.name + " · " + institution.name + " · " + author.id;
-  auditPanel.hidden = false;
-  auditPanel.scrollIntoView({block: "start"});
+  if (scroll) auditPanel.scrollIntoView({block: "start"});
 }
 
 const calendarYear = new Date().getFullYear();
@@ -192,6 +304,12 @@ auditForm.elements.work_to.value = calendarYear;
 auditForm.elements.cite_to.value = calendarYear;
 auditForm.elements.source.addEventListener("change", event => {
   document.querySelector("#s2-field").hidden = event.target.value !== "semantic_scholar";
+  document.querySelector("#oa-field").hidden = event.target.value !== "openalex";
+});
+auditForm.elements.catalog_only.addEventListener("change", event => {
+  const required = !event.target.checked;
+  auditForm.elements.model_key.required = required;
+  document.querySelector("#services").open = required;
 });
 
 const fileLabels = {
@@ -217,12 +335,14 @@ async function pollAudit(token) {
     const data = await response.json();
     if (auditToken !== token) return;
     if (!response.ok) throw new Error("调研链接失效或结果已过期。");
+    renderProgress(data);
     if (data.status === "running") {
       auditStatus.textContent = data.phase + "…";
       setTimeout(() => { if (auditToken === token) pollAudit(token); }, 5000);
       return;
     }
-    auditStatus.textContent = data.status === "complete" ? "调查完成，报告已通过证据回查。" : data.message;
+    auditStatus.textContent = data.status === "complete"
+      ? (data.catalog_only ? "身份与候选论文检索完成。" : "调查完成，报告已通过证据回查。") : data.message;
     const available = Object.keys(fileLabels).filter(name => data.files.includes(name));
     list.replaceChildren(...available.map(file => {
       const item = node("li");
@@ -239,13 +359,72 @@ async function pollAudit(token) {
   }
 }
 
+const activityLabels = {
+  tool_result: "工具返回", verdict: "验收裁决", model_blocked: "模型调用中止",
+  catalog_blocked: "候选检索中止", run_started: "任务启动", step_budget_exhausted: "补查步数耗尽"
+};
+const toolLabels = {
+  fetch_fulltext: "获取全文", locate_citation: "定位引文", read_span: "扩读上下文",
+  find_open_version: "查找公开版本", lookup_official: "核查官方身份", resolve_author: "核对作者身份"
+};
+function renderProgress(data) {
+  const counts = data.counts || {};
+  auditResult.querySelectorAll("[data-count]").forEach(metric => {
+    metric.textContent = counts[metric.dataset.count] || 0;
+  });
+  const progress = document.querySelector("#audit-progress");
+  progress.max = counts.tasks || 1;
+  progress.value = counts.finished || 0;
+  document.querySelector("#audit-tasks").textContent = counts.tasks
+    ? `${counts.finished} / ${counts.tasks} 个正文及身份子任务已结束` : "";
+  const steps = (data.activity || []).map(event => node("li",
+    [activityLabels[event.kind], toolLabels[event.message] || event.message].filter(Boolean).join(" · ")));
+  document.querySelector("#audit-activity").replaceChildren(...steps);
+}
+
+const historyKey = "citetrace-runs";
+let recent = [];
+try {
+  recent = JSON.parse(localStorage.getItem(historyKey) || "[]").filter(item =>
+    item && /^[a-f0-9]{32}$/.test(item.id) && Date.now() - item.at < 24 * 60 * 60 * 1000);
+} catch {}
+
+function renderHistory() {
+  const panel = document.querySelector("#run-history");
+  panel.hidden = recent.length === 0;
+  panel.querySelector("ul").replaceChildren(...recent.map(record => {
+    const item = node("li");
+    const link = node("a", record.name + " · " + new Date(record.at).toLocaleString("zh-CN"));
+    link.href = "#audit=" + record.id;
+    link.addEventListener("click", () => {
+      auditResult.querySelector("ul").replaceChildren();
+      renderProgress({});
+      pollAudit(record.id);
+    });
+    item.append(link);
+    return item;
+  }));
+}
+renderHistory();
+
 auditForm.addEventListener("submit", async event => {
   event.preventDefault();
   const submit = auditForm.querySelector('button[type="submit"]');
-  const payload = {...subject, ...Object.fromEntries(new FormData(auditForm))};
+  const payload = {
+    ...Object.fromEntries(new FormData(auditForm)),
+    name: document.querySelector("#name").value.trim(),
+    affiliation: document.querySelector("#institution").value.trim(),
+    author_name: document.querySelector("#alias").value.trim(),
+    catalog_only: auditForm.elements.catalog_only.checked
+  };
   for (const input of auditForm.querySelectorAll('input[type="number"]')) payload[input.name] = input.valueAsNumber;
   auditResult.hidden = false;
   auditResult.querySelector("ul").replaceChildren();
+  if (!payload.name || ![payload.affiliation, payload.homepage, payload.orcid,
+                        payload.source === "openalex" ? payload.author_id : payload.s2_id].some(value => value?.trim())) {
+    auditStatus.textContent = "请输入学者姓名，并至少填写一个身份线索。";
+    return;
+  }
   auditStatus.textContent = "正在提交调查…";
   submit.disabled = true;
   try {
@@ -255,6 +434,11 @@ auditForm.addEventListener("submit", async event => {
     if (!response.ok) throw new Error(data.error);
     auditForm.elements.model_key.value = "";
     auditForm.elements.tavily_key.value = "";
+    auditForm.elements.openalex_key.value = "";
+    recent = [{id: data.id, name: payload.name, at: Date.now()}, ...recent].slice(0, 10);
+    try { localStorage.setItem(historyKey, JSON.stringify(recent)); } catch {}
+    renderHistory();
+    renderProgress({});
     history.replaceState(null, "", "#audit=" + data.id);
     auditResult.scrollIntoView({block: "start"});
     pollAudit(data.id);
