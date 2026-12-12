@@ -74,7 +74,14 @@ def recheck(controller, latest, earlier):
         invalid = bool(prior and any(check_evidence(state, cfg, controller.fulltext, pair, "body", e)
                                      for e in prior["evidence"]))
         budget = not prior and bool(re.search(r"余量|步数上限|预算", branch["reason"] or ""))
-        if not any((loc_unapproved, changed, invalid, budget)) or state.get("revision", "review-" + task["id"]):
+        if not any((loc_unapproved, changed, invalid, budget)):
+            if task["status"] in {"running", "needs_more"} and branch["status"] in {"done", "stopped"}:
+                # An interrupted older review may have marked a now out-of-scope task as active.
+                task.update(status=branch["status"], failure=branch["reason"],
+                            approved=prior["verdict"]["id"] if prior else None)
+                controller.persist(task)
+            continue
+        if state.get("revision", "review-" + task["id"]):
             continue
         task["evidence_ids"] = [e["id"] for e in controller.evidences(task)
                                 if not check_evidence(state, cfg, controller.fulltext, pair, "body", e)]
