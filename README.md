@@ -108,6 +108,8 @@ UI 的自定义学者与命令行共用正文和身份核查流程。身份任�
 
 正文定位依据参考文献中的作者和年份标记，同姓同年时保留字母后缀。已定位但尚未验收的证据可用 `python scripts/review_body_evidence.py NEW_RUN_PREFIX RUN_1 RUN_2 RUN_3 --previous-prefix runs/EARLIER_RUN_PREFIX` 定向复核，新的报告保存在独立目录。正文默认有 24 个决策步骤，可通过 `body_max_steps` 单独调整。
 
+配置 Reasoner 后，独立评价验收会单独读取正文定位所得的候选片段，并分别记录明确肯定和明确局限及原文短引。它和引用用途分别存档，报告同时展示两种证据。评价原文必须能回查到对应论文和代表作。同篇论文可以包含两种评价。可用 `independent_evaluation=false` 省去这一次独立验收。使用 `python scripts/compare_evaluations.py SPEC_JSON OUTPUT_DIR` 可以用已有全文比较改动前后。清单中的每个对象包含 `run`、`pair`、`label` 和 `cohort`，已有分类仅用于输出对照。
+
 使用 `python scripts/run_acceptance_sample.py ACCEPTANCE_PREFIX RUN_1 RUN_2 RUN_3 --controls configs/acceptance_controls.json` 可以构建并核查独立的 60 篇正文验收集。对照案例在报告和 `sample-design.json` 中单列，人工评价标签不进入模型的核查输入。验收集的正向比例只描述该验收集。运行中可以使用 `sjtu_progress.py` 查看检查点，或用 `python scripts/watch_audit_batches.py output/progress.html RUN_1 RUN_2 ... --baseline-prefix runs/BASELINE_PREFIX` 生成自动刷新的本地进度页。
 
 ~~~powershell

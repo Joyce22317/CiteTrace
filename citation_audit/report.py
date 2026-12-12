@@ -6,6 +6,7 @@ import json
 
 from bs4 import BeautifulSoup
 
+from .evaluation import validate_assessment
 from .state import atomic_write
 from .verify import check_evidence, positive
 from .visuals import CHART_CSS, bars, funnel
@@ -35,6 +36,13 @@ def collect(state, results, config, fulltext):
         item = pair | {"checks": {}, "approved": {}}
         for role in ("body", "identity"):
             task = by_pair.get(pair["id"], {}).get(role, {})
+            if role == "body" and (assessment := task.get("assessment")):
+                for e in assessment["findings"]:
+                    if check_evidence(state, config, fulltext, pair, role, evidence.get(e["id"])):
+                        raise ValueError(f"评价证据无法回查 {e['id']}")
+                if assessment["status"] != "unavailable":
+                    validate_assessment(assessment, evidence)
+                item["assessment"] = assessment
             item["checks"][role] = {"status": task.get("status", "pending"), "task_id": task.get("id"),
                                    "reason": task.get("failure"), "issues": task.get("issues", []),
                                    "steps": task.get("steps", 0), "versions": list(task.get("versions", {})),
@@ -98,8 +106,14 @@ def summarize(results, table):
                      **{k: checks[k] for k in ("fulltext", "located", "positive", "background", "negative_or_mixed",
                          "no_fulltext", "no_location", "unresolved_body", "identity_confirmed", "identity_unconfirmed",
                          "positive_with_confirmed_author", "technical_failures")}})
+    evaluations = Counter()
+    for pair in table["pairs"]:
+        if assessment := pair.get("assessment"):
+            evaluations[assessment["status"]] += 1
+            evaluations.update({item["polarity"] for item in assessment["findings"]})
     return {"publication_records": len(results["publication_rows"]), "representatives": len(rows),
             "distinct_confirmed_authors": len(author_keys), "by_work": rows,
+            "independent_evaluations": dict(evaluations),
             "denominator": "每篇代表作分别按后续作品去重；覆盖分母为各自纳入的作品数。知名引用者在运行内按作者 ID 或姓名去重。"}
 
 
@@ -206,6 +220,10 @@ def render_report(state, results, config, table, events, name="report.html", evi
         parts.append('<p class="revision">正向统计采用逐条复核后的结论。案例内附原始验收记录和复核说明。</p>'
                      '<p><a href="report-before-visual.html">查看更新前的报告</a> · '
                      '<a href="../../output/sjtu-学术影响力调研报告.html">三位学者的综合分析</a></p>')
+    if evaluations := stats["independent_evaluations"]:
+        parts.append(f'<p>独立评价验收 {sum(evaluations.get(k, 0) for k in ("confirmed", "none", "uncertain"))} 篇，'
+                     f'含明确肯定 {evaluations.get("positive", 0)} 篇，含明确局限 {evaluations.get("limitation", 0)} 篇。'
+                     '同篇可以同时计入肯定和局限。</p>')
     parts.append(f'<p>数据源 {h(config["source"])}。代表作年份 {h(config["work_years"])}，后续作品年份 '
                  f'{h(config["citation_years"])}。代表作按 {h(config["representative_rule"])} 排序，'
                  f'后续作品按 {h(config["candidate_rule"])} 排序。发表记录扫描上限 {config["publication_scan"]} 篇，'
@@ -292,7 +310,12 @@ def render_report(state, results, config, table, events, name="report.html", evi
                     continue
                 entry = pair["approved"][role]
                 verdict = entry["verdict"]
-                label = (USES_CN[verdict["use"]] + " · " + EVAL_CN[verdict["evaluation"]]) if role == "body" else "知名署名"
+                if role == "body":
+                    label = USES_CN[verdict["use"]]
+                    if "assessment" not in pair:
+                        label += " · " + EVAL_CN[verdict["evaluation"]]
+                else:
+                    label = "知名署名"
                 ids_html = " ".join(f'<a href="#{h(i)}">{h(i)}</a>' for i in verdict["ids"])
                 if role == "body" and mark[1]:
                     parts.append(f'<p class="revision"><strong>{h(mark[0])}</strong>　{h(mark[1])}</p>')
@@ -307,6 +330,17 @@ def render_report(state, results, config, table, events, name="report.html", evi
                     parts.append(f'<details id="{h(e["id"])}" open><summary><code>{h(e["id"])}</code>　{more}</summary>'
                                  f'<blockquote>{h(e["quote"])}</blockquote><p>{link(e["source_url"], "原始来源")}　'
                                  f'<a href="{h(e["snapshot"])}">来源快照</a></p></details>')
+            if assessment := pair.get("assessment"):
+                status = {"confirmed": "独立评价已确认", "none": "所读原文未发现明确评价",
+                          "uncertain": "评价证据尚无法归因", "unavailable": "评价验收暂未完成"}
+                parts.append(f'<p><strong>{status[assessment["status"]]}</strong>　{h(assessment["reason"])}</p>')
+                for index, finding in enumerate(assessment["findings"]):
+                    e = table["evidence"][finding["id"]]
+                    label = "明确肯定" if finding["polarity"] == "positive" else "明确局限"
+                    parts.append(f'<details open data-evaluation="{h(pair["id"])}-{index}">'
+                                 f'<summary><strong>{label}</strong> · 第 {e["page"]} 页</summary>'
+                                 f'<p class="evaluation-text">{h(finding["text"])}</p><blockquote>{h(finding["quote"])}</blockquote>'
+                                 f'<p>{link(e["source_url"], "原始来源")}　<a href="{h(e["snapshot"])}">来源快照</a></p></details>')
             if "identity" in pair["approved"] and "body" in pair["approved"] and positive(pair["approved"]["body"]["verdict"]):
                 parts.append("<p>以上是该论文团队的正向使用或评价。身份记录对应参与署名的作者。</p>")
             parts.append("</article>")
@@ -341,6 +375,24 @@ def check_report(state, results, config, fulltext, report="report.html", evidenc
     elif published != collect(state, results, config, fulltext):
         raise ValueError("已导出证据表与当前 SQLite 原始记录或离线回查结果不一致")
     soup = BeautifulSoup((state.root / report).read_text(encoding="utf-8"), "html.parser")
+    evaluations = {}
+    by_id = {p["id"]: p for p in results["pairs"]}
+    for row in published["pairs"]:
+        for index, finding in enumerate(row.get("assessment", {}).get("findings", [])):
+            e = published["evidence"][finding["id"]]
+            if (finding["quote"] not in e["context"] or
+                    check_evidence(state, config, fulltext, by_id[row["id"]], "body", e)):
+                raise ValueError("评价原文无法回查")
+            evaluations[f'{row["id"]}-{index}'] = (finding, e)
+    assessment_nodes = soup.select("[data-evaluation]")
+    if len(evaluations) != len(assessment_nodes) or set(evaluations) != {n["data-evaluation"] for n in assessment_nodes}:
+        raise ValueError("报告独立评价与证据表不一致")
+    for node in assessment_nodes:
+        finding, e = evaluations[node["data-evaluation"]]
+        if (node.select_one(".evaluation-text").get_text() != finding["text"]
+                or node.blockquote.get_text() != finding["quote"]
+                or {e["source_url"], e["snapshot"]} - {a["href"] for a in node.select("a")}):
+            raise ValueError("报告独立评价的表述或来源不一致")
     claims = {row["verdict"]["claim_id"]: row for p in published["pairs"] for row in p["approved"].values()}
     nodes = soup.select("[data-claim]")
     if set(claims) != {n["data-claim"] for n in nodes} or len(claims) != len(nodes):

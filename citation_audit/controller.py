@@ -5,6 +5,7 @@ from copy import deepcopy
 import re
 
 from .catalog import Catalog
+from .evaluation import PROMPT as EVALUATION, assess
 from .fulltext import Fulltext, clean, locate
 from .identity import IdentityTools
 from .llm import LLM
@@ -61,7 +62,8 @@ class Controller:
 
     def run(self, catalog_only=False, only=None, recheck=False):
         self.state.recover()
-        self.state.emit("prompts.json", {"body": BODY, "identity": IDENTITY, "verifier": VERIFY})
+        self.state.emit("prompts.json", {"body": BODY, "identity": IDENTITY, "verifier": VERIFY,
+                                         "independent_evaluation": EVALUATION})
         result = self.catalog.build()
         self.state.emit("catalog.json", result)
         if catalog_only:
@@ -165,6 +167,11 @@ class Controller:
             self.persist(task)
 
     def loop(self, pair, task):
+        self._loop(pair, task)
+        if task["role"] == "body" and task.get("evidence_ids"):
+            assess(self, pair, task)
+
+    def _loop(self, pair, task):
         role, task_id = task["role"], task["id"]
         if task["status"] == "done" and self.verify_done(task, pair):
             return

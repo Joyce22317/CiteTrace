@@ -9,6 +9,7 @@ import pytest
 from citation_audit.catalog import Catalog, duplicate_keys, later
 from citation_audit.config import Model, effective
 from citation_audit.controller import Controller, decision_parser
+from citation_audit.evaluation import validate_assessment
 from citation_audit.fulltext import clean, locate
 from citation_audit.identity import biography_passages, profile_passages, title_passages
 from citation_audit.llm import LLM, parse_object
@@ -291,12 +292,28 @@ def test_review_needs_more_then_approve_without_other_tasks(tmp_path):
     control.review(p, task, args)
     assert task["status"] == "done" and state.get("task", unrelated["id"]) == unrelated
     control.persist(task)
+    assessment = {"status": "confirmed", "reason": "原文同时记录肯定和局限", "findings": [
+        {"polarity": "positive", "id": e["id"], "quote": e["quote"], "text": "评价测试证据"},
+        {"polarity": "limitation", "id": e["id"], "quote": e["quote"], "text": "局限测试证据"},
+    ]}
+    task["assessment"] = assessment
+    control.persist(task)
+    assert validate_assessment(assessment, {e["id"]: e}) == assessment
+    absent = {"status": "none", "findings": [], "reason": "没有明确评价"}
+    assert validate_assessment(absent, {e["id"]: e}) == absent
+    with pytest.raises(ValueError):
+        validate_assessment(absent | {"findings": assessment["findings"]}, {e["id"]: e})
+    forged = assessment | {"findings": [assessment["findings"][0] | {"quote": "原文中并不存在的评价句子"}]}
+    with pytest.raises(ValueError):
+        validate_assessment(forged, {e["id"]: e})
     result = {"identity": {"person": {"name":"Fixture"}, "author_id":"fixture","rule":"fixture"},
               "publication_rows": [], "groups": [{"representative":p["target"] | {"selection_reason":"fixture"},
               "candidates":[],"retrieved":0,"relation":"fixture","error":None}], "pairs": [p]}
     write_report(state, result, config(), control.fulltext)
     assert check_report(state, result, config(), control.fulltext)["verified_claims"] == 1
     path = tmp_path / "report.html"
+    html = path.read_text(encoding="utf-8")
+    assert "明确肯定" in html and "明确局限" in html
     path.write_text(path.read_text(encoding="utf-8").replace("合成样例", "篡改内容"), encoding="utf-8")
     with pytest.raises(ValueError, match="主张文本"):
         check_report(state, result, config(), control.fulltext)
