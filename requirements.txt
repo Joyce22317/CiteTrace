@@ -1,3 +1,5 @@
 requests>=2.32,<3
 beautifulsoup4>=4.12,<5
 PyMuPDF>=1.24,<2
+
+pypinyin>=0.51,<1

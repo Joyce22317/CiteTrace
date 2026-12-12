@@ -14,6 +14,16 @@ python -m venv .venv
 
 需要 Python 3.10+。macOS 和 Linux 使用 .venv/bin/python。首次可用 1 篇代表作、每篇 2–3 篇后续论文验证流程。
 
+## Render 公开检索
+
+公开版支持输入中英文姓名和机构，确认 OpenAlex 作者后浏览论文及直接引用。中文姓名会尝试拼音，重名时可对照机构记录年份、ORCID 和作者页面，必要时补充论文署名。检索范围取决于 OpenAlex 收录。公开版提供文献和引文目录，正文证据核查及报告生成可在本地研究台使用。
+
+本地预览运行 `python -m citation_audit.public_search` 后打开 [公开界面预览](http://127.0.0.1:8766/)。
+
+在 [Render Dashboard](https://dashboard.render.com/) 选择 **New → Blueprint**，连接此仓库的 `main` 分支并应用根目录的 `render.yaml`。服务部署完成后，分享 Render 显示的 `onrender.com` 地址。部署健康检查使用 `/healthz`。
+
+访客直接检索即可。流量较大时可在 Render 服务的 **Environment** 设置 `OPENALEX_API_KEY`，由服务器使用。免费实例闲置后可能休眠，首次访问需要等待唤醒。
+
 ## 本地研究台
 
 在项目根目录运行 `python scripts/scholar_ui.py`，打开 [引文研究台](http://127.0.0.1:8765/)。
