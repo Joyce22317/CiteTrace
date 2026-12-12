@@ -65,7 +65,7 @@ def build(source, root, controls, chosen):
     return state, cfg, catalog
 
 
-def run_group(controller, catalog):
+def run_group(controller, catalog, refresh_controls=False):
     state, cfg = controller.state, controller.config
     state.recover()
     jobs = []
@@ -76,6 +76,17 @@ def run_group(controller, catalog):
             "steps": 0, "versions": {}, "evidence_ids": [], "attempted_slots": [], "history": [],
             "options": list(pair["citing"]["versions"]), "step_limit": cfg["body_max_steps"],
             "initialized": False, "failure": None}
+        if refresh_controls and pair.get("acceptance_control"):
+            state.event(id_, "acceptance_control_recheck", previous_verdict=task.get("approved"))
+            task.update(status="pending", approved=None, evidence_ids=[], failure=None,
+                        retryable=False, step_limit=task["steps"] + cfg["body_max_steps"])
+            if task["versions"]:
+                for version in task["versions"]:
+                    controller.dispatch(pair, task, "locate_citation", {"version": version},
+                                        "使用当前定位规则复查已有全文", "验收复测", manual=True)
+            else:
+                task["initialized"] = False
+                task["history"] = [item for item in task["history"] if not item.get("error")]
         state.put("task", id_, task)
         jobs.append((pair, task))
     with ThreadPoolExecutor(max_workers=cfg["concurrency"]) as pool:
@@ -91,6 +102,7 @@ def main():
     parser.add_argument("prefix")
     parser.add_argument("sources", nargs=3, type=Path)
     parser.add_argument("--controls", type=Path, default=Path("configs/acceptance_controls.json"))
+    parser.add_argument("--refresh-controls", action="store_true")
     args = parser.parse_args()
     load_env()
     controls = json.loads(args.controls.read_bytes())
@@ -107,7 +119,7 @@ def main():
         print(root, len(catalog["pairs"]), catalog["acceptance_sample"]["directed"], flush=True)
     assert sum(len(catalog["pairs"]) for _, catalog in queues) == 60
     with ThreadPoolExecutor(max_workers=len(queues)) as pool:
-        list(pool.map(lambda job: run_group(*job), queues))
+        list(pool.map(lambda job: run_group(*job, refresh_controls=args.refresh_controls), queues))
 
 
 if __name__ == "__main__":

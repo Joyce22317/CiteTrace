@@ -69,7 +69,8 @@ def recheck(controller, latest, earlier):
         prior = before["approved"].get("body")
         old = category(earlier[id_]) if id_ in earlier else None
         loc_unapproved = branch["located"] and not prior
-        changed = old != category(before) and (old or category(before)) and bool(branch["located"])
+        current = category(before)
+        changed = bool(old and current and old != current and branch["located"])
         invalid = bool(prior and any(check_evidence(state, cfg, controller.fulltext, pair, "body", e)
                                      for e in prior["evidence"]))
         budget = not prior and bool(re.search(r"余量|步数上限|预算", branch["reason"] or ""))

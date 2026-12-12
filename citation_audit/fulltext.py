@@ -15,6 +15,9 @@ from .state import stable_id
 REFS = re.compile(r"(?im)^\s*(?:\d+(?:\.\d+)*\.?\s+)?(?:references(?:\s+and\s+notes)?|bibliography|参考文献)\s*$")
 WS = re.compile(r"\s+")
 LIGATURES = str.maketrans({"ﬁ": "fi", "ﬂ": "fl", "ﬀ": "ff", "ﬃ": "ffi", "ﬄ": "ffl", "\u00ad": ""})
+ASSESSMENT = re.compile(r"(?i)\b(?:strong|competitive|effective|ineffective|outperform\w*|superior|"
+                        r"high[- ]quality|limitation\w*|weak\w*|lack\w*|failed|robust|efficient)\b"
+                        r"|有效|高质量|优于|局限|不足|稳健")
 
 
 def clean(text):
@@ -72,15 +75,20 @@ def heading_matches(work, document, url):
 
 def bibliography(document, target):
     pages = document["pages"]
-    for pi, page in enumerate(pages):
-        header = REFS.search(page)
-        if header:
-            break
-    else:
-        return None
-    rest = "\n".join([pages[pi][header.end():], *pages[pi+1:]])
     title = normalized(target["title"])
-    if not title or title not in normalized(clean(rest)):
+    if not title:
+        return None
+    # A thesis or long paper may list "References" in its table of contents.
+    # Match the latest actual heading preceding this record.
+    for pi in reversed(range(len(pages))):
+        for header in reversed(list(REFS.finditer(pages[pi]))):
+            rest = "\n".join([pages[pi][header.end():], *pages[pi+1:]])
+            if title in normalized(clean(rest)):
+                break
+        else:
+            continue
+        break
+    else:
         return None
     # Map normalized characters to offsets so title matching survives PDF line wraps.
     ref = clean(rest)
@@ -117,7 +125,7 @@ def bibliography(document, target):
         years = [trailing[1].lower()]
     else:
         years = [str(target["year"])]
-    return {"page_index": pi, "body": [*pages[:pi], page[:header.start()]],
+    return {"page_index": pi, "body": [*pages[:pi], pages[pi][:header.start()]],
             "author": author, "years": years, "numeric": number,
             "snippet": clean((before[max(0, matched_author.start()-35):] + ref[start_offset:end_offset]
                               + after[:85]))}
@@ -134,6 +142,11 @@ def locate(document, target):
         rf"(?<![\w-]){surname}(?:\s+et\s+al\.?|(?:,?\s+(?:and|&)\s+[\w’'-]+)?)"
         rf"\s*,?\s*\(?\s*(?:{years})\b\)?", re.I)
     numeric = re.compile(r"\[\s*\d{1,4}(?:\s*[,–—-]\s*\d{1,4})*\s*\]") if ref["numeric"] else None
+    prefix, separator, _ = target["title"].partition(":")
+    alias = prefix.strip() if separator and re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{3,19}", prefix.strip()) else ""
+    alias_pattern = re.compile(rf"(?<![\w-]){re.escape(alias)}(?![\w-])", re.I) if alias else None
+    alias_linked = False
+    alias_spans = []
     spans = []
     for pi, raw in enumerate(ref["body"]):
         page = clean(raw)
@@ -146,7 +159,17 @@ def locate(document, target):
                         indices.update(range(int(lo), int(hi)+1))
                 if int(ref["numeric"]) in indices:
                     matches.append((m, len(indices) > 1))
-        for marker, grouped in sorted(matches, key=lambda v: v[0].start()):
+        formal = [(m, group, False) for m, group in matches]
+        indirect = []
+        if alias_pattern:
+            for mention in alias_pattern.finditer(page):
+                if any(abs(m.start()-mention.start()) <= 65 for m, _ in matches):
+                    alias_linked = True
+                    continue
+                nearby = page[max(0, mention.start()-100):mention.end()+140]
+                if ASSESSMENT.search(nearby):
+                    indirect.append((mention, False, True))
+        for marker, grouped, named in sorted(formal + indirect, key=lambda v: v[0].start()):
             left, right = page.rfind("(", max(0, marker.start()-320), marker.start()+1), page.find(")", marker.end(), marker.end()+320)
             if left >= 0 and right > marker.end() and ")" not in page[left:marker.start()]:
                 grouped |= ";" in page[left:right] or bool(re.search(r"\d{4},\s+\d{4}", page[left:right]))
@@ -158,10 +181,14 @@ def locate(document, target):
             hi = after[min(len(after), 8)-1].end() if after else 0
             excerpt = (left_window[lo:] + marker[0] + right_window[:hi]).strip()
             bounds = (max(0, marker.start()-310), min(len(page), marker.end()+370))
-            spans.append({"page": pi+1, "offset": marker.start(), "marker": marker[0], "grouped": grouped,
-                          "quote": excerpt, "context": page[bounds[0]:bounds[1]], "reference": ref["snippet"],
-                          "reference_start_page": ref["page_index"]+1})
-    return spans
+            span = {"page": pi+1, "offset": marker.start(), "marker": marker[0], "grouped": grouped,
+                    "quote": excerpt, "context": page[bounds[0]:bounds[1]], "reference": ref["snippet"],
+                    "reference_start_page": ref["page_index"]+1}
+            if named:
+                alias_spans.append(span | {"named_reference": True})
+            else:
+                spans.append(span)
+    return (alias_spans[:8] + spans) if alias_linked else spans
 
 
 class Fulltext:

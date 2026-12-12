@@ -235,6 +235,19 @@ def test_repeat_and_step_budget(tmp_path):
     assert any(e["kind"] == "step_budget_exhausted" for e in control.state.records("event"))
 
 
+def test_named_evaluation_requires_nearby_formal_binding():
+    target = work(title="QX-Drive: A Verifiable Method for Sample Text Analysis", year=2021,
+                  authors=[{"name": "Li Chen"}])
+    reference = "\nReferences\nLi Chen and Bo Li. 2021b. QX-Drive: A Verifiable Method for Sample Text Analysis."
+    statement = "This technique was tested with several datasets. " * 12 + "QX-Drive was a strong baseline."
+    plain = {"pages": [statement + reference]}
+    assert not locate(plain, target)
+    linked = {"pages": ["Contents\nReferences\n", "We used QX-Drive (Chen et al., 2021b). " + statement,
+                        reference]}
+    assert any(span.get("named_reference") and "strong baseline" in span["context"]
+               for span in locate(linked, target))
+
+
 def test_invalid_snapshot_feedback_and_interrupted_recovery(tmp_path):
     state = State(tmp_path)
     control = Controller(state, config(), {})

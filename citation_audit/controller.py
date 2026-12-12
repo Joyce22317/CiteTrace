@@ -257,7 +257,8 @@ class Controller:
                     if not check_evidence(self.state, self.config, self.fulltext, pair, "body", e)]
         if not evidence:
             return False
-        preferred = sorted(evidence, key=lambda e: (e.get("scope") == "anchor", e.get("grouped", False)))
+        preferred = sorted(evidence, key=lambda e: (not e.get("named_reference", False),
+                                                    e.get("scope") == "anchor", e.get("grouped", False)))
         locations = {}
         for e in preferred:
             locations.setdefault((e["version"]["id"], e["page"], e["offset"]), e["id"])
@@ -316,7 +317,8 @@ class Controller:
         evidence = self.evidences(task)
         if task["role"] == "body":
             # Prioritize diverse occurrences and recently expanded evidence.
-            ranked = sorted(evidence, key=lambda e: (e.get("scope") != "anchor", not e.get("grouped", False),
+            ranked = sorted(evidence, key=lambda e: (e.get("named_reference", False),
+                                                      e.get("scope") != "anchor", not e.get("grouped", False),
                                                       e.get("page", 0) > 1), reverse=True)
             evidence = list({e["id"]: e for e in ranked[:8] + evidence[-4:]}.values())
         samples = [{k: e[k] for k in ("id", "quote", "context", "marker", "grouped", "page", "scope",
