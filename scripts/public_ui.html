@@ -129,8 +129,8 @@ footer{color:var(--muted);padding-bottom:28px;font-size:.88rem}
       <label class="choice"><input name="catalog_only" type="checkbox">仅验证身份并检索候选论文</label>
       <details id="services" open><summary>模型与数据服务设置</summary><div class="fields">
         <label>模型服务<select name="service"><option value="sjtu">上海交通大学模型服务</option><option value="deepseek">DeepSeek</option><option value="openai">OpenAI</option><option value="minimax">MiniMax 中国</option></select></label>
-        <label>聊天模型（可选）<input name="model" maxlength="100" placeholder="留空使用服务默认模型"></label>
-        <label>推理模型（可选）<input name="reasoner_model" maxlength="100" placeholder="留空使用服务默认配置"></label>
+        <label>常规调研模型（可选）<input name="model" maxlength="100" placeholder="留空使用服务默认模型"></label>
+        <label>深度复核模型（可选）<input name="reasoner_model" maxlength="100" placeholder="留空使用服务默认配置"></label>
         <label>模型 API Key<input name="model_key" type="password" autocomplete="off" required maxlength="1024"></label>
         <label>Tavily 搜索密钥（可选）<input name="tavily_key" type="password" autocomplete="off" maxlength="1024"></label>
         <label>OpenAlex API Key<input name="openalex_key" type="password" autocomplete="off" maxlength="1024" placeholder="服务端已配置时可留空"></label>
