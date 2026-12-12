@@ -11,6 +11,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from citation_audit.__main__ import archive_original, load_env, models, open_run
 from citation_audit.controller import Controller
+from citation_audit.prompts import BODY, IDENTITY, VERIFY
 from citation_audit.report import check_report, write_report
 from citation_audit.state import State
 from citation_audit.verify import check_evidence
@@ -57,6 +58,9 @@ def recheck(controller, latest, earlier):
     state, cfg = controller.state, controller.config
     result = state.get("catalog", "result")
     state.recover()
+    state.emit("catalog.json", result)
+    state.emit("models.json", {k: model.public() for k, model in controller.llm.models.items()})
+    state.emit("prompts.json", {"body": BODY, "identity": IDENTITY, "verifier": VERIFY})
     def priority(pair):
         row = latest[pair["id"]]
         return (not bool(row["checks"]["body"]["located"]), "body" in row["approved"])
