@@ -42,3 +42,29 @@ def test_cover_requires_title_and_author_on_next_page():
     assert heading_matches(work, doc, "https://example.org/paper.pdf")
     doc["pages"][1] = work["title"] + " Other Author"
     assert not heading_matches(work, doc, "https://example.org/paper.pdf")
+
+
+def test_html_snapshot_survives_wrong_or_corrupt_linked_pdf():
+    html = b"""<meta name="citation_pdf_url" content="/file.pdf">
+    <article><h1>Learning from Examples</h1><p>Jane Example</p>
+    <p>We apply the baseline [7].</p><h5>References</h5>
+    <div role="doc-biblioentry">[7] <p>Lu Chen. 2021. Structured Representation Learning.</p></div>
+    </article>"""
+    url = "https://example.org/paper"
+    work = {"id":"W1", "title":"Learning from Examples", "authors":[{"name":"Jane Example"}]}
+    target = {"title":"Structured Representation Learning", "year":2021, "authors":[{"name":"Lu Chen"}]}
+    with pymupdf.open() as pdf:
+        pdf.new_page().insert_text((30, 60), "Another document")
+        wrong = pdf.tobytes()
+    for data in [wrong, b"%PDF-invalid"]:
+        state, net = Mock(), Mock()
+        state.read.side_effect = {"landing":html, "wrong":data}.__getitem__
+        net.get.side_effect = [(html, {"url":url, "snapshot":"landing"}),
+                               (data, {"url":"https://example.org/file.pdf", "snapshot":"wrong"})]
+        source = Fulltext(state, net)
+        version = source.fetch(work, url, "T")
+        assert (version["url"], version["snapshot"], version["format"]) == (url, "landing", "html")
+        doc = source.open_snapshot(version)
+        assert doc["pages"][0].count(target["title"]) == 1
+        assert [x["marker"] for x in locate(doc, target)] == ["[7]"]
+        state.event.assert_called_once()

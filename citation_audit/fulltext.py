@@ -49,7 +49,12 @@ def parse(raw, url):
         raise Unavailable("HTML 无可辨识的论文正文")
     for x in article.select("script,style,nav,header .ltx_role_affiliationtext"):
         x.decompose()
-    sections = [x.get_text(" ", strip=True) for x in article.select("h1,h2,h3,h4,p,li")]
+    sections = []
+    for node in article.select("h1,h2,h3,h4,h5,h6,p,li,.ltx_bibitem,[role=doc-biblioentry]"):
+        # Nested paragraphs must not duplicate citation markers or reference entries.
+        if node.find_parent(["li", "p"]) or node.find_parent(class_="ltx_bibitem") or node.find_parent(attrs={"role":"doc-biblioentry"}):
+            continue
+        sections.append(node.get_text(" ", strip=True))
     return {"kind": "html", "pages": ["\n".join(sections)], "title": title.get("content", "") if title else "",
             "doi": doi.get("content", "") if doi else ""}
 
@@ -247,10 +252,14 @@ class Fulltext:
         if pdf and pdf.get("content"):
             pdf_url = urljoin(meta["url"], pdf["content"])
             try:
-                fetched = self.net.get(pdf_url, task, extension="pdf")
-                raw, meta = fetched
+                _, pdf_meta = self.net.get(pdf_url, task, extension="pdf")
+                return self.checked_version(work, pdf_meta)
             except Unavailable as exc:
                 self.state.event(task, "pdf_alternative_failed", source=pdf_url, reason=str(exc))
+        # Keep the landing snapshot when its PDF is corrupt or belongs to another paper.
+        return self.checked_version(work, meta)
+
+    def checked_version(self, work, meta):
         try:
             document = self.open_snapshot(meta)
         except (RuntimeError, ValueError) as exc:
