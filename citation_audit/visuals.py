@@ -56,10 +56,10 @@ def citation_map(person, work, anchor, rows):
             '<ul>' + ''.join(branches) + '</ul></div></div>')
 
 
-def audit_trace(events, pairs):
+def audit_trace(events, pairs, uses):
     tasks = {p["approved"]["body"]["verdict"].get("task_id"): p for p in pairs if "body" in p["approved"]}
     labels = {"read_span":"扩读上下文", "find_open_version":"寻找公开版本", "lookup_official":"查询官方来源",
-              "resolve_author":"核对作者身份", "stop":"停止补查", "submit":"提交证据"}
+              "resolve_author":"核对作者身份", "stop":"停止补查", "submit":"提交初判"}
     steps = []
     for event in events:
         data = event["data"]
@@ -68,12 +68,17 @@ def audit_trace(events, pairs):
         pair = tasks.get(event["task"])
         reason = escape(str(data.get("reason") or "未记录理由"))
         evidence = ""
+        outcome = ""
         if pair:
             body = pair["approved"]["body"]
-            if data.get("trigger") in body["verdict"]["ids"]:
-                eid = escape(data["trigger"])
+            ids = body["verdict"]["ids"]
+            if ids:
+                eid = escape(data["trigger"] if data.get("trigger") in ids else ids[0])
                 evidence = f'<a href="#{eid}">{escape(pair["citing"]["title"])} ↗</a>'
-        steps.append(f'<li><strong>事件 {event["seq"]} · {labels[data["action"]]}</strong>{evidence}<p>{reason}</p></li>')
+            if data["action"] == "submit":
+                use = body["verdict"]["use"]
+                outcome = f'<b class="pill">最终验收 · {escape(uses.get(use, use))}</b>'
+        steps.append(f'<li><strong>事件 {event["seq"]} · {labels[data["action"]]}</strong>{evidence}<p>{reason}</p>{outcome}</li>')
     if not steps:
         return ""
     more = ('<details><summary>其余决策记录</summary><ol class="trail">' + ''.join(steps[4:]) +

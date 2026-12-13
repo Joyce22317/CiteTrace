@@ -467,7 +467,7 @@ def render_report(state, results, config, table, events, name="report.html", evi
             parts.append("</article>")
         parts.append("</section>")
     parts.append('<section id="decisions"><h2>决策回放与调查局限</h2>')
-    parts.append(audit_trace(events, table["pairs"]))
+    parts.append(audit_trace(events, table["pairs"], USES_CN))
     parts.append("<p>候选次序受数据库覆盖与公开全文偏好影响。PDF 阅读顺序、组引及版本差异可能留下无法定位的直接引文。"
                  "身份核查只覆盖指定人数，且受官方页面与独立署名关联材料的可得性限制。正向发现的范围以本报告列出的实际材料为限。</p>"
                  "</section></main></html>")
