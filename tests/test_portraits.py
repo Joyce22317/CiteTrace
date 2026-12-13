@@ -39,3 +39,18 @@ def test_topics_count_eligible_works_once():
     assert frequencies(rows) == (2, [("A", 2), ("B", 1)])
     assert topics(rows).count("<circle ") == 2
     assert "数据库未提供" in topics([{"status": "纳入", "work": {}}])
+
+
+def test_topic_panels_separate_publications_from_unique_citations():
+    from bs4 import BeautifulSoup
+    from citation_audit.portrait import topic_panels
+    work = {"id":"W1", "topics":["Topic Modeling", "Topic Modeling"]}
+    citation = {"id":"W2", "topics":["Computer Science"]}
+    data = {"publication_rows":[{"status":"超出配置的研究范围", "work":work}],
+            "pairs":[{"citing":citation}, {"citing":citation}, {"citing":{"id":"W3"}}]}
+    doc = BeautifulSoup(topic_panels(data), "html.parser")
+    assert doc.select_one("#topics p b").text == "1 篇发表论文"
+    assert doc.select_one("#topics li b").text == "1 篇"
+    assert doc.select_one("#impact-topics p b").text == "2 篇施引论文"
+    assert "1 篇未标注" in doc.select_one("#impact-topics small").text
+    assert "计算机科学" in doc.select_one("#impact-topics li").text

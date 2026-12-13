@@ -1,0 +1,747 @@
+{
+ "A5100431149": {
+  "scanned": 80,
+  "works": {
+   "W3035529900": [
+    "Sentiment Analysis and Opinion Mining",
+    "Topic Modeling",
+    "Hate Speech and Cyberbullying Detection"
+   ],
+   "W4392616472": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Translation Studies and Practices"
+   ],
+   "W2998665041": [
+    "Topic Modeling",
+    "Natural Language Processing Techniques",
+    "Multimodal Machine Learning Applications"
+   ],
+   "W3049491733": [
+    "Natural Language Processing Techniques",
+    "Domain Adaptation and Few-Shot Learning",
+    "Topic Modeling"
+   ],
+   "W4407922851": [
+    "Topic Modeling",
+    "Natural Language Processing Techniques",
+    "Multimodal Machine Learning Applications"
+   ],
+   "W2998456908": [
+    "Topic Modeling",
+    "Natural Language Processing Techniques",
+    "Multimodal Machine Learning Applications"
+   ],
+   "W2756978580": [
+    "Natural Language Processing Techniques",
+    "Domain Adaptation and Few-Shot Learning",
+    "Topic Modeling"
+   ],
+   "W2995558462": [
+    "Natural Language Processing Techniques",
+    "Multimodal Machine Learning Applications",
+    "Topic Modeling"
+   ],
+   "W3118043957": [
+    "Sentiment Analysis and Opinion Mining",
+    "Topic Modeling",
+    "Domain Adaptation and Few-Shot Learning"
+   ],
+   "W2740743644": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Domain Adaptation and Few-Shot Learning"
+   ],
+   "W2768763386": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W3024566755": [
+    "Topic Modeling",
+    "Natural Language Processing Techniques",
+    "Multimodal Machine Learning Applications"
+   ],
+   "W3118557513": [
+    "Topic Modeling",
+    "Advanced Graph Neural Networks",
+    "Multimodal Machine Learning Applications"
+   ],
+   "W2995460523": [
+    "Topic Modeling",
+    "Natural Language Processing Techniques",
+    "Speech Recognition and Synthesis"
+   ],
+   "W3035337525": [
+    "Speech and dialogue systems",
+    "AI in Service Interactions",
+    "Topic Modeling"
+   ],
+   "W2758137671": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W3115467422": [
+    "Topic Modeling",
+    "Natural Language Processing Techniques",
+    "Multimodal Machine Learning Applications"
+   ],
+   "W2768231593": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W2950692458": [
+    "Topic Modeling",
+    "Advanced Text Analysis Techniques",
+    "Natural Language Processing Techniques"
+   ],
+   "W3128933491": [
+    "Topic Modeling",
+    "Multimodal Machine Learning Applications",
+    "Natural Language Processing Techniques"
+   ],
+   "W2969696767": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W4313591130": [
+    "Multimodal Machine Learning Applications",
+    "Topic Modeling",
+    "Natural Language Processing Techniques"
+   ],
+   "W2803739890": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Domain Adaptation and Few-Shot Learning"
+   ],
+   "W2950037171": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W2950739345": [
+    "Natural Language Processing Techniques",
+    "Domain Adaptation and Few-Shot Learning",
+    "Topic Modeling"
+   ],
+   "W2966423804": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Syntax, Semantics, Linguistic Variation"
+   ],
+   "W3207806388": [
+    "Handwritten Text Recognition Techniques",
+    "Topic Modeling",
+    "Natural Language Processing Techniques"
+   ],
+   "W3034438872": [
+    "Sentiment Analysis and Opinion Mining",
+    "Topic Modeling",
+    "Natural Language Processing Techniques"
+   ],
+   "W2950428495": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W2998335012": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W3202125623": [
+    "Topic Modeling",
+    "Speech and dialogue systems",
+    "Sentiment Analysis and Opinion Mining"
+   ],
+   "W2949745489": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W2888196092": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W3034330464": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W2155173537": [
+    "Natural Language Processing Techniques",
+    "Speech Recognition and Synthesis",
+    "Topic Modeling"
+   ],
+   "W3011824510": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W3011573365": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W4206537707": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W3026592756": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W3103544486": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W4404782168": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Translation Studies and Practices"
+   ],
+   "W2963949210": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W2971254483": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W2970455584": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Syntax, Semantics, Linguistic Variation"
+   ],
+   "W2984274107": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W2952638483": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W3122073869": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W2976939606": [
+    "Natural Language Processing Techniques",
+    "Domain Adaptation and Few-Shot Learning",
+    "Topic Modeling"
+   ],
+   "W2963329925": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W2971281012": [
+    "Topic Modeling",
+    "Advanced Text Analysis Techniques",
+    "Natural Language Processing Techniques"
+   ],
+   "W3145583208": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W2398174936": [
+    "Natural Language Processing Techniques",
+    "Speech Recognition and Synthesis",
+    "Topic Modeling"
+   ],
+   "W3121416198": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Translation Studies and Practices"
+   ],
+   "W4388184869": [
+    "Topic Modeling",
+    "Natural Language Processing Techniques",
+    "Multimodal Machine Learning Applications"
+   ],
+   "W2578451281": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W2984969137": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Syntax, Semantics, Linguistic Variation"
+   ],
+   "W4389519466": [
+    "Topic Modeling",
+    "Natural Language Processing Techniques",
+    "Speech Recognition and Synthesis"
+   ],
+   "W2986629868": [
+    "Natural Language Processing Techniques",
+    "Syntax, Semantics, Linguistic Variation",
+    "Topic Modeling"
+   ]
+  }
+ },
+ "A5100605093": {
+  "scanned": 26,
+  "works": {
+   "W3121976951": [
+    "Information Retrieval and Search Behavior",
+    "Web Data Mining and Analysis",
+    "Topic Modeling"
+   ],
+   "W3170698273": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Advanced Database Systems and Queries"
+   ],
+   "W2946824041": [
+    "Speech and dialogue systems",
+    "Reinforcement Learning in Robotics",
+    "AI in Service Interactions"
+   ],
+   "W4414880305": [
+    "Computational Drug Discovery Methods",
+    "AI-based Problem Solving and Planning",
+    "Machine Learning in Materials Science"
+   ],
+   "W2882101086": [
+    "Speech and dialogue systems",
+    "Reinforcement Learning in Robotics",
+    "AI in Service Interactions"
+   ],
+   "W4385281245": [
+    "Topic Modeling",
+    "Natural Language Processing Techniques",
+    "Advanced Database Systems and Queries"
+   ],
+   "W4411965829": [
+    "Speech and dialogue systems",
+    "Topic Modeling",
+    "AI in Service Interactions"
+   ],
+   "W4392384696": [
+    "Web Data Mining and Analysis",
+    "Multimodal Machine Learning Applications",
+    "Handwritten Text Recognition Techniques"
+   ],
+   "W4280522036": [
+    "Web Data Mining and Analysis",
+    "Information Retrieval and Search Behavior",
+    "Topic Modeling"
+   ],
+   "W4224919174": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Topic Modeling"
+   ]
+  }
+ },
+ "A5043098653": {
+  "scanned": 80,
+  "works": {
+   "W4412945617": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Voice and Speech Disorders"
+   ],
+   "W2515753980": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Phonetics and Phonology Research"
+   ],
+   "W3175488485": [
+    "Topic Modeling",
+    "Advanced Graph Neural Networks",
+    "Natural Language Processing Techniques"
+   ],
+   "W7131776479": [
+    "Topic Modeling",
+    "Academic Writing and Publishing",
+    "Natural Language Processing Techniques"
+   ],
+   "W4417287138": [
+    "Multimodal Machine Learning Applications",
+    "Music and Audio Processing",
+    "Speech Recognition and Synthesis"
+   ],
+   "W4393161039": [
+    "Topic Modeling",
+    "Multimodal Machine Learning Applications",
+    "Natural Language Processing Techniques"
+   ],
+   "W4409485028": [
+    "Topic Modeling",
+    "Machine Learning in Materials Science",
+    "Multimodal Machine Learning Applications"
+   ],
+   "W3010925296": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Speech and dialogue systems"
+   ],
+   "W2998228050": [
+    "Speech and dialogue systems",
+    "AI in Service Interactions",
+    "Topic Modeling"
+   ],
+   "W1006777433": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Biometric Identification and Security"
+   ],
+   "W2963641152": [
+    "Speech and dialogue systems",
+    "AI in Service Interactions",
+    "Natural Language Processing Techniques"
+   ],
+   "W4417002762": [
+    "Speech Recognition and Synthesis",
+    "Speech and dialogue systems",
+    "Speech and Audio Processing"
+   ],
+   "W4389519829": [
+    "Topic Modeling",
+    "Natural Language Processing Techniques",
+    "Multimodal Machine Learning Applications"
+   ],
+   "W3121976951": [
+    "Information Retrieval and Search Behavior",
+    "Web Data Mining and Analysis",
+    "Topic Modeling"
+   ],
+   "W4385574370": [
+    "Speech and dialogue systems",
+    "AI in Service Interactions",
+    "Usability and User Interface Design"
+   ],
+   "W7133189646": [
+    "Reinforcement Learning in Robotics",
+    "AI-based Problem Solving and Planning",
+    "Domain Adaptation and Few-Shot Learning"
+   ],
+   "W2888968865": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Biometric Identification and Security"
+   ],
+   "W4415795910": [
+    "Multimodal Machine Learning Applications",
+    "Software Engineering Research",
+    "Artificial Intelligence Applications"
+   ],
+   "W2406778302": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Speech and dialogue systems"
+   ],
+   "W3206733826": [
+    "Emotion and Mood Recognition",
+    "Speech Recognition and Synthesis",
+    "Mental Health via Writing"
+   ],
+   "W4417305271": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Topic Modeling"
+   ],
+   "W4392904491": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Generative Adversarial Networks and Image Synthesis"
+   ],
+   "W4393300178": [
+    "Topic Modeling",
+    "Natural Language Processing Techniques",
+    "Adversarial Robustness in Machine Learning"
+   ],
+   "W2963574857": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Music and Audio Processing"
+   ],
+   "W4403791206": [
+    "Generative Adversarial Networks and Image Synthesis",
+    "Face recognition and analysis",
+    "Human Motion and Animation"
+   ],
+   "W2592641653": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Biometric Identification and Security"
+   ],
+   "W4412888872": [
+    "Speech Recognition and Synthesis",
+    "Speech and dialogue systems",
+    "Speech and Audio Processing"
+   ],
+   "W4385682917": [
+    "Generative Adversarial Networks and Image Synthesis",
+    "Speech and Audio Processing",
+    "Face recognition and analysis"
+   ],
+   "W2401839215": [
+    "Speech Recognition and Synthesis",
+    "Biometric Identification and Security",
+    "Speech and Audio Processing"
+   ],
+   "W2964117975": [
+    "Speech Recognition and Synthesis",
+    "Speech and dialogue systems",
+    "Natural Language Processing Techniques"
+   ],
+   "W4402671861": [
+    "Artificial Intelligence in Games",
+    "Speech and dialogue systems",
+    "Narrative Theory and Analysis"
+   ],
+   "W2533075636": [
+    "Speech Recognition and Synthesis",
+    "Biometric Identification and Security",
+    "Speech and Audio Processing"
+   ],
+   "W3040796747": [
+    "Mental Health via Writing",
+    "Emotion and Mood Recognition",
+    "Sentiment Analysis and Opinion Mining"
+   ],
+   "W1513820424": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Speech and dialogue systems"
+   ],
+   "W3170698273": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Advanced Database Systems and Queries"
+   ],
+   "W4405095100": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "AI-based Problem Solving and Planning"
+   ],
+   "W2888930363": [
+    "Speech Recognition and Synthesis",
+    "Advanced Neural Network Applications",
+    "Domain Adaptation and Few-Shot Learning"
+   ],
+   "W2916103538": [
+    "Music and Audio Processing",
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing"
+   ],
+   "W4375869364": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Emotion and Mood Recognition"
+   ],
+   "W4393147067": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Voice and Speech Disorders"
+   ],
+   "W4226132755": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Music and Audio Processing"
+   ],
+   "W4416034301": [
+    "Speech and dialogue systems",
+    "Speech Recognition and Synthesis",
+    "Natural Language Processing Techniques"
+   ],
+   "W2748318213": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Phonetics and Phonology Research"
+   ],
+   "W3049278490": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Biometric Identification and Security"
+   ],
+   "W3106495716": [
+    "Speech and dialogue systems",
+    "AI in Service Interactions",
+    "Topic Modeling"
+   ],
+   "W4376653645": [
+    "Usability and User Interface Design",
+    "Speech and dialogue systems",
+    "Information Retrieval and Search Behavior"
+   ],
+   "W4385572975": [
+    "Speech and dialogue systems",
+    "Mental Health via Writing",
+    "Emotion and Mood Recognition"
+   ],
+   "W3160577380": [
+    "Music and Audio Processing",
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing"
+   ],
+   "W2810350850": [
+    "Speech Recognition and Synthesis",
+    "Biometric Identification and Security",
+    "Speech and Audio Processing"
+   ],
+   "W2963106169": [
+    "Natural Language Processing Techniques",
+    "Speech and dialogue systems",
+    "Topic Modeling"
+   ],
+   "W3124216180": [
+    "Music and Audio Processing",
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing"
+   ],
+   "W2408468399": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Speech and dialogue systems"
+   ],
+   "W4296069335": [
+    "Speech and Audio Processing",
+    "Speech Recognition and Synthesis",
+    "Speech and dialogue systems"
+   ],
+   "W2797187289": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Handwritten Text Recognition Techniques"
+   ],
+   "W3035490055": [
+    "Topic Modeling",
+    "Natural Language Processing Techniques",
+    "Advanced Graph Neural Networks"
+   ],
+   "W2972743990": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Phonetics and Phonology Research"
+   ],
+   "W3163843406": [
+    "Music and Audio Processing",
+    "Multimodal Machine Learning Applications",
+    "Speech Recognition and Synthesis"
+   ],
+   "W3153215492": [
+    "Speech and Audio Processing",
+    "Speech Recognition and Synthesis",
+    "Music and Audio Processing"
+   ],
+   "W2510945575": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Speech and dialogue systems"
+   ],
+   "W3132831312": [
+    "Topic Modeling",
+    "Natural Language Processing Techniques",
+    "Multimodal Machine Learning Applications"
+   ],
+   "W4392909760": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Phonetics and Phonology Research"
+   ],
+   "W2971124188": [
+    "Speech and dialogue systems",
+    "Topic Modeling",
+    "Speech Recognition and Synthesis"
+   ],
+   "W2972594541": [
+    "Speech Recognition and Synthesis",
+    "Biometric Identification and Security",
+    "Speech and Audio Processing"
+   ],
+   "W2276408190": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Speech and dialogue systems"
+   ],
+   "W2998235597": [
+    "Text Readability and Simplification",
+    "Natural Language Processing Techniques",
+    "Topic Modeling"
+   ],
+   "W4392539621": [
+    "Topic Modeling",
+    "Information Retrieval and Search Behavior",
+    "Meta-analysis and systematic reviews"
+   ],
+   "W2946824041": [
+    "Speech and dialogue systems",
+    "Reinforcement Learning in Robotics",
+    "AI in Service Interactions"
+   ],
+   "W4408355207": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Phonetics and Phonology Research"
+   ],
+   "W2397947827": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Advanced Neural Network Applications"
+   ],
+   "W3015654635": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Phonetics and Phonology Research"
+   ],
+   "W3135006803": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Music and Audio Processing"
+   ],
+   "W3034475786": [
+    "Natural Language Processing Techniques",
+    "Topic Modeling",
+    "Speech and dialogue systems"
+   ],
+   "W3015611708": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Biometric Identification and Security"
+   ],
+   "W2759104452": [
+    "Speech and dialogue systems",
+    "Reinforcement Learning in Robotics",
+    "Intelligent Tutoring Systems and Adaptive Learning"
+   ],
+   "W4224933373": [
+    "Music and Audio Processing",
+    "Multimodal Machine Learning Applications",
+    "Speech Recognition and Synthesis"
+   ],
+   "W4387609319": [
+    "Music and Audio Processing",
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing"
+   ],
+   "W2936733796": [
+    "Speech Recognition and Synthesis",
+    "Advanced Neural Network Applications",
+    "Speech and Audio Processing"
+   ],
+   "W4392902857": [
+    "Speech Recognition and Synthesis",
+    "Speech and Audio Processing",
+    "Voice and Speech Disorders"
+   ]
+  }
+ }
+}

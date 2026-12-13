@@ -200,6 +200,13 @@ TRANSLATIONS = {
     "Topic Modeling":"主题建模",
     "Sentiment Analysis and Opinion Mining":"情感分析与观点挖掘",
     "Computer Science":"计算机科学",
+    "Speech and Audio Processing":"语音与音频处理",
+    "Speech and dialogue systems":"语音与对话系统",
+    "Music and Audio Processing":"音乐与音频处理",
+    "Web Data Mining and Analysis":"网页数据挖掘与分析",
+    "AI in Service Interactions":"服务交互中的人工智能",
+    "Advanced Database Systems and Queries":"高级数据库系统与查询",
+    "Handwritten Text Recognition Techniques":"手写文本识别技术",
 }
 COLORS = ["#12695f","#305baa","#96511b","#51449a","#086d8a","#92516c"]
 
@@ -215,12 +222,47 @@ def frequencies(rows):
     return total, counts.most_common(6)
 
 
-def topics(rows):
+def topic_panels(results, fixed=False):
+    """Keep the author's publication corpus separate from the citing papers."""
+    rows = results["publication_rows"]
+    note = "按目标作者署名统计，含未选为代表作的论文。"
+    author = (results.get("identity", {}).get("author_id") or "").split("/")[-1]
+    profile = None
+    if fixed and author in course_profiles():
+        path = Path(__file__).resolve().parents[1] / "configs" / "campus_topics.json"
+        profile = json.loads(path.read_text(encoding="utf8")).get(author)
+    if profile:
+        rows = [{"status": "纳入", "work": {"topics": tags}} for tags in profile["works"].values()]
+        note = (f'固定发表样本共检索 {profile["scanned"]} 条记录，按机构、合作者与研究方向筛查并去重。'
+                '仅反映本次样本，数据库可能存在同名或拆分记录。')
+    else:
+        rows = [dict(r, status="纳入") for r in rows if r["status"] in {
+            "纳入", "超出核查上限", "超出配置的研究范围", "排除配置指定的代表作标题类型"}]
+    citing = [p["citing"] for p in results["pairs"]]
+    return (topics(rows, note=note) +
+            topics([{"status":"纳入", "work":w} for w in citing], impact=True,
+                   note="按引用代表作的论文统计，包含未定位正文的记录。同一论文只计一次，引用不代表认可。"))
+
+
+def topics(rows, *, impact=False, note=""):
+    from .catalog import duplicate_keys
+    unique, seen = [], set()
+    for row in rows:
+        if row["status"] not in {"纳入", "超出核查上限"}:
+            continue
+        work = row["work"]
+        keys = duplicate_keys(work) if work.get("id") else set()
+        if not keys.intersection(seen):
+            unique.append(row)
+        seen.update(keys)
+    rows = unique
     total, entries = frequencies(rows)
+    anchor, kicker, title = (("impact-topics", "CITATION REACH", "学术影响力分布") if impact else
+                             ("topics", "RESEARCH PROFILE", "学者研究方向分布"))
+    heading = (f'<section class="topics" id="{anchor}"><div class="kicker">{kicker}</div>'
+               f'<h2>{title}</h2><p><b>{total} 篇{"施引论文" if impact else "发表论文"}</b>　{escape(note)}</p>')
     if not entries:
-        return ('<section class="topics" id="topics"><h2>研究主题分布</h2>'
-                f'<p>本次筛选后有 {total} 篇论文，数据库未提供可统计的主题标签。</p>'
-                '<a href="catalog.json">查看论文筛选记录</a></section>')
+        return heading + '<p>数据库未提供可统计的主题标签。</p></section>'
     dots, labels = [], []
     # Fixed non-overlapping slots even when all six counts tie.
     for i, (name, n) in enumerate(entries):
@@ -239,9 +281,9 @@ def topics(rows):
                     f'<text x="{x}" y="{number_y}" font-size="30" font-weight="700" fill="{"white" if radius>24 else "#12304b"}">{n}</text>{caption}</g>')
         labels.append(f'<li style="--tone:{color}" title="{escape(name)}"><i></i><span>{escape(short)}</span><b>{n} 篇</b></li>')
     covered = sum(bool(r["work"].get("topics")) for r in rows if r["status"] in {"纳入", "超出核查上限"})
-    return f"""<section class="topics" id="topics"><div class="kicker">RESEARCH PROFILE</div><h2>研究主题分布</h2>
+    return heading + f"""
     <div class="topicgrid"><svg role="img" aria-label="主题篇数气泡图" text-anchor="middle" viewBox="0 0 525 300">{"".join(dots)}</svg>
-    <ul>{"".join(labels)}</ul></div><small>筛选去重后共 {total} 篇，其中 {covered} 篇有数据库主题标签。气泡面积与篇数成正比，每篇可对应多个主题，展示前六项。</small></section>"""
+    <ul>{"".join(labels)}</ul></div><small>{covered} 篇有数据库主题标签，{total-covered} 篇未标注。每篇可计入多个主题，仅展示前六项。气泡面积按本图篇数缩放。</small></section>"""
 
 
 def researcher(name, honor, relations, anchor, photo):

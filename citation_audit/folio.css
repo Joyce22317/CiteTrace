@@ -76,3 +76,4 @@ body{padding:12px}.byline{align-items:flex-start;gap:16px}.face,.researcher .fac
 .overview p{color:#465d71}
 @media(max-width:960px){.overview{grid-template-columns:minmax(0,1fr)}.overview .topicgrid svg{height:auto;max-height:250px}}
 @media(max-width:520px){.overview section{padding:16px}.overview .topicgrid ul{grid-template-columns:1fr}.previewline{flex-direction:column;gap:6px}}
+.topic-pair{display:grid;gap:18px;align-content:start;min-width:0}.topic-pair p{font-size:14px}.topic-pair .topics{scroll-margin-top:12px}

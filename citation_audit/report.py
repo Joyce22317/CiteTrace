@@ -4,7 +4,7 @@ from collections import Counter
 from html import escape
 import json
 from pathlib import Path
-from .portrait import cover, portraits, researcher, topics, frequencies, TRANSLATIONS
+from .portrait import cover, portraits, researcher, topic_panels, frequencies, TRANSLATIONS
 
 from bs4 import BeautifulSoup
 
@@ -265,7 +265,7 @@ def render_report(state, results, config, table, events, name="report.html", evi
     head = ('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
             f'<title>{h(person["name"])}的论文引用调研</title><style>{CSS}</style><body>{heading}<main>')
     parts = [head, '<nav class="nav" aria-label="报告导航"><a href="#overview">调研速览</a>'
-             '<a href="#topics">研究主题</a><a href="#network">引用图谱</a><a href="#authors">引用学者</a>'
+             '<a href="#topics">研究方向</a><a href="#impact-topics">影响力分布</a><a href="#network">引用图谱</a><a href="#authors">引用学者</a>'
              '<a href="#coverage">智能体核查</a>',
              *[f'<a href="#work-{i}">代表作 {i} · 原文证据</a>' for i in range(1, len(results["groups"])+1)],
              '<a href="#decisions">决策与局限</a></nav>',
@@ -298,7 +298,7 @@ def render_report(state, results, config, table, events, name="report.html", evi
             parts.append(f'<a href="#work-{i}">查看全部 {len(subset)} 篇引用论文 →</a>')
         if branches:
             maps.append(citation_map(person["name"], rep["title"], f"work-{i}", branches))
-    parts.append('</section>' + topics(results["publication_rows"]) + '</div>')
+    parts.append('</section>' + '<div class="topic-pair">' + topic_panels(results, bool(config.get("campus_sample"))) + '</div>' + '</div>')
     parts.append('<section id="network"><div class="kicker">CITATION MAP</div><h2>哪些论文引用了这些代表作？</h2>')
     parts.extend(maps or ['<p>本次未纳入直接引用论文。</p>'])
     parts.append('<small>展示已核实的知名署名或前两位作者。论文中的使用或评价不能直接归于某位共同作者。</small></section>')
