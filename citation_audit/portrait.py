@@ -123,6 +123,27 @@ def linked_photo(orcid, read):
     return None
 
 
+def sample_portrait(key):
+    # Use only a previously sourced photo for the same OpenAlex author ID.
+    sources = {
+        "A5023802054": ("rui_wang", "Dan Roth"),
+        "A5002971435": ("lu_chen", "Aleksandra Faust"),
+        "A5036357902": ("lu_chen", "Philip S. Yu"),
+        "A5165945433": ("kai_yu", "Jie Tang"),
+    }
+    item = sources.get((key or "").split("/")[-1])
+    if not item:
+        return None
+    folder, name = item
+    path = Path(__file__).resolve().parents[1] / "docs/samples" / folder / "report.html"
+    if path.is_file():
+        soup = BeautifulSoup(path.read_text(encoding="utf8"), "html.parser")
+        img = soup.select_one(f'.researcher .face img[alt="{name}"]')
+        if img:
+            return img["src"], img.parent["href"], "照片来源 · " + name
+    return None
+
+
 def portraits(state, net, identity, pairs):
     result = {}
     person = identity["person"]
@@ -159,6 +180,9 @@ def portraits(state, net, identity, pairs):
         if key in seen or len(seen) >= 6:
             continue
         seen.add(key)
+        if photo := sample_portrait(key):
+            result[key] = photo
+            continue
         fetch(key, [author["name"]], {"url": e["source_url"], "snapshot": e["snapshot"]}, author.get("orcid"))
     return result
 
@@ -222,6 +246,22 @@ def frequencies(rows):
     return total, counts.most_common(6)
 
 
+def chen_bibliography(papers):
+    items = []
+    for paper in papers:
+        items.append(f'<li><b>{paper["year"]} · {escape(paper["venue"])}</b>　'
+                     f'<a href="{escape(paper["pdf"])}">{escape(paper["title"])}</a>'
+                     f'<small>{escape(paper["authors"])} · {escape(paper["topic"])}</small></li>')
+    return ('<details id="chen-papers"><summary>展开 95 篇论文清单 · 点击题名查阅原文</summary>'
+            '<p>按交大 X-LANCE 作者档案 ~1515 匹配，逐篇核对 PDF 首页署名。'
+            '2014–2026 年，会议 77 篇、期刊 18 篇。含合著，未限定第一或通讯作者。'
+            '实验室目录可能未收齐所有成果。发表年份按目录分组。</p>'
+            '<a href="https://www.cs.sjtu.edu.cn/jiaoshiml/chenlu.html">学院教师页</a> · '
+            '<a href="https://coai-sjtu.github.io/">个人主页</a> · '
+            '<a href="https://x-lance.sjtu.edu.cn/papers">实验室论文库</a>'
+            '<ol>' + ''.join(items) + '</ol></details>')
+
+
 def topic_panels(results, fixed=False):
     """Keep the author's publication corpus separate from the citing papers."""
     rows = results["publication_rows"]
@@ -231,7 +271,12 @@ def topic_panels(results, fixed=False):
     if fixed and author in course_profiles():
         path = Path(__file__).resolve().parents[1] / "configs" / "campus_topics.json"
         profile = json.loads(path.read_text(encoding="utf8")).get(author)
-    if profile:
+    papers = []
+    if fixed and author == "A5100605093":
+        papers = json.loads(path.with_name("lu_chen_publications.json").read_text(encoding="utf8"))
+        rows = [{"status": "纳入", "work": {"topics": [p["topic"]]}} for p in papers]
+        note = "交大 X-LANCE 论文库 · 2014–2026 年。会议 77 篇，期刊 18 篇。下方列出逐篇署名和原文。"
+    elif profile:
         rows = [{"status": "纳入", "work": {"topics": tags}} for tags in profile["works"].values()]
         note = (f'固定发表样本共检索 {profile["scanned"]} 条记录，按机构、合作者与研究方向筛查并去重。'
                 '仅反映本次样本，数据库可能存在同名或拆分记录。')
@@ -239,12 +284,12 @@ def topic_panels(results, fixed=False):
         rows = [dict(r, status="纳入") for r in rows if r["status"] in {
             "纳入", "超出核查上限", "超出配置的研究范围", "排除配置指定的代表作标题类型"}]
     citing = [p["citing"] for p in results["pairs"]]
-    return (topics(rows, note=note) +
+    return (topics(rows, note=note, papers=papers) +
             topics([{"status":"纳入", "work":w} for w in citing], impact=True,
                    note="按引用代表作的论文统计，包含未定位正文的记录。同一论文只计一次，引用不代表认可。"))
 
 
-def topics(rows, *, impact=False, note=""):
+def topics(rows, *, impact=False, note="", papers=None):
     from .catalog import duplicate_keys
     unique, seen = [], set()
     for row in rows:
@@ -281,9 +326,15 @@ def topics(rows, *, impact=False, note=""):
                     f'<text x="{x}" y="{number_y}" font-size="30" font-weight="700" fill="{"white" if radius>24 else "#12304b"}">{n}</text>{caption}</g>')
         labels.append(f'<li style="--tone:{color}" title="{escape(name)}"><i></i><span>{escape(short)}</span><b>{n} 篇</b></li>')
     covered = sum(bool(r["work"].get("topics")) for r in rows if r["status"] in {"纳入", "超出核查上限"})
+    caption = (f"{covered} 篇有数据库主题标签，{total-covered} 篇未标注。每篇可计入多个主题，仅展示前六项。"
+               "气泡面积按本图篇数缩放。")
+    appendix = ""
+    if papers:
+        caption = "按题名为每篇选取一个主要方向，六类合计 95 篇。此归类由报告整理，非学院官方分类。"
+        appendix = chen_bibliography(papers)
     return heading + f"""
     <div class="topicgrid"><svg role="img" aria-label="主题篇数气泡图" text-anchor="middle" viewBox="0 0 525 300">{"".join(dots)}</svg>
-    <ul>{"".join(labels)}</ul></div><small>{covered} 篇有数据库主题标签，{total-covered} 篇未标注。每篇可计入多个主题，仅展示前六项。气泡面积按本图篇数缩放。</small></section>"""
+    <ul>{"".join(labels)}</ul></div><small>{caption}</small>{appendix}</section>"""
 
 
 def researcher(name, honor, relations, anchor, photo):

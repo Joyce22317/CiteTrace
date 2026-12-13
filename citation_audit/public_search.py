@@ -233,6 +233,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({"status": "ok"})
             if url.path == "/":
                 return self.send((ASSETS / "public_ui.html").read_bytes(), kind="text/html")
+            if url.path == "/samples/lu-chen-95.csv":
+                return self.send((ASSETS.parent / "docs/samples/lu-chen-95.csv").read_bytes(),
+                                 kind="text/csv", attachment="lu-chen-95.csv")
+            for key in PRESETS:
+                folder = key.replace("-", "_")
+                if url.path == f"/samples/{folder}/report.html":
+                    path = ASSETS.parent / "docs/samples" / folder / "report.html"
+                    return self.send(path.read_bytes(), kind="text/html")
             if url.path == "/app.js":
                 return self.send((ASSETS / "public_ui.js").read_bytes(), kind="text/javascript")
             if url.path.startswith("/api/audits/"):

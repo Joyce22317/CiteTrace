@@ -294,61 +294,6 @@
    ]
   }
  },
- "A5100605093": {
-  "scanned": 26,
-  "works": {
-   "W3121976951": [
-    "Information Retrieval and Search Behavior",
-    "Web Data Mining and Analysis",
-    "Topic Modeling"
-   ],
-   "W3170698273": [
-    "Natural Language Processing Techniques",
-    "Topic Modeling",
-    "Advanced Database Systems and Queries"
-   ],
-   "W2946824041": [
-    "Speech and dialogue systems",
-    "Reinforcement Learning in Robotics",
-    "AI in Service Interactions"
-   ],
-   "W4414880305": [
-    "Computational Drug Discovery Methods",
-    "AI-based Problem Solving and Planning",
-    "Machine Learning in Materials Science"
-   ],
-   "W2882101086": [
-    "Speech and dialogue systems",
-    "Reinforcement Learning in Robotics",
-    "AI in Service Interactions"
-   ],
-   "W4385281245": [
-    "Topic Modeling",
-    "Natural Language Processing Techniques",
-    "Advanced Database Systems and Queries"
-   ],
-   "W4411965829": [
-    "Speech and dialogue systems",
-    "Topic Modeling",
-    "AI in Service Interactions"
-   ],
-   "W4392384696": [
-    "Web Data Mining and Analysis",
-    "Multimodal Machine Learning Applications",
-    "Handwritten Text Recognition Techniques"
-   ],
-   "W4280522036": [
-    "Web Data Mining and Analysis",
-    "Information Retrieval and Search Behavior",
-    "Topic Modeling"
-   ],
-   "W4224919174": [
-    "Speech Recognition and Synthesis",
-    "Speech and Audio Processing",
-    "Topic Modeling"
-   ]
-  }
- },
  "A5043098653": {
   "scanned": 80,
   "works": {

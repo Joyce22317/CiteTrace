@@ -50,7 +50,23 @@ def test_topic_panels_separate_publications_from_unique_citations():
             "pairs":[{"citing":citation}, {"citing":citation}, {"citing":{"id":"W3"}}]}
     doc = BeautifulSoup(topic_panels(data), "html.parser")
     assert doc.select_one("#topics p b").text == "1 篇发表论文"
-    assert doc.select_one("#topics li b").text == "1 篇"
+    assert doc.select_one("#topics .topicgrid li b").text == "1 篇"
     assert doc.select_one("#impact-topics p b").text == "2 篇施引论文"
     assert "1 篇未标注" in doc.select_one("#impact-topics small").text
     assert "计算机科学" in doc.select_one("#impact-topics li").text
+
+
+def test_official_chen_list_and_sample_photos():
+    from bs4 import BeautifulSoup
+    from citation_audit.portrait import topic_panels, sample_portrait
+    page = topic_panels({"publication_rows": [], "pairs": [],
+                         "identity": {"author_id": "https://openalex.org/A5100605093"}}, True)
+    soup = BeautifulSoup(page, "html.parser")
+    links = soup.select("#chen-papers li a")
+    assert len({a["href"] for a in links}) == len(links) == 95
+    assert all(a["href"].startswith("https://x-lance.sjtu.edu.cn/") for a in links)
+    assert sum(int(b.text.split()[0]) for b in soup.select("#topics .topicgrid li b")) == 95
+    for key in ("A5023802054", "A5002971435", "A5036357902", "A5165945433"):
+        data, url, credit = sample_portrait(key)
+        assert data.startswith("data:image/jpeg") and url.startswith("https://")
+    assert sample_portrait("unmatched") is None
