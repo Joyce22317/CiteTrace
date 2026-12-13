@@ -162,6 +162,8 @@ progress::-webkit-progress-bar{background:#e9eef3}progress::-webkit-progress-val
     <h2 id="audit-title"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/><g fill="white"><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></g></svg>身份线索与调查范围</h2>
     <p id="audit-scholar" class="muted"></p>
     <form id="audit-form">
+      <label class="choice"><input type="checkbox" name="campus_sample">固定交大实验样本（按论文编号重查，忽略排序、研究词和年份筛选。调整选文前请取消勾选）</label>
+      <p>完整调查可能持续数小时并产生大量调用。建议先仅检索候选论文。校内模型请在校内本地运行。</p>
       <div class="fields audit-grid">
         <label>文献来源<select name="source"><option value="openalex">OpenAlex</option><option value="semantic_scholar">Semantic Scholar</option></select></label>
         <label>ORCID（可选）<input name="orcid" maxlength="45" placeholder="0000-0000-0000-0000"></label>
@@ -172,10 +174,10 @@ progress::-webkit-progress-bar{background:#e9eef3}progress::-webkit-progress-val
       <fieldset id="filters"><legend>文献筛选</legend><div class="fields">
         <label>代表作排序<select name="representative_rule"><option value="most_cited">被引量优先</option><option value="recent">发表时间优先</option></select></label>
         <label>候选排序<select name="candidate_rule"><option value="open_then_cited">开放全文优先，再按被引量</option><option value="most_cited">被引量优先</option><option value="recent">发表时间优先</option></select></label>
-        <label>代表作数量<input name="representatives" type="number" min="1" max="3" value="1" required></label>
-        <label>每篇纳入的直接引文上限<input name="candidates_per_work" type="number" min="1" max="20" value="2" required></label>
-        <label>发表记录扫描上限<input name="publication_scan" type="number" min="1" max="120" value="70" required></label>
-        <label>每篇引文扫描上限<input name="candidate_scan" type="number" min="1" max="100" value="35" required></label>
+        <label>代表作数量<input name="representatives" type="number" min="1" value="1" required></label>
+        <label>每篇纳入的直接引文上限<input name="candidates_per_work" type="number" min="1" value="2" required></label>
+        <label>发表记录扫描上限<input name="publication_scan" type="number" min="1" value="70" required></label>
+        <label>每篇引文扫描上限<input name="candidate_scan" type="number" min="1" value="35" required></label>
         <label>代表作研究词（可选）<input name="work_keywords" maxlength="400" placeholder="如 summarization，多项用逗号分隔"></label>
         <label>候选优先词（可选）<input name="candidate_keywords" maxlength="400" placeholder="如 evaluation, benchmark"></label>
       </div></fieldset>
@@ -186,11 +188,11 @@ progress::-webkit-progress-bar{background:#e9eef3}progress::-webkit-progress-val
         <label>引文结束年<input name="cite_to" type="number" min="1800" max="2100" required></label>
       </div></fieldset>
       <fieldset id="budget"><legend>调用预算</legend><div class="fields">
-        <label>HTTP 请求次数<input name="network_budget" type="number" min="10" max="260" value="120" required></label>
-        <label>工具调用次数<input name="tool_budget" type="number" min="8" max="240" value="100" required></label>
-        <label>模型请求次数<input name="model_budget" type="number" min="8" max="120" value="50" required></label>
-        <label>验收预留次数<input name="verifier_reserve" type="number" min="1" max="30" value="12" required></label>
-        <label>每项任务补查步数<input name="max_steps" type="number" min="3" max="24" value="16" required></label>
+        <label>HTTP 请求次数<input name="network_budget" type="number" min="10" value="120" required></label>
+        <label>工具调用次数<input name="tool_budget" type="number" min="8" value="100" required></label>
+        <label>模型请求次数<input name="model_budget" type="number" min="8" value="50" required></label>
+        <label>验收预留次数<input name="verifier_reserve" type="number" min="1" value="12" required></label>
+        <label>每项任务补查步数<input name="max_steps" type="number" min="3" value="16" required></label>
       </div></fieldset>
       <label>关注问题（可选）<textarea name="focus" rows="2" maxlength="800" placeholder="例如 评测数据是否用于后续研究的实验"></textarea></label>
       <label class="choice"><input name="catalog_only" type="checkbox">仅验证身份并检索候选论文</label>
@@ -255,6 +257,9 @@ progress::-webkit-progress-bar{background:#e9eef3}progress::-webkit-progress-val
   </section>
 </div>
 </div>
+<section><h2>交大实验回放</h2>
+<p>选择本地 campus-replay.json 文件，在浏览器中查看冻结结果，不上传文件。快捷入口可按原论文编号重新检索，实时模型判断可能变化。</p>
+<input type="file" id="campus-file" accept=".json"><div id="campus-results"></div></section>
 </main>
 <footer>数据来自 <a href="https://openalex.org/">OpenAlex</a>。作者收录、机构历史及引文数量以其索引为准。</footer>
 </body>

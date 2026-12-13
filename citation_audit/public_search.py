@@ -171,7 +171,8 @@ def search(path, params):
         preset = json.loads((ASSETS.parent / "configs" / filename).read_text(encoding="utf-8-sig"))
         scholar = preset["scholar"]
         return {key: scholar[key] for key in ("name", "affiliation", "aliases", "homepage", "openalex_id")} | {
-            "work_keywords": preset["work_keywords"], "focus": preset["focus"]}
+            "work_keywords": preset["work_keywords"], "focus": preset["focus"],
+            "plan": public_audit.campus_plan(scholar["name"])[1]}
     if path == "/api/authors":
         return authors(term("name"), short_id(term("institution"), "I"), term("alias", required=False))
     if path == "/api/examples":

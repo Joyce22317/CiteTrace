@@ -340,10 +340,43 @@ class Catalog:
             rows.append({"work": work, "status": status, "merged_into": duplicate[1]["id"] if duplicate and duplicate[1] else None})
         return picked, rows
 
+    def fixed_catalog(self, identity, sample):
+        ids = list(dict.fromkeys([*sample, *(i for group in sample.values() for i in group)]))
+        works = {}
+        for start in range(0, len(ids), 35):
+            chunk = ids[start:start+35]
+            data = self.oa("/works", filter="openalex:" + "|".join(chunk), per_page=len(chunk))
+            for row in data["results"]:
+                works[row["id"].split("/")[-1]] = normalize_work(row, "openalex")
+        missing = set(ids) - works.keys()
+        if missing:
+            raise Unavailable("固定样本编号缺失，请核对 OpenAlex 合并记录 " + ", ".join(sorted(missing)))
+        groups, pairs, publications = [], [], []
+        for key, incoming in sample.items():
+            rep = works[key]
+            if not any(a["id"] == identity["author_id"] for a in rep["authors"]):
+                raise Unavailable("固定代表作署名变化 " + key)
+            rep["selection_reason"] = "交大固定样本，按 OpenAlex 编号回查"
+            publications.append(dict(work=rep, status="纳入", merged_into=None))
+            candidates = []
+            for item in incoming:
+                work = works[item]
+                if rep["id"] not in work["outgoing"]:
+                    raise Unavailable("直接引用关系变化 " + item)
+                candidates.append(dict(work=work, status="纳入", merged_into=None))
+                pairs.append(dict(id=stable_id("P", [rep["id"], work["id"]]), target=rep, citing=work))
+            groups.append(dict(representative=rep, candidates=candidates, retrieved=len(incoming),
+                               error=None, relation="OpenAlex 固定样本 + referenced_works"))
+        result = dict(identity=identity, groups=groups, pairs=pairs, publication_rows=publications)
+        self.state.put("catalog", "result", result)
+        return result
+
     def build(self):
         if existing := self.state.get("catalog", "result"):
             return existing
         identity = self.resolve()
+        if self.config.get("campus_sample"):
+            return self.fixed_catalog(identity, self.config["campus_sample"])
         papers = self.publications(identity["author_id"])
         rule = self.config["representative_rule"]
         words = self.config.get("work_keywords", [])

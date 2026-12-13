@@ -33,6 +33,15 @@ EXPORTS = {
 }
 
 
+def campus_plan(name):
+    sample = json.loads((PROJECT / "configs/campus_sample.json").read_text(encoding="utf8"))[name]
+    count = sum(map(len, sample.values()))
+    return sample, dict(representatives=len(sample), candidates_per_work=max(map(len, sample.values())),
+                        publication_scan=80, candidate_scan=100, max_steps=48,
+                        network_budget=count * 200, tool_budget=count * 100,
+                        model_budget=count * 150, verifier_reserve=count * 12)
+
+
 class AuditBusy(Exception):
     pass
 
@@ -97,14 +106,14 @@ def submission(data):
         raise ValueError("模型名称格式有误。")
     model_key = credential("model_key", required=not catalog_only)
     tavily_key = credential("tavily_key", required=False) or os.getenv("TAVILY_API_KEY", "")
-    model_budget = number("model_budget", 8, 120)
-    representatives = number("representatives", 1, 3)
-    publication_scan = number("publication_scan", 1, 120)
-    candidates_per_work = number("candidates_per_work", 1, 20)
-    candidate_scan = number("candidate_scan", 1, 100)
+    model_budget = number("model_budget", 8, 2147483647)
+    representatives = number("representatives", 1, 2147483647)
+    publication_scan = number("publication_scan", 1, 2147483647)
+    candidates_per_work = number("candidates_per_work", 1, 2147483647)
+    candidate_scan = number("candidate_scan", 1, 2147483647)
     if publication_scan < representatives or candidate_scan < candidates_per_work:
         raise ValueError("扫描上限应大于或等于对应的纳入数量。")
-    max_steps = number("max_steps", 3, 24)
+    max_steps = number("max_steps", 3, 2147483647)
     keywords = {field: [x.strip() for x in re.split("[,，]", string(field, 400, required=False)) if x.strip()]
                 for field in ("work_keywords", "candidate_keywords")}
     settings = effective({
@@ -114,8 +123,8 @@ def submission(data):
         "representative_rule": string("representative_rule", 30), "candidate_rule": string("candidate_rule", 30),
         "representatives": representatives, "publication_scan": publication_scan,
         "candidates_per_work": candidates_per_work, "candidate_scan": candidate_scan, **keywords,
-        "model_budget": model_budget, "verifier_reserve": number("verifier_reserve", 1, 30),
-        "tool_budget": number("tool_budget", 8, 240), "network_budget": number("network_budget", 10, 260),
+        "model_budget": model_budget, "verifier_reserve": number("verifier_reserve", 1, 2147483647),
+        "tool_budget": number("tool_budget", 8, 2147483647), "network_budget": number("network_budget", 10, 2147483647),
         "max_steps": max_steps, "body_max_steps": max_steps,
         "identity_candidates": 8, "identity_min_authors": 6, "official_search": bool(tavily_key),
         "concurrency": 2, "timeout": 12,
@@ -123,6 +132,18 @@ def submission(data):
                                "key_env": "PUBLIC_AUDIT_LLM_KEY", "timeout": 45, "max_retries": 1}},
         "routing": {"reasoner_model": reasoner, "enabled": bool(reasoner), "timeout": 85},
     })
+    if data.get("campus_sample") == "on":
+        from .portrait import PRESETS
+        people = [json.loads((PROJECT / "configs" / f).read_text(encoding="utf-8-sig"))["scholar"]
+                  for f in PRESETS.values()]
+        if source != "openalex" or not any(s["name"] == scholar["name"] and
+                                           s["openalex_id"] == scholar.get("openalex_id") for s in people):
+            raise ValueError("固定样本仅适用于三位老师的 OpenAlex 快捷入口。")
+        sample, plan = campus_plan(scholar["name"])
+        if any(settings[k] != plan[k] for k in ("representatives", "candidates_per_work",
+                                                 "publication_scan", "candidate_scan")):
+            raise ValueError("修改样本数量前请取消固定样本。")
+        settings.update(campus_sample=sample, identity_candidates=100, identity_min_authors=100, timeout=35)
     # Isolate per-request model environment from both the service and the local research station.
     names = {"PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "TEMP", "TMP", "HOME", "USERPROFILE", "LOCALAPPDATA",
              "OPENALEX_API_KEY", "SEMANTIC_SCHOLAR_API_KEY"}

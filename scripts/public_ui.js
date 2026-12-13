@@ -415,6 +415,7 @@ function showAuthors(query, institution, items, scroll = true) {
           chooseAudit(query, institution, item, false);
           auditForm.elements.source.value = "openalex";
           auditForm.elements.source.dispatchEvent(new Event("change", {bubbles:true}));
+          auditForm.elements.campus_sample.checked = false;
           auditForm.requestSubmit();
         }));
     return actions;
@@ -471,6 +472,8 @@ function startCourse(data, shortcut) {
   setStatus("");
   const preset = document.querySelector('[data-preset="' + data.key + '"]');
   selectPreset(preset);
+  for (const [key, value] of Object.entries(data.plan)) auditForm.elements[key].value = value;
+  auditForm.elements.campus_sample.checked = true;
   for (const key of ["work_keywords", "focus"]) {
     const field = auditForm.elements[key];
     field.value = key === "focus" ? data.focus : data.work_keywords.join(", ");
@@ -483,9 +486,9 @@ function startCourse(data, shortcut) {
   chooseAudit(query, institution, author, false);
   auditForm.elements.source.value = "openalex";
   auditForm.elements.source.dispatchEvent(new Event("change", {bubbles:true}));
-  if (shortcut) auditForm.elements.catalog_only.checked = false;
+  auditForm.elements.catalog_only.checked = true;
   auditForm.elements.catalog_only.dispatchEvent(new Event("change", {bubbles:true}));
-  auditForm.requestSubmit();
+  auditForm.dispatchEvent(new Event("input", {bubbles:true}));
 }
 
 for (const preset of document.querySelectorAll("[data-preset]")) {
@@ -503,6 +506,7 @@ function selectPreset(selected) {
 }
 
 function resetIdentity() {
+  auditForm.elements.campus_sample.checked = false;
   chosenIdentity = false;
   for (const key of ["work_keywords", "focus"]) {
     const field = auditForm.elements[key];
@@ -737,3 +741,67 @@ function updateScope() {
 auditForm.addEventListener("input", updateScope);
 auditForm.addEventListener("change", updateScope);
 updateScope();
+
+function campusView(container, rows) {
+  const make = (tag, parent, label = "") => {
+    const el = document.createElement(tag);
+    el.textContent = label;
+    parent.append(el);
+    return el;
+  };
+  container.replaceChildren();
+  const person = make("select", container);
+  const category = make("select", container);
+  const searchBox = make("input", container);
+  searchBox.placeholder = "检索作者、论文、证据或头衔";
+  for (const [field, all, key] of [[person, "全部老师", "name"], [category, "全部分类", "label"]]) {
+    make("option", field, all).value = "";
+    for (const item of new Set(rows.map(r => r[key]))) make("option", field, item);
+  }
+  const summary = make("p", container);
+  const list = make("div", container);
+  function link(parent, text, url) {
+    const a = make("a", parent, text);
+    if (/^https:\/\//.test(url)) {
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+    }
+  }
+  const index = rows.map(r => JSON.stringify(r).toLowerCase());
+  function draw() {
+    list.replaceChildren();
+    const subset = rows.filter((r,i) => (!person.value || r.name === person.value) &&
+      (!category.value || r.label === category.value) && index[i].includes(searchBox.value.trim().toLowerCase()));
+    summary.textContent = subset.length + " 篇施引论文 · " + subset.filter(r=>r.quote).length +
+      " 篇有正文定位 · " + subset.filter(r=>r.label==="明确好评").length + " 篇明确好评";
+    for (const r of subset) {
+      const item = make("details", list);
+      make("summary", item, r.name + " · " + r.label + " ｜ " + r.title);
+      make("p", item, "代表作  " + r.target);
+      link(item, r.year + " · OpenAlex 记录 ↗", r.id);
+      make("p", item, r.reason);
+      if (r.quote) make("blockquote", item, r.quote);
+      link(item, r.page ? "查看原文 · 第 " + r.page + " 页 ↗" : "检索版本 ↗", r.url);
+      for (const [name,url] of r.honors) link(make("p", item), name, url);
+      make("p", item, "署名顺序与 OpenAlex 指标");
+      for (const [i,a] of r.authors.entries()) {
+        link(make("div",item), (i+1) + ". " + a[0] + " · " + a[2], a[1]);
+      }
+    }
+  }
+  for (const f of [person,category,searchBox]) f.addEventListener("input",draw);
+  draw();
+}
+
+document.querySelector("#campus-file").addEventListener("change",async event => {
+  const results = document.querySelector("#campus-results");
+  try {
+    const file = event.target.files[0];
+    if (!file) return;
+    const rows = JSON.parse(await file.text());
+    campusView(results,rows);
+  } catch {
+    results.textContent = "无法读取，请选择 campus-replay.json。";
+  }
+});
