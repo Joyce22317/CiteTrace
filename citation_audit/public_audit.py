@@ -142,7 +142,7 @@ def submission(data):
         sample, plan = campus_plan(scholar["name"])
         if any(settings[k] != plan[k] for k in ("representatives", "candidates_per_work",
                                                  "publication_scan", "candidate_scan")):
-            raise ValueError("修改样本数量前请取消固定样本。")
+            raise ValueError("如需修改样本数量，请选择自定义。")
         settings.update(campus_sample=sample, identity_candidates=100, identity_min_authors=100, timeout=35)
     # Isolate per-request model environment from both the service and the local research station.
     names = {"PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "TEMP", "TMP", "HOME", "USERPROFILE", "LOCALAPPDATA",

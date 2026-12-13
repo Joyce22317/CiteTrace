@@ -415,7 +415,6 @@ function showAuthors(query, institution, items, scroll = true) {
           chooseAudit(query, institution, item, false);
           auditForm.elements.source.value = "openalex";
           auditForm.elements.source.dispatchEvent(new Event("change", {bubbles:true}));
-          auditForm.elements.campus_sample.checked = false;
           auditForm.requestSubmit();
         }));
     return actions;
@@ -467,13 +466,22 @@ function searchSchool(query, institution) {
   });
 }
 
+let fixedSample = false;
+const sampleFields = [...auditForm.querySelectorAll(
+  '#filters input, #filters select, [name="source"], [name="author_id"], [name^="work_"][type="number"], [name^="cite_"]'
+)];
+function setFixedSample(active) {
+  fixedSample = active;
+  for (const field of sampleFields) field.disabled = active;
+}
+
 function startCourse(data, shortcut) {
   activeRequest?.abort();
   setStatus("");
   const preset = document.querySelector('[data-preset="' + data.key + '"]');
   selectPreset(preset);
   for (const [key, value] of Object.entries(data.plan)) auditForm.elements[key].value = value;
-  auditForm.elements.campus_sample.checked = true;
+  setFixedSample(shortcut);
   for (const key of ["work_keywords", "focus"]) {
     const field = auditForm.elements[key];
     field.value = key === "focus" ? data.focus : data.work_keywords.join(", ");
@@ -486,7 +494,7 @@ function startCourse(data, shortcut) {
   chooseAudit(query, institution, author, false);
   auditForm.elements.source.value = "openalex";
   auditForm.elements.source.dispatchEvent(new Event("change", {bubbles:true}));
-  auditForm.elements.catalog_only.checked = true;
+  auditForm.elements.catalog_only.checked = !shortcut;
   auditForm.elements.catalog_only.dispatchEvent(new Event("change", {bubbles:true}));
   auditForm.dispatchEvent(new Event("input", {bubbles:true}));
 }
@@ -506,7 +514,7 @@ function selectPreset(selected) {
 }
 
 function resetIdentity() {
-  auditForm.elements.campus_sample.checked = false;
+  setFixedSample(false);
   chosenIdentity = false;
   for (const key of ["work_keywords", "focus"]) {
     const field = auditForm.elements[key];
@@ -684,6 +692,11 @@ auditForm.addEventListener("submit", async event => {
     author_name: document.querySelector("#alias").value.trim(),
     catalog_only: auditForm.elements.catalog_only.checked
   };
+  if (fixedSample) {
+    payload.campus_sample = "on";
+    // Disabled controls are omitted by FormData.
+    for (const field of sampleFields) payload[field.name] = field.value;
+  }
   for (const input of auditForm.querySelectorAll('input[type="number"]')) payload[input.name] = input.valueAsNumber;
   auditResult.hidden = false;
   if (!payload.name) {
@@ -736,7 +749,7 @@ function updateScope() {
   put("source", fields.source.selectedOptions[0].textContent);
   put("works", (fields.work_from.value || "…") + " – " + (fields.work_to.value || "…"));
   put("cites", (fields.cite_from.value || "…") + " – " + (fields.cite_to.value || "…"));
-  put("mode", fields.catalog_only.checked ? "仅检索候选论文" : "完整证据调研");
+  put("mode", (fixedSample ? "固定样本 · " : "") + (fields.catalog_only.checked ? "仅检索候选论文" : "完整证据调研"));
 }
 auditForm.addEventListener("input", updateScope);
 auditForm.addEventListener("change", updateScope);
