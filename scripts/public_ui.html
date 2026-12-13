@@ -62,19 +62,73 @@ footer{color:var(--muted);padding-bottom:28px;font-size:.88rem}
 @media(max-width:960px){.research-grid{grid-template-columns:1fr}}
 @media(max-width:580px){.fields{grid-template-columns:1fr}.hero{padding:30px 0}.results li{align-items:flex-start;flex-direction:column}.metrics{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:580px){#authors .results li{grid-template-columns:minmax(0,1fr)}#authors .actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+:root{--ink:#152e49;--muted:#516780;--accent:#12685f;--line:#dbe5ed;--paper:#f3f6f9}
+body{font-size:15px}
+header{position:relative;overflow:hidden;background:linear-gradient(112deg,#102441 5%,#133656 58%,#0b6860)}
+.hero{position:relative;padding:32px 0 52px}.orbit{position:absolute;right:0;top:-61px;width:550px;opacity:.68;pointer-events:none}
+.brand{display:flex;align-items:center;gap:10px;letter-spacing:-.025em;font-size:21px;color:white}
+.hero h1{font-size:clamp(30px,3.4vw,42px);letter-spacing:.02em;margin:14px 0 10px}
+.hero p{color:#d3e4ef}.hero>*:not(.orbit){position:relative}
+main{position:relative;padding-top:0;margin-top:-22px}
+.hero,main,footer{max-width:1240px}
+.research-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px}
+section{box-shadow:0 6px 18px #103a5906;border-radius:20px;padding:26px;scroll-margin-top:16px}
+#workbench section{box-shadow:none}
+h2{letter-spacing:.02em;font-size:20px;margin:0 0 16px}
+#workbench-title,#audit-title,#audit-result-title,#scope-title{display:flex;gap:10px;align-items:center}
+h2 svg{width:23px;height:23px;color:var(--accent)}
+.fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+label{font-size:14px;gap:7px;align-content:start;min-width:0}
+input,button,textarea,select{font-size:15px;border:1px solid #cddbe5;border-radius:10px;min-width:0}
+input,textarea,select{font-weight:400;background:#f9fbfd;padding:10px 12px}
+input::placeholder,textarea::placeholder{color:#728499}
+input:focus,textarea:focus,select:focus{outline:3px solid #cdece6;border-color:#188879;background:white}
+button{transition:background .15s,border-color .15s}
+button:hover:not(:disabled){border-color:#13897d;background:#eff9f7}
+button.primary:hover:not(:disabled),button[aria-pressed=true]:hover{background:#09594f}
+.presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#eff4f7;padding:5px;border-radius:13px;gap:4px;margin-bottom:20px}
+.presets button{padding:8px 0;background:transparent;border:0;color:#415875;border-radius:9px}
+.presets button[aria-pressed=true]{color:white;background:#11695e;box-shadow:0 2px 5px #133d4720}
+details{font-size:14px}#search details{margin:12px 0}
+#search button[type=submit],#audit-form button[type=submit]{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+#search button[type=submit]{background:#e8f5f2;border-color:#c6e6de}
+#search button[type=submit]:hover{background:#daf0ec}
+fieldset,#services{min-width:0;border-radius:14px;border:1px solid var(--line);padding:16px;margin:22px 0}
+legend,#services summary{font-weight:700;font-size:16px;color:var(--ink)}
+#services p{margin-bottom:0}#clear-saved-keys{font-size:13px;border:0;padding:0;text-decoration:underline}
+#audit-scholar:empty,#audit-tasks:empty,.activity:empty{display:none}
+#audit-status,#audit-tasks,.activity{color:var(--muted);font-size:14px}
+.metric{border-radius:13px;background:#f1f5fb;padding:14px;color:#476381;font-size:14px}
+.metric strong{color:#214876;font-size:28px;margin-bottom:4px;font-variant-numeric:tabular-nums}
+.metric:last-child{background:#e6f6f0;color:#146b60}.metric:last-child strong{color:#11695e}
+progress{display:block;height:8px;border-radius:10px;overflow:hidden}
+progress::-webkit-progress-bar{background:#e9eef3}progress::-webkit-progress-value{background:#127769}
+#scope dl{margin:0;display:grid;gap:0}#scope dl div{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+#scope dt{color:var(--muted)}#scope dd{font-weight:600;text-align:right;margin:0}
+#scope a{font-size:14px;text-decoration:none}
+#scope .jump{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px}
+#scope .jump a{border-bottom:1px solid #a5d1cb}
+#scope .plan{background:linear-gradient(110deg,#edf5fa,#eaf8f5);padding:18px;border-radius:14px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-around;gap:6px;font-size:14px}
+.plan b{display:block;font-size:24px;color:#164a60;line-height:1.35}.plan span{text-align:center}.plan i{color:#64929d;font-style:normal;font-size:20px}
+#scope:has(~ #authors:not([hidden])),#scope:has(~ #institutions:not([hidden])),#scope:has(~ #status:not(:empty)){display:none}
+#status:not(:empty){background:white;border-radius:12px;padding:16px}
+#workbench,#workbench form,.research-grid>div{min-width:0}
+@media(max-width:960px){.research-grid{grid-template-columns:1fr;gap:0}.orbit{right:-170px;opacity:.34}#scope{display:none}}
+@media(max-width:580px){.fields{grid-template-columns:1fr}.hero,main,footer{width:calc(100% - 24px)}section{padding:18px}.metrics{grid-template-columns:repeat(2,1fr)}.hero p{font-size:14px}.hero{padding:24px 6px 42px}.orbit{right:-260px}fieldset,#services{padding:12px}.presets button{font-size:14px}}
 </style>
 <script src="/app.js" defer></script>
 </head>
 <body>
 <header><div class="hero">
-  <div class="brand">CiteTrace</div>
+  <svg class="orbit" aria-hidden="true" viewBox="0 0 530 360" fill="none" stroke="#8bdace" stroke-opacity=".5"><ellipse cx="270" cy="180" rx="105" ry="41" transform="rotate(-58 270 180)"/><ellipse cx="270" cy="180" rx="117" ry="49" transform="rotate(-50 270 180)"/><ellipse cx="270" cy="180" rx="129" ry="57" transform="rotate(-42 270 180)"/><ellipse cx="270" cy="180" rx="141" ry="65" transform="rotate(-34 270 180)"/><ellipse cx="270" cy="180" rx="153" ry="73" transform="rotate(-26 270 180)"/><ellipse cx="270" cy="180" rx="165" ry="81" transform="rotate(-18 270 180)"/><ellipse cx="270" cy="180" rx="177" ry="89" transform="rotate(-10 270 180)"/><ellipse cx="270" cy="180" rx="189" ry="97" transform="rotate(-2 270 180)"/><ellipse cx="270" cy="180" rx="201" ry="105" transform="rotate(6 270 180)"/><ellipse cx="270" cy="180" rx="213" ry="113" transform="rotate(14 270 180)"/><ellipse cx="270" cy="180" rx="225" ry="121" transform="rotate(22 270 180)"/><ellipse cx="270" cy="180" rx="237" ry="129" transform="rotate(30 270 180)"/><g fill="#b5f1df"><circle cx="180" cy="138" r="7"/><circle cx="368" cy="245" r="9"/><circle cx="345" cy="82" r="4"/></g></svg><div class="brand"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l13 5-12 7M6 6l1 12"/><g fill="#9ce6d7"><circle cx="6" cy="6" r="3"/><circle cx="19" cy="11" r="3"/><circle cx="7" cy="18" r="3"/></g></svg>CiteTrace</div>
   <h1>学者引用调研</h1>
-  <p>检索学者及其直接引文，按调查范围核查论文正文和引用者身份。</p>
+  <p>从代表作出发，追踪后续论文如何评价、采用或扩展研究成果。</p>
 </div></header>
 <main>
 <div class="research-grid">
 <section id="workbench" aria-labelledby="workbench-title">
-  <h2 id="workbench-title">发起调查</h2>
+  <h2 id="workbench-title"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>发起调查</h2>
   <form id="search" aria-label="检索学者">
     <div class="presets" role="group" aria-label="三位授课老师快捷入口">
       <button type="button" id="custom-scholar" aria-pressed="true">自定义</button>
@@ -89,10 +143,10 @@ footer{color:var(--muted);padding-bottom:28px;font-size:.88rem}
     <details><summary>添加英文署名或拼音</summary>
       <label for="alias">论文署名<input id="alias" maxlength="160" placeholder="例如 Xipeng Qiu" autocomplete="off"></label>
     </details>
-    <button type="submit">检索学者</button>
+    <button type="submit"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>检索学者</button>
   </form>
   <section id="audit" aria-labelledby="audit-title">
-    <h2 id="audit-title">身份线索与调查范围</h2>
+    <h2 id="audit-title"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/><g fill="white"><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></g></svg>身份线索与调查范围</h2>
     <p id="audit-scholar" class="muted"></p>
     <form id="audit-form">
       <div class="fields audit-grid">
@@ -102,7 +156,7 @@ footer{color:var(--muted);padding-bottom:28px;font-size:.88rem}
         <label id="oa-field">OpenAlex 作者 ID（可选）<input name="author_id" maxlength="45" placeholder="例如 A5043098653"></label>
         <label id="s2-field" hidden>Semantic Scholar 作者 ID（可选）<input name="s2_id" maxlength="20" inputmode="numeric" placeholder="或填写 ORCID"></label>
       </div>
-      <fieldset><legend>文献筛选</legend><div class="fields">
+      <fieldset id="filters"><legend>文献筛选</legend><div class="fields">
         <label>代表作排序<select name="representative_rule"><option value="most_cited">被引量优先</option><option value="recent">发表时间优先</option></select></label>
         <label>候选排序<select name="candidate_rule"><option value="open_then_cited">开放全文优先，再按被引量</option><option value="most_cited">被引量优先</option><option value="recent">发表时间优先</option></select></label>
         <label>代表作数量<input name="representatives" type="number" min="1" max="3" value="1" required></label>
@@ -118,7 +172,7 @@ footer{color:var(--muted);padding-bottom:28px;font-size:.88rem}
         <label>引文起始年<input name="cite_from" type="number" min="1800" max="2100" value="2015" required></label>
         <label>引文结束年<input name="cite_to" type="number" min="1800" max="2100" required></label>
       </div></fieldset>
-      <fieldset><legend>调用预算</legend><div class="fields">
+      <fieldset id="budget"><legend>调用预算</legend><div class="fields">
         <label>HTTP 请求次数<input name="network_budget" type="number" min="10" max="260" value="120" required></label>
         <label>工具调用次数<input name="tool_budget" type="number" min="8" max="240" value="100" required></label>
         <label>模型请求次数<input name="model_budget" type="number" min="8" max="120" value="50" required></label>
@@ -143,7 +197,7 @@ footer{color:var(--muted);padding-bottom:28px;font-size:.88rem}
 </section>
 <div>
   <section id="audit-result" aria-labelledby="audit-result-title">
-    <h2 id="audit-result-title">调查进度</h2>
+    <h2 id="audit-result-title"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>调查进度</h2>
     <p id="audit-status" role="status">提交调查后，这里会显示核查进度和可下载的结果。</p>
     <div class="metrics" aria-label="核查统计">
       <div class="metric"><strong data-count="pairs">0</strong>纳入配对</div>
@@ -154,6 +208,12 @@ footer{color:var(--muted);padding-bottom:28px;font-size:.88rem}
     <progress id="audit-progress" aria-label="已结束的子任务" value="0" max="1"></progress>
     <p class="muted" id="audit-tasks"></p><ol class="activity" id="audit-activity"></ol>
     <ul class="results"></ul>
+  </section>
+  <section id="scope" aria-labelledby="scope-title">
+    <h2 id="scope-title"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>本次调研计划</h2>
+    <div class="plan"><span><b id="plan-reps"></b>代表作上限</span><i>×</i><span><b id="plan-limit"></b>每篇引文上限</span><i>=</i><span><b id="plan-total"></b>最多核查配对</span></div>
+    <dl><div><dt>文献来源</dt><dd id="plan-source"></dd></div><div><dt>代表作年份</dt><dd id="plan-works"></dd></div><div><dt>后续论文年份</dt><dd id="plan-cites"></dd></div><div><dt>调研模式</dt><dd id="plan-mode"></dd></div></dl>
+    <div class="jump"><a href="#filters">文献筛选 ↘</a><a href="#budget">调用预算 ↘</a><a href="#services">模型与数据服务 ↘</a></div>
   </section>
   <section id="run-history" hidden>
     <h2>本浏览器的运行记录</h2>

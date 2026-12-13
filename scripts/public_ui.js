@@ -285,6 +285,11 @@ for (const preset of document.querySelectorAll("[data-preset]")) {
     hideFrom(0);
     request("preset", {id: preset.dataset.preset}, "正在载入授课老师…", data => {
       selectPreset(preset);
+      for (const key of ["work_keywords", "focus"]) {
+        const field = auditForm.elements[key];
+        field.value = key === "focus" ? data.focus : data.work_keywords.join(", ");
+        field.dataset.presetValue = field.value;
+      }
       document.querySelector("#name").value = data.name;
       document.querySelector("#institution").value = data.affiliation;
       document.querySelector("#alias").value = data.aliases[0] || "";
@@ -310,6 +315,11 @@ function selectPreset(selected) {
 
 function resetIdentity() {
   chosenIdentity = false;
+  for (const key of ["work_keywords", "focus"]) {
+    const field = auditForm.elements[key];
+    if (field.value === field.dataset.presetValue) field.value = "";
+    delete field.dataset.presetValue;
+  }
   auditForm.elements.author_id.value = "";
   auditForm.elements.orcid.value = "";
   auditForm.elements.homepage.value = "";
@@ -517,3 +527,22 @@ auditForm.addEventListener("submit", async event => {
 
 const previousAudit = location.hash.match(/^#audit=([a-f0-9]{32})$/);
 if (previousAudit) pollAudit(previousAudit[1]);
+
+function updateScope() {
+  const fields = auditForm.elements;
+  const put = (key, value) => { document.getElementById("plan-" + key).textContent = value; };
+  const count = input => input.validity.valid ? input.valueAsNumber : 0;
+  const reps = count(fields.representatives);
+  const limit = count(fields.candidates_per_work);
+  put("reps", reps || "—");
+  put("limit", limit || "—");
+  put("total", reps * limit || "—");
+  put("source", fields.source.selectedOptions[0].textContent);
+  put("works", (fields.work_from.value || "…") + " – " + (fields.work_to.value || "…"));
+  put("cites", (fields.cite_from.value || "…") + " – " + (fields.cite_to.value || "…"));
+  put("mode", fields.catalog_only.checked ? "仅检索候选论文" : "完整证据调研");
+}
+auditForm.addEventListener("input", updateScope);
+auditForm.addEventListener("change", updateScope);
+updateScope();
+

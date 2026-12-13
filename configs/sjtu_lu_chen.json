@@ -57,6 +57,7 @@
       "natural language processing"
     ]
   },
+  "focus": "后续研究如何使用文本转 SQL、对话系统与阅读理解中的方法或数据？是否有明确评价？",
   "work_keywords": [
     "text-to-sql",
     "dialogue",

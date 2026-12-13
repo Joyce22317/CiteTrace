@@ -57,6 +57,7 @@
       "domain adaptation"
     ]
   },
+  "focus": "后续研究如何采用或改进机器翻译策略？跨语言和跨领域实验有哪些限制？",
   "work_keywords": [
     "machine translation",
     "translation strategy",

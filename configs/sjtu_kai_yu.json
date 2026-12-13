@@ -57,6 +57,7 @@
       "dialogue"
     ]
   },
+  "focus": "语音与对话研究中，后续团队采用或扩展了哪些方法？评测条件有何差异？",
   "work_keywords": [
     "speech",
     "text-to-sql",
