@@ -12,7 +12,7 @@ from .net import Unavailable
 from .state import stable_id
 
 
-REFS = re.compile(r"(?im)^\s*(?:\d+(?:\.\d+)*\.?\s+)?(?:references(?:\s+and\s+notes)?|bibliography|参考文献)\s*$")
+REFS = re.compile(r"(?im)^\s*(?:(?:\d+(?:\.\d+)*|[IVXLCDM]+)[.)]?\s+)?(?:references(?:\s+and\s+notes)?|bibliography|works cited|literature cited|参考文献)\s*[:：.]?\s*$")
 WS = re.compile(r"\s+")
 LIGATURES = str.maketrans({"ﬁ": "fi", "ﬂ": "fl", "ﬀ": "ff", "ﬃ": "ffi", "ﬄ": "ffl", "\u00ad": ""})
 ASSESSMENT = re.compile(r"(?i)\b(?:strong|competitive|effective|ineffective|outperform\w*|superior|"
@@ -27,14 +27,19 @@ def clean(text):
 def parse(raw, url):
     if raw.startswith(b"%PDF"):
         with pymupdf.open(stream=raw, filetype="pdf") as doc:
-            if not doc.page_count or doc.page_count > 180:
+            if not doc.page_count or doc.page_count > 500:
                 raise Unavailable("PDF 页数不在解析范围内")
             pages = []
+            characters = 0
             for page in doc:
                 raw_blocks = page.get_text("blocks")
                 # Default extraction follows the underlying reading order, including column order.
                 blocks = [b[4] for b in raw_blocks if b[6] == 0 and len(b[4].strip()) > 1]
-                pages.append("\n".join(blocks))
+                text = "\n".join(blocks)
+                characters += len(text)
+                if characters > 4_000_000:
+                    raise Unavailable("PDF 正文超过解析字符上限")
+                pages.append(text)
         return {"kind": "pdf", "pages": pages, "title": "", "doi": ""}
     soup = BeautifulSoup(raw, "html.parser", from_encoding="utf-8")
     title = soup.find("meta", attrs={"name": "citation_title"})
@@ -59,14 +64,24 @@ def heading_matches(work, document, url):
     first = clean(document["pages"][0]) if document["pages"] else ""
     known_arxiv = re.sub(r"(?:v\d+)?(?:\.pdf)?$", "", work.get("arxiv") or "")
     same_arxiv = bool(known_arxiv and compact_arxiv(url) == known_arxiv)
-    if len(title) < 12 or not (title in normalized(first[:2600]) or title == normalized(document["title"])):
+    if known_arxiv and compact_arxiv(url) and compact_arxiv(url) != known_arxiv:
         return False
+    # A repository cover sheet can precede the paper. Require an exact title
+    # and an author on the same page, never just a match in later references.
+    if len(title) < 12:
+        return False
+    if title not in normalized(first[:2600]) and title != normalized(document["title"]):
+        if document.get("kind") != "pdf" or len(document["pages"]) < 2:
+            return False
+        first = clean(document["pages"][1])
+        if title not in normalized(first[:1500]) or not any(
+                normalized(a.get("name")) and normalized(a["name"]) in normalized(first[:2000])
+                for a in work.get("authors", [])[:4]):
+            return False
     if document.get("doi") and work.get("doi") and doi_clean(document["doi"]) != work["doi"]:
         return title == normalized(document["title"]) and any(
             normalized(a["name"].split()[-1]) in normalized(first[:900])
             for a in work["authors"] if a.get("name"))
-    if known_arxiv and compact_arxiv(url) and compact_arxiv(url) != known_arxiv:
-        return False
     if same_arxiv:
         return True
     authors = [a["name"].split()[-1] for a in work.get("authors", [])[:4] if a.get("name")]
@@ -110,7 +125,7 @@ def bibliography(document, target):
     if not candidates:
         return None
     matched_author = candidates[-1][0]
-    marker_match = list(re.finditer(r"\[(\d{1,4})\]", before[:matched_author.start()]))
+    marker_match = list(re.finditer(r"\[\s*(\d{1,4})\s*\]", before[:matched_author.start()]))
     number = marker_match[-1][1] if marker_match and len(before) - marker_match[-1].end() < 260 else ""
     entry_before = before[matched_author.start():]
     year_pattern = r"\b((?:19|20)\d{2}[a-z]?)\b"
@@ -140,8 +155,8 @@ def locate(document, target):
     # Adjacent author–date and narrative style. Never match arbitrary years or a surname in isolation.
     author_date = re.compile(
         rf"(?<![\w-]){surname}(?:\s+et\s+al\.?|(?:,?\s+(?:and|&)\s+[\w’'-]+)?)"
-        rf"\s*,?\s*\(?\s*(?:{years})\b\)?", re.I)
-    numeric = re.compile(r"\[\s*\d{1,4}(?:\s*[,–—-]\s*\d{1,4})*\s*\]") if ref["numeric"] else None
+        rf"\s*,?\s*[\[(]?\s*(?:{years})\b[\])]?", re.I)
+    numeric = re.compile(r"\[\s*\d{1,4}(?:\s*[,;–—−-]\s*\d{1,4})*\s*\]") if ref["numeric"] else None
     prefix, separator, _ = target["title"].partition(":")
     alias = prefix.strip() if separator and re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{3,19}", prefix.strip()) else ""
     alias_pattern = re.compile(rf"(?<![\w-]){re.escape(alias)}(?![\w-])", re.I) if alias else None
@@ -154,7 +169,7 @@ def locate(document, target):
         if numeric:
             for m in numeric.finditer(page):
                 indices = {int(n) for n in re.findall(r"\d+", m[0])}
-                for lo, hi in re.findall(r"(\d+)\s*[-–—]\s*(\d+)", m[0]):
+                for lo, hi in re.findall(r"(\d+)\s*[-–—−]\s*(\d+)", m[0]):
                     if 0 <= int(hi) - int(lo) <= 100:
                         indices.update(range(int(lo), int(hi)+1))
                 if int(ref["numeric"]) in indices:
@@ -189,6 +204,24 @@ def locate(document, target):
             else:
                 spans.append(span)
     return (alias_spans[:8] + spans) if alias_linked else spans
+
+
+def public_versions(work):
+    """Resolve known repository identifiers even when OpenAlex is unavailable."""
+    urls = []
+    doi = doi_clean(work.get("doi"))
+    acl = re.fullmatch(r"10\.18653/v1/([a-z0-9._-]+)", doi, re.I)
+    if acl:
+        code = acl[1]
+        if re.fullmatch(r"[a-z]\d{2}-\d+", code):
+            code = code.upper()
+        urls.append(f"https://aclanthology.org/{code}.pdf")
+    arxiv = work.get("arxiv") or (doi.removeprefix("10.48550/arxiv.") if doi.startswith("10.48550/arxiv.") else "")
+    if arxiv:
+        arxiv = re.sub(r"^arxiv\.", "", arxiv, flags=re.I).removesuffix(".pdf")
+        if re.fullmatch(r"(?:\d{4}\.\d{4,5}|[a-zA-Z.-]+/\d{7})(?:v\d+)?", arxiv):
+            urls.extend(f"https://arxiv.org/{kind}/{arxiv}" for kind in ("pdf", "html"))
+    return urls
 
 
 class Fulltext:
@@ -228,6 +261,16 @@ class Fulltext:
                        "format": document["kind"], "pages": len(document["pages"])}
 
     def alternatives(self, work, task):
+        urls = public_versions(work)
+        try:
+            urls.extend(self.index_versions(work, task))
+        except Unavailable as exc:
+            self.state.event(task, "alternative_lookup_failed", reason=str(exc))
+            if not urls:
+                raise
+        return list(dict.fromkeys(urls))
+
+    def index_versions(self, work, task):
         rows = []
         if work.get("doi"):
             try:
@@ -245,6 +288,4 @@ class Fulltext:
             for item in row.get("locations", []):
                 if item.get("is_oa"):
                     urls += [u for u in (item.get("pdf_url"), item.get("landing_page_url")) if u]
-        if work.get("arxiv"):
-            urls.extend(["https://arxiv.org/pdf/" + work["arxiv"], "https://arxiv.org/html/" + work["arxiv"]])
-        return list(dict.fromkeys(urls))
+        return urls

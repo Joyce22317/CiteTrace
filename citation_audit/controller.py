@@ -6,7 +6,7 @@ import re
 
 from .catalog import Catalog
 from .evaluation import PROMPT as EVALUATION, assess
-from .fulltext import Fulltext, clean, locate
+from .fulltext import Fulltext, clean, locate, public_versions
 from .identity import IdentityTools
 from .llm import LLM
 from .net import Network, Unavailable
@@ -282,17 +282,12 @@ class Controller:
         return task["status"] in {"done", "stopped"}
 
     def prepare_body(self, pair, task):
-        arxiv = pair["citing"].get("arxiv")
-        html_url = f"https://arxiv.org/html/{arxiv}" if arxiv else None
-        if html_url and html_url not in task["options"]:
-            task["options"].append(html_url)
-        indexes = list(range(len(task["options"])))
-        if html_url and indexes:
-            html_index = task["options"].index(html_url)
-            if html_index:
-                indexes.remove(html_index)
-                indexes.insert(1, html_index)
-        for index in indexes[:3]:
+        # Preserve existing option indexes for replay. Try direct sources before landing pages.
+        direct = public_versions(pair["citing"])
+        task["options"] = list(task["options"])
+        task["options"].extend(url for url in direct if url not in task["options"])
+        indexes = sorted(range(len(task["options"])), key=lambda i: task["options"][i] not in direct)
+        for index in indexes:
             loaded = self.dispatch(pair, task, "fetch_fulltext", {"index": index},
                                    "依次尝试可回查的公开版本", "全文覆盖计划")
             if loaded.get("version"):
