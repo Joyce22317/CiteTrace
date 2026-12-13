@@ -82,7 +82,7 @@ def authors(name, institution, alias):
     for variant in variants:
         rows, _ = lookup(
             "authors", search=variant, filter=f"affiliations.institution.id:{institution}", per_page=12,
-            select="id,display_name,display_name_alternatives,affiliations,works_count,cited_by_count,orcid",
+            select="id,display_name,display_name_alternatives,affiliations,works_count,cited_by_count,orcid,topics,last_known_institutions",
         )
         for row in rows:
             author_id = short_id(row["id"], "A")
@@ -99,6 +99,8 @@ def authors(name, institution, alias):
                 "works": row["works_count"],
                 "citations": row["cited_by_count"],
                 "orcid": row.get("orcid"),
+                "topics": [t["display_name"] for t in (row.get("topics") or [])[:2]],
+                "recent": [a["display_name"] for a in (row.get("last_known_institutions") or [])[:2]],
             }
         if any(row["exact"] for row in candidates.values()):
             break

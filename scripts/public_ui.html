@@ -119,6 +119,16 @@ progress::-webkit-progress-bar{background:#e9eef3}progress::-webkit-progress-val
 #authors .candidate-info{display:flex;gap:12px;align-items:center}
 .candidate-photo{display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;overflow:hidden;border-radius:50%;background:#e4f2f0;color:#12685f;font-size:17px;font-weight:700}
 .candidate-photo img{display:block;width:52px;height:52px;object-fit:cover;object-position:center 29%}
+#authors .candidate-info{align-items:flex-start}
+#authors .candidate-info>div>a{font-size:17px;font-weight:700;text-decoration:none;color:#163f63}
+#authors .candidate-info small{margin-top:4px;line-height:1.55;font-size:13px}
+#authors .candidate-info em{display:inline-block;font:600 12px system-ui;color:#825016;background:#fff1d9;border-radius:6px;padding:2px 7px;margin-left:7px}
+#authors .author-topics{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+#authors .author-topics span{background:#eaf5f3;color:#125f58;line-height:1.4;padding:4px 8px;border-radius:7px;font-size:13px}
+#authors details{margin:8px 0 0;font-size:13px;color:#14665e}#authors details a{display:block;margin-top:7px}
+#authors .results li{align-items:start;padding:20px 0;grid-template-columns:minmax(0,1fr) 7.7rem}
+#authors .actions button{font-size:14px;padding:9px 6px}
+@media(max-width:580px){#authors .results li{grid-template-columns:minmax(0,1fr)}.candidate-photo,.candidate-photo img{width:44px;height:44px;flex-basis:44px}}
 </style>
 <script src="/app.js" defer></script>
 </head>

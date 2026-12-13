@@ -127,7 +127,7 @@ async function openAlexFallback(path, params, names, signal) {
     for (const name of names) {
       const data = await openAlexList("authors", {
         search: name, filter: "affiliations.institution.id:" + params.institution, per_page: 12,
-        select: "id,display_name,display_name_alternatives,affiliations,works_count,cited_by_count,orcid"
+        select: "id,display_name,display_name_alternatives,affiliations,works_count,cited_by_count,orcid,topics,last_known_institutions"
       }, signal);
       for (const row of data.results) {
         const id = short(row.id);
@@ -137,6 +137,9 @@ async function openAlexFallback(path, params, names, signal) {
           .flatMap(a => a.years || []);
         candidates.set(id, {
           id, name: row.display_name, years: [...new Set(years)].sort(),
+          topics: (row.topics || []).slice(0,2).map(t => t.display_name),
+          recent: (row.last_known_institutions || []).slice(0,2).map(a => a.display_name),
+          citations: row.cited_by_count,
           exact: aliases.flatMap(nameKeys).some(key => keys.has(key)), works: row.works_count, orcid: row.orcid
         });
       }
@@ -251,11 +254,95 @@ function searchAuthors(query, institution) {
   });
 }
 
+const portraitRequests = new Map();
+async function loadPortrait(item) {
+  if (!portraitRequests.has(item.id)) {
+    const query = new URLSearchParams({id:item.id, orcid:item.orcid || ""});
+    const result = fetch("/api/portrait?" + query).then(response => response.ok ? response.json() : {});
+    if (portraitRequests.size >= 32) portraitRequests.delete(portraitRequests.keys().next().value);
+    portraitRequests.set(item.id, result);
+    try {
+      if (!(await result).data) portraitRequests.delete(item.id);
+    } catch (error) {
+      portraitRequests.delete(item.id);
+      throw error;
+    }
+    return result;
+  }
+  return portraitRequests.get(item.id);
+}
+
+function yearRanges(years) {
+  const runs = [];
+  for (const year of years || []) {
+    const last = runs.at(-1);
+    if (last && last[1] + 1 === year) last[1] = year;
+    else runs.push([year, year]);
+  }
+  return runs.map(([a,b]) => a === b ? String(a) : a + "–" + b).join("、");
+}
+
+function examplePapers(item) {
+  const details = node("details");
+  const list = node("div");
+  details.append(node("summary", "预览高被引论文"), list);
+  details.addEventListener("toggle", async () => {
+    if (!details.open || details.dataset.ready) return;
+    details.dataset.ready = "true";
+    list.textContent = "正在获取论文…";
+    try {
+      const response = await fetch("/api/works?" + new URLSearchParams({id:item.id, page:1}));
+      let result = await response.json();
+      if (response.status === 503 && result.upstream === "openalex") {
+        result = await openAlexFallback("works", {id:item.id, page:1}, []);
+      } else if (!response.ok) throw new Error();
+      list.replaceChildren();
+      if (!result.items.length) list.textContent = "暂无收录论文";
+      for (const work of result.items.slice(0,2)) {
+        list.append(openAlex(work.id, (work.year || "年份未知") + " · " + work.title));
+      }
+    } catch {
+      delete details.dataset.ready;
+      list.textContent = "暂时无法取得论文，重新展开可重试。";
+    }
+  });
+  return details;
+}
+
+function candidateInfo(item, info) {
+  const title = info.firstElementChild;
+  info.replaceChildren(title);
+  if (item.course || item.exact === false) {
+    info.append(node("em", item.course ? "授课老师" : "近似姓名"));
+  }
+  const meta = [item.works != null && item.works.toLocaleString() + " 篇论文",
+    item.citations != null && "被引 " + item.citations.toLocaleString() + " 次"].filter(Boolean);
+  if (meta.length) info.append(node("small", meta.join("　·　")));
+  const labels = node("div");
+  labels.className = "author-topics";
+  for (const topic of item.topics || []) labels.append(node("span", topic));
+  info.append(labels);
+  if (item.years?.length) info.append(node("small", "该机构署名年份　" + yearRanges(item.years)));
+  if (item.recent?.length) info.append(node("small", "近期署名机构　" + item.recent.join(" · ")));
+  const refs = node("small");
+  refs.append(node("span", item.id));
+  if (item.orcid && /^(https:\/\/orcid\.org\/)?\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(item.orcid)) {
+    const id = item.orcid.split("/").at(-1);
+    const orcid = node("a", "ORCID " + id);
+    orcid.href = "https://orcid.org/" + id;
+    orcid.target = "_blank";
+    orcid.rel = "noopener noreferrer";
+    refs.append("　", orcid);
+  }
+  info.append(refs, examplePapers(item));
+}
+
 function candidatePhotos(items) {
   const queue = [];
   panels[1].querySelectorAll(".results li").forEach((row, index) => {
     const item = items[index];
     const info = row.firstElementChild;
+    candidateInfo(item, info);
     const box = node("div");
     box.className = "candidate-info";
     const initials = item.name.split(/[, ]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("");
@@ -270,10 +357,7 @@ function candidatePhotos(items) {
       const {badge, item} = queue.shift();
       if (!badge.isConnected) return;
       try {
-        const query = new URLSearchParams({id: item.id, orcid: item.orcid || ""});
-        const response = await fetch("/api/portrait?" + query);
-        if (!response.ok) continue;
-        const photo = await response.json();
+        const photo = await loadPortrait(item);
         if (!photo.data || !photo.source?.startsWith("https://")) continue;
         const img = new Image();
         img.alt = item.name;
@@ -296,12 +380,7 @@ function candidatePhotos(items) {
 function showAuthors(query, institution, items, scroll = true) {
   panels[1].querySelector("h2").textContent = "确认作者 · " + institution.name;
   showRows(panels[1], items, item => item.course ? item.course.name + " · " + item.name : item.name,
-    item => item.course ? "授课老师 · " + item.id : [
-    item.exact ? "" : "姓名近似，请核对",
-    item.years.length ? `机构记录 ${item.years.join("、")}` : "",
-    `论文 ${item.works.toLocaleString()} 篇`,
-    item.orcid
-  ].filter(Boolean).join(" · "), item => {
+    () => "", item => {
     const actions = node("div");
     actions.className = "actions";
     actions.append(button("查看论文", () => showPapers("works", item)),
