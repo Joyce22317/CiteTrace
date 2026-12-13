@@ -3,6 +3,8 @@ from __future__ import annotations
 from collections import Counter
 from html import escape
 import json
+from pathlib import Path
+from .portrait import cover, portraits, researcher, topics, frequencies, TRANSLATIONS
 
 from bs4 import BeautifulSoup
 
@@ -193,12 +195,13 @@ mark{background:#ffeca2;color:#102622}blockquote,.excerpt{white-space:pre-wrap;o
 .graph .node{padding:.35rem .55rem;background:#eef6f3;border:1px solid #acd3c8;border-radius:.35rem}
 .graph .edge{color:#425b65;font-size:.88rem}
 @media(max-width:720px){section{padding:1rem}.scroll{overflow:auto}}@media print{body{padding:0}article{break-inside:avoid}}
-""" + CHART_CSS
+""" + CHART_CSS + Path(__file__).with_name("folio.css").read_text(encoding="utf8")
 
 
 def write_report(state, results, config, fulltext, name="report.html", evidence_file="evidence.json"):
     table = collect(state, results, config, fulltext)
     stats = summarize(results, table)
+    images = portraits(state, fulltext.net, results["identity"], table["pairs"])
     events = state.records("event")
     actions = state.records("action")
     state.emit(evidence_file, table)
@@ -228,11 +231,12 @@ def write_report(state, results, config, fulltext, name="report.html", evidence_
                        ("failures.json", [a for a in actions if a["status"] not in {"ok"}]),
                        ("revisions.json", state.all("revision")), ("verdicts.json", table["verdicts"])):
         state.emit(path, data)
-    render_report(state, results, config, table, events, name, evidence_file)
+    render_report(state, results, config, table, events, name, evidence_file, images=images)
 
 
 def render_report(state, results, config, table, events, name="report.html", evidence_file="evidence.json",
-                  editorial=None):
+                  editorial=None, images=None):
+    images = images or {}
     stats = summarize(results, table)
     person = results["identity"]["person"]
     editorial = editorial or {}
@@ -251,12 +255,15 @@ def render_report(state, results, config, table, events, name="report.html", evi
             row["positive"] = sum(marks.get(p["id"], ("", "", False))[2] for p in table["pairs"]
                                   if p["target"]["id"] == row["work"])
     homepage = results["identity"].get("homepage")
-    heading = f'<h1>{h(person["name"])}的论文引用调研</h1><p>{h(person.get("affiliation"))}　{h(results["identity"]["author_id"])}</p>'
-    if homepage:
-        heading += f'<p>{link(homepage["url"], "教师主页")}　<a href="{h(homepage["snapshot"])}">主页快照</a></p>'
-    heading += f'<p>{h(results["identity"]["rule"])}。<br>运行目录 <code>{h(state.root.name)}</code></p>'
+    links = link(homepage["url"], "学者主页") + f'<a href="{h(homepage["snapshot"])}">主页快照</a>' if homepage else ""
+    if "target" in images:
+        links += link(images["target"][1], images["target"][2])
+    _, frequent = frequencies(results["publication_rows"])
+    tags = config.get("work_keywords") or [TRANSLATIONS.get(t,t) for t,n in frequent[:3]]
+    heading = cover(person["name"], person.get("affiliation") or "机构未提供", results["identity"]["author_id"],
+                    "论文引用调研", images.get("target"), tags, links)
     head = ('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-            f'<title>{h(person["name"])}的论文引用调研</title><style>{CSS}</style><header>{heading}</header><main>')
+            f'<title>{h(person["name"])}的论文引用调研</title><style>{CSS}</style><body>{heading}<main>')
     parts = [head, '<nav class="nav" aria-label="报告导航"><a href="#coverage">覆盖总览</a>',
              *[f'<a href="#work-{i}">代表作 {i}</a>' for i in range(1, len(results["groups"])+1)],
              '<a href="#decisions">决策与局限</a></nav><section id="coverage"><h2>调查范围与覆盖</h2>']
@@ -266,6 +273,7 @@ def render_report(state, results, config, table, events, name="report.html", evi
                            ("located", "定位到引文"), ("positive", "确认正向影响"))
     ) + '</div>')
     totals = {k: sum(row[k] for row in stats["by_work"]) for k in ("admitted","fulltext","located","positive")}
+    parts.append(f'<p>{h(results["identity"]["rule"])}。运行目录 <code>{h(state.root.name)}</code></p>')
     parts.append(funnel([("纳入配对",totals["admitted"]),("取得全文",totals["fulltext"]),
                         ("定位到正文引文",totals["located"]),("确认正向影响",totals["positive"])]))
     if editorial:
@@ -324,9 +332,10 @@ def render_report(state, results, config, table, events, name="report.html", evi
         parts.append(f'<p>身份核查覆盖 {examined_slots} / {author_slots} 个作者署名位次，'
                      '同一作者参与多篇论文时按论文分别计入。知名引用者仅统计证据验收通过的署名。</p>')
         if confirmed:
-            parts.append('<ul>' + "".join(
-                f'<li><a href="#{h(e["id"])}">{h(e["author"]["name"])} · {h(e["title"])}</a></li>'
-                for e in confirmed.values()) + "</ul>")
+            cards = [researcher(e["author"]["name"], e["title"], "查看身份依据 · " + e["id"],
+                                e["id"], images.get(key)) for key,e in confirmed.items()]
+            parts.append('<h3>已核实的引用论文作者</h3><div class="people">' + "".join(cards)
+                         + '</div><small>署名表明参与论文，个人评价需有单独证据。</small>')
     parts.append('<div class="scroll"><table><thead><tr><th>代表作</th><th>检索</th><th>去重合格</th>'
                  '<th>纳入</th><th>全文</th><th>定位</th><th>正向</th><th>已核实非正向</th>'
                  '<th>知名署名</th></tr></thead><tbody>')
@@ -339,7 +348,7 @@ def render_report(state, results, config, table, events, name="report.html", evi
                  '<a href="actions.json">原始调用索引</a>　<a href="failures.json">失败记录</a></p></section>')
     for i, group in enumerate(results["groups"], 1):
         rep = group["representative"]
-        parts.append(f'<section id="work-{i}"><h2>{h(rep["title"])}</h2><p>{h(rep["selection_reason"])}。'
+        parts.append(f'<section id="work-{i}"><div class="kicker">代表作　/　{i:02}</div><h2>{h(rep["title"])}</h2><p>{h(rep["selection_reason"])}。'
                      f'{group["retrieved"]} 条检索记录采用 {h(group["relation"])}。</p>')
         if group["error"]:
             parts.append(f'<p>检索失败：{h(group["error"])}</p>')

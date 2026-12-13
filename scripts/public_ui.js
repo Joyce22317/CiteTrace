@@ -224,20 +224,79 @@ function showPapers(path, item, page = 1) {
   });
 }
 
+function courseCandidates(query, institution) {
+  const names = new Set(nameKeys(query.name));
+  return (query.presets || []).filter(person =>
+    compactName(person.affiliation) === compactName(institution.name) &&
+    [person.name, ...person.aliases].some(name => nameKeys(name).some(key => names.has(key)))
+  ).map(courseAuthor);
+}
+
+function courseAuthor(person) {
+  return {id: person.openalex_id, name: person.aliases[0] || person.name, homepage: person.homepage, course: person};
+}
+
 function searchAuthors(query, institution) {
   hideFrom(1);
-  request("authors", {...query, institution: institution.id}, "正在按机构查找作者…", data => {
-    if (!data.items.length) {
+  const known = courseCandidates(query, institution);
+  if (known.length) showAuthors(query, institution, known);
+  request("authors", {name: query.name, alias: query.alias || known[0]?.name || "", institution: institution.id}, "正在按机构查找作者…", data => {
+    const items = known.map(item => ({...data.items.find(row => row.id === item.id), ...item}));
+    items.push(...data.items.filter(row => !known.some(item => item.id === row.id)));
+    if (!items.length) {
       setStatus(`${institution.name} 下暂无符合条件的作者。可补充论文署名或核对发表时使用的机构。`);
       return;
     }
-    showAuthors(query, institution, data.items);
+    showAuthors(query, institution, items);
   });
+}
+
+function candidatePhotos(items) {
+  const queue = [];
+  panels[1].querySelectorAll(".results li").forEach((row, index) => {
+    const item = items[index];
+    const info = row.firstElementChild;
+    const box = node("div");
+    box.className = "candidate-info";
+    const initials = item.name.split(/[, ]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("");
+    const badge = node("span", initials.toUpperCase());
+    badge.className = "candidate-photo";
+    box.append(badge, info);
+    row.prepend(box);
+    queue.push({badge, item});
+  });
+  async function load() {
+    while (queue.length) {
+      const {badge, item} = queue.shift();
+      if (!badge.isConnected) return;
+      try {
+        const query = new URLSearchParams({id: item.id, orcid: item.orcid || ""});
+        const response = await fetch("/api/portrait?" + query);
+        if (!response.ok) continue;
+        const photo = await response.json();
+        if (!photo.data || !photo.source?.startsWith("https://")) continue;
+        const img = new Image();
+        img.alt = item.name;
+        img.src = photo.data;
+        await img.decode();
+        const link = node("a");
+        link.href = photo.source;
+        link.rel = "noopener noreferrer";
+        link.target = "_blank";
+        link.title = "查看照片来源";
+        link.append(img);
+        badge.replaceChildren(link);
+      } catch { /* Source unavailable. Keep initials and all author actions. */ }
+    }
+  }
+  const workers = Math.min(3, queue.length);
+  for (let i = 0; i < workers; i++) load();
 }
 
 function showAuthors(query, institution, items, scroll = true) {
   panels[1].querySelector("h2").textContent = "确认作者 · " + institution.name;
-  showRows(panels[1], items, item => item.name, item => item.homepage ? "课程快捷入口" : [
+  showRows(panels[1], items, item => item.course ? item.course.name + " · " + item.name : item.name,
+    item => item.course ? "授课老师 · " + item.id : [
     item.exact ? "" : "姓名近似，请核对",
     item.years.length ? `机构记录 ${item.years.join("、")}` : "",
     `论文 ${item.works.toLocaleString()} 篇`,
@@ -246,9 +305,18 @@ function showAuthors(query, institution, items, scroll = true) {
     const actions = node("div");
     actions.className = "actions";
     actions.append(button("查看论文", () => showPapers("works", item)),
-      button("发起证据调研", () => chooseAudit(query, institution, item)));
+      item.course ? button("选择并调研", () => startCourse(item.course, false))
+        : button("选择并调研", () => {
+          resetIdentity();
+          selectPreset(customButton);
+          chooseAudit(query, institution, item, false);
+          auditForm.elements.source.value = "openalex";
+          auditForm.elements.source.dispatchEvent(new Event("change", {bubbles:true}));
+          auditForm.requestSubmit();
+        }));
     return actions;
   });
+  candidatePhotos(items);
   if (scroll) panels[1].scrollIntoView({block: "nearest"});
 }
 
@@ -264,6 +332,21 @@ form.addEventListener("submit", event => {
     setStatus("查找作者候选时请填写机构。已有主页、ORCID 或作者 ID 时，也可直接发起调查。");
     return;
   }
+  const school = ["上海交通大学","上海交大","上交","上交大","sjtu","shanghaijiaotonguniversity"]
+    .includes(compactName(institution)) ? "Shanghai Jiao Tong University" : institution;
+  if (school === "Shanghai Jiao Tong University") {
+    request("presets", {}, "正在核对授课老师…", data => {
+      query.presets = data.items;
+      const known = courseCandidates(query, {name:school});
+      if (known.length) showAuthors(query, {name:school}, known);
+      searchSchool(query, school);
+    });
+    return;
+  }
+  searchSchool(query, school);
+});
+
+function searchSchool(query, institution) {
   request("institutions", {name: institution}, "正在查找机构…", data => {
     if (!data.items.length) {
       setStatus("OpenAlex 未找到该机构，请尝试全称或英文名称。");
@@ -278,32 +361,35 @@ form.addEventListener("submit", event => {
       }));
     if (exact.length === 1) panels[0].querySelector("button").click();
   });
-});
+}
+
+function startCourse(data, shortcut) {
+  activeRequest?.abort();
+  setStatus("");
+  const preset = document.querySelector('[data-preset="' + data.key + '"]');
+  selectPreset(preset);
+  for (const key of ["work_keywords", "focus"]) {
+    const field = auditForm.elements[key];
+    field.value = key === "focus" ? data.focus : data.work_keywords.join(", ");
+    field.dataset.presetValue = field.value;
+  }
+  const query = {name: data.name};
+  const institution = {name: data.affiliation};
+  const author = courseAuthor(data);
+  if (shortcut) showAuthors(query, institution, [author], false);
+  chooseAudit(query, institution, author, false);
+  auditForm.elements.source.value = "openalex";
+  auditForm.elements.source.dispatchEvent(new Event("change", {bubbles:true}));
+  if (shortcut) auditForm.elements.catalog_only.checked = false;
+  auditForm.elements.catalog_only.dispatchEvent(new Event("change", {bubbles:true}));
+  auditForm.requestSubmit();
+}
 
 for (const preset of document.querySelectorAll("[data-preset]")) {
   preset.addEventListener("click", () => {
     hideFrom(0);
-    request("preset", {id: preset.dataset.preset}, "正在载入授课老师…", data => {
-      selectPreset(preset);
-      for (const key of ["work_keywords", "focus"]) {
-        const field = auditForm.elements[key];
-        field.value = key === "focus" ? data.focus : data.work_keywords.join(", ");
-        field.dataset.presetValue = field.value;
-      }
-      document.querySelector("#name").value = data.name;
-      document.querySelector("#institution").value = data.affiliation;
-      document.querySelector("#alias").value = data.aliases[0] || "";
-      const query = {name: data.name};
-      const institution = {name: data.affiliation};
-      const author = {id: data.openalex_id, name: data.aliases[0] || data.name, homepage: data.homepage};
-      showAuthors(query, institution, [author], false);
-      chooseAudit(query, institution, author, false);
-      auditForm.elements.source.value = "openalex";
-      auditForm.elements.source.dispatchEvent(new Event("change"));
-      auditForm.elements.catalog_only.checked = false;
-      auditForm.elements.catalog_only.dispatchEvent(new Event("change"));
-      auditForm.requestSubmit();
-    });
+    const key = preset.dataset.preset;
+    request("preset", {id:key}, "正在载入授课老师…", data => startCourse({...data, key}, true));
   });
 }
 
@@ -340,6 +426,9 @@ customButton.addEventListener("click", () => {
 });
 for (const field of ["name", "institution", "alias"]) {
   document.getElementById(field).addEventListener("input", () => {
+    activeRequest?.abort();
+    hideFrom(0);
+    setStatus("");
     if (chosenIdentity) resetIdentity();
     submissionMessage();
     selectPreset(customButton);
@@ -545,4 +634,3 @@ function updateScope() {
 auditForm.addEventListener("input", updateScope);
 auditForm.addEventListener("change", updateScope);
 updateScope();
-

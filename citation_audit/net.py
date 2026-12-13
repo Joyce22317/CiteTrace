@@ -92,10 +92,10 @@ class Network:
         headers = {"User-Agent": "CitationAudit/1.0 (academic evidence audit)"}
         if extension == "json":
             headers["Accept"] = "application/json"
-        if origin == "api.semanticscholar.org" and os.getenv("SEMANTIC_SCHOLAR_API_KEY"):
+        if extension != "portrait" and origin == "api.semanticscholar.org" and os.getenv("SEMANTIC_SCHOLAR_API_KEY"):
             headers["x-api-key"] = os.environ["SEMANTIC_SCHOLAR_API_KEY"]
         token = {"api.openalex.org": "OPENALEX_API_KEY", "api.tavily.com": "TAVILY_API_KEY"}.get(origin)
-        if token and os.getenv(token):
+        if extension != "portrait" and token and os.getenv(token):
             headers["Authorization"] = "Bearer " + os.environ[token]
         cooldown = 1.05 if origin == "api.semanticscholar.org" else 0.30
         with self.mutex:

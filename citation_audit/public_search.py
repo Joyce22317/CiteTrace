@@ -13,12 +13,12 @@ from urllib.parse import parse_qs, urlsplit
 import requests
 
 from . import public_audit
+from .portrait import PRESETS, linked_photo, course_photo
 from .catalog import OA, institution_query, name_keys, name_variants, normalized as compact
 
 ASSETS = Path(__file__).resolve().parents[1] / "scripts"
 UPSTREAM_SLOTS = BoundedSemaphore(4)
 WORK_FIELDS = "id,display_name,publication_year,cited_by_count,primary_location"
-PRESETS = {"rui-wang": "sjtu_rui_wang.json", "lu-chen": "sjtu_lu_chen.json", "kai-yu": "sjtu_kai_yu.json"}
 
 
 class SearchUnavailable(Exception):
@@ -117,6 +117,33 @@ def publications(filter_value, page):
     ]}
 
 
+PHOTO_SLOTS = BoundedSemaphore(6)
+
+
+def photo_read(url, params=None):
+    # Only preset campus pages, their same-host images and fixed Wikidata, Commons, ORCID and Loop hosts.
+    headers = {"User-Agent": "CiteTrace/1.0 (https://github.com/Joyce22317/CiteTrace)"}
+    with requests.get(url, params=params, timeout=(3, 6), headers=headers, stream=True, allow_redirects=False) as r:
+        if r.status_code != 200:
+            raise ValueError("portrait unavailable")
+        raw = bytearray()
+        for chunk in r.iter_content(65536):
+            raw.extend(chunk)
+            if len(raw) > 2_000_000:
+                raise ValueError("portrait too large")
+        return bytes(raw)
+
+
+@lru_cache(maxsize=48)
+def candidate_photo(author_id, orcid, hour):
+    try:
+        if photo := course_photo(author_id, photo_read) or linked_photo(orcid, photo_read):
+            return {"data": photo[0], "source": photo[1]}
+    except (ValueError, OSError, KeyError, TypeError, AttributeError, requests.RequestException):
+        pass
+    return {}
+
+
 def search(path, params):
     def term(key, required=True):
         value = " ".join(params.get(key, [""])[0].split())
@@ -126,6 +153,15 @@ def search(path, params):
 
     if path == "/api/institutions":
         return institutions(term("name"))
+    if path == "/api/portrait":
+        if not PHOTO_SLOTS.acquire(blocking=False):
+            return {}
+        try:
+            return candidate_photo(short_id(term("id"), "A"), term("orcid", False), int(monotonic() // 3600))
+        finally:
+            PHOTO_SLOTS.release()
+    if path == "/api/presets":
+        return {"items": [search("/api/preset", {"id":[key]}) | {"key":key} for key in PRESETS]}
     if path == "/api/preset":
         filename = PRESETS.get(term("id"))
         if not filename:
@@ -164,7 +200,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy",
-                         "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+                         "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
                          "connect-src 'self' https://api.openalex.org; "
                          "object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
         if attachment:
