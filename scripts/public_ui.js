@@ -240,14 +240,22 @@ function courseAuthor(person) {
 }
 
 function searchAuthors(query, institution) {
-  hideFrom(1);
   const known = courseCandidates(query, institution);
-  if (known.length) showAuthors(query, institution, known);
+  if (!known.length) hideFrom(1);
+  if (known.length && panels[1].hidden) showAuthors(query, institution, known);
   request("authors", {name: query.name, alias: query.alias || known[0]?.name || "", institution: institution.id}, "正在按机构查找作者…", data => {
     const items = known.map(item => ({...data.items.find(row => row.id === item.id), ...item}));
     items.push(...data.items.filter(row => !known.some(item => item.id === row.id)));
     if (!items.length) {
       setStatus(`${institution.name} 下暂无符合条件的作者。可补充论文署名或核对发表时使用的机构。`);
+      return;
+    }
+    const pinned = known.length && !panels[1].hidden ? panels[1].querySelector("li") : null;
+    if (pinned) {
+      const list = panels[1].querySelector("ul");
+      const rest = items.slice(known.length);
+      showAuthors(query, institution, rest, false);
+      list.prepend(pinned);
       return;
     }
     showAuthors(query, institution, items);
@@ -285,19 +293,26 @@ function yearRanges(years) {
 function examplePapers(item) {
   const details = node("details");
   const list = node("div");
-  details.append(node("summary", "预览高被引论文"), list);
+  details.append(node("summary", item.course ? "预览身份核对论文" : "预览该机构署名论文"), list);
   details.addEventListener("toggle", async () => {
     if (!details.open || details.dataset.ready) return;
     details.dataset.ready = "true";
     list.textContent = "正在获取论文…";
     try {
-      const response = await fetch("/api/works?" + new URLSearchParams({id:item.id, page:1}));
-      let result = await response.json();
-      if (response.status === 503 && result.upstream === "openalex") {
-        result = await openAlexFallback("works", {id:item.id, page:1}, []);
-      } else if (!response.ok) throw new Error();
+      const params = new URLSearchParams({id:item.id, institution:item.institution || ""});
+      const response = await fetch("/api/examples?" + params);
+      const result = await response.json();
+      if (!response.ok) throw new Error();
+      if (result.fallback) {
+        const data = await openAlexList("works", {filter:result.fallback, per_page:6,
+          select:"id,title,publication_year,authorships", sort:"cited_by_count:desc"});
+        result.items = data.results.filter(work => work.authorships.some(a =>
+          a.author.id?.endsWith("/" + item.id) && (!result.institution ||
+          a.institutions.some(org => org.id?.endsWith("/" + result.institution)))))
+          .map(work => ({id:work.id.split("/").at(-1), title:work.title, year:work.publication_year}));
+      }
       list.replaceChildren();
-      if (!result.items.length) list.textContent = "暂无收录论文";
+      if (!result.items.length) list.textContent = "未核对到符合条件的署名，可查看全部论文。";
       for (const work of result.items.slice(0,2)) {
         list.append(openAlex(work.id, (work.year || "年份未知") + " · " + work.title));
       }
@@ -317,13 +332,22 @@ function candidateInfo(item, info) {
   }
   const meta = [item.works != null && item.works.toLocaleString() + " 篇论文",
     item.citations != null && "被引 " + item.citations.toLocaleString() + " 次"].filter(Boolean);
-  if (meta.length) info.append(node("small", meta.join("　·　")));
+  if (meta.length) info.append(node("small", "索引记录　" + meta.join("　·　")));
   const labels = node("div");
   labels.className = "author-topics";
-  for (const topic of item.topics || []) labels.append(node("span", topic));
+  for (const topic of (item.course ? item.course.work_keywords.slice(0, 2) : item.topics || [])) labels.append(node("span", topic));
   info.append(labels);
   if (item.years?.length) info.append(node("small", "该机构署名年份　" + yearRanges(item.years)));
-  if (item.recent?.length) info.append(node("small", "近期署名机构　" + item.recent.join(" · ")));
+  if (!item.course && item.recent?.length) info.append(node("small", "近期署名机构　" + item.recent.join(" · ")));
+  if (item.course) {
+    const home = node("a", "学院主页 ↗");
+    home.href = item.homepage;
+    home.target = "_blank";
+    home.rel = "noopener noreferrer";
+    const line = node("small", item.course.affiliation + "　");
+    line.append(home);
+    info.append(line);
+  }
   const refs = node("small");
   refs.append(node("span", item.id));
   if (item.orcid && /^(https:\/\/orcid\.org\/)?\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(item.orcid)) {
@@ -395,7 +419,7 @@ function showAuthors(query, institution, items, scroll = true) {
         }));
     return actions;
   });
-  candidatePhotos(items);
+  candidatePhotos(items.map(item => ({...item, institution:institution.id})));
   if (scroll) panels[1].scrollIntoView({block: "nearest"});
 }
 

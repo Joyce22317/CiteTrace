@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 import requests
 
 from . import public_audit
-from .portrait import PRESETS, linked_photo, course_photo
+from .portrait import PRESETS, linked_photo, course_photo, course_profiles
 from .catalog import OA, institution_query, name_keys, name_variants, normalized as compact
 
 ASSETS = Path(__file__).resolve().parents[1] / "scripts"
@@ -174,6 +174,21 @@ def search(path, params):
             "work_keywords": preset["work_keywords"], "focus": preset["focus"]}
     if path == "/api/authors":
         return authors(term("name"), short_id(term("institution"), "I"), term("alias", required=False))
+    if path == "/api/examples":
+        author_id = short_id(term("id"), "A")
+        person = course_profiles().get(author_id)
+        institution = None if person else short_id(term("institution"), "I")
+        filters = "authorships.author.id:" + author_id
+        filters += ",doi:" + "|".join(person["identity_dois"]) if person else ",authorships.institutions.id:" + institution
+        try:
+            rows, _ = lookup("works", filter=filters, select="id,title,publication_year,authorships",
+                             per_page=6, sort="cited_by_count:desc")
+        except SearchUnavailable:
+            return {"fallback": filters, "institution": institution}
+        return {"items": [{"id": short_id(r["id"], "W"), "title": r["title"], "year": r["publication_year"]}
+                          for r in rows if any((a["author"].get("id") or "").endswith("/" + author_id)
+                            and (not institution or any((org.get("id") or "").endswith("/" + institution)
+                                 for org in a.get("institutions", []))) for a in r.get("authorships", []))][:2]}
     if path in {"/api/works", "/api/citations"}:
         page = params.get("page", ["1"])[0]
         if not re.fullmatch(r"[1-9][0-9]{0,2}", page):
