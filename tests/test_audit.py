@@ -312,6 +312,10 @@ def test_review_needs_more_then_approve_without_other_tasks(tmp_path):
     write_report(state, result, config(), control.fulltext)
     assert check_report(state, result, config(), control.fulltext)["verified_claims"] == 1
     path = tmp_path / "report.html"
+    page = path.read_text(encoding="utf8")
+    for anchor in ("overview", "topics", "network", "authors", "coverage", "decisions"):
+        assert f'id="{anchor}"' in page and f'href="#{anchor}"' in page
+    assert "调查覆盖漏斗" in page and "引用意图与用途" in page
     html = path.read_text(encoding="utf-8")
     assert "明确肯定" in html and "明确局限" in html
     path.write_text(path.read_text(encoding="utf-8").replace("合成样例", "篡改内容"), encoding="utf-8")

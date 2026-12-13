@@ -12,7 +12,7 @@ from .state import stable_id
 
 OA = "https://api.openalex.org"
 S2 = "https://api.semanticscholar.org/graph/v1"
-S2_FIELDS = "title,year,citationCount,authors,externalIds,openAccessPdf,url,publicationDate,venue"
+S2_FIELDS = "title,year,citationCount,authors,externalIds,openAccessPdf,url,publicationDate,venue,fieldsOfStudy"
 INSTITUTION_ALIASES = {
     "斯坦福": "Stanford University",
     "斯坦福大学": "Stanford University",
@@ -116,7 +116,8 @@ def normalize_work(row, source):
             "authors": [{"name": a["name"], "id": a.get("authorId"), "affiliations": []}
                         for a in row.get("authors") or [] if a.get("name")],
             "cited": row.get("citationCount") or 0, "versions": list(dict.fromkeys(versions)),
-            "external_ids": ids, "source": source, "source_url": row.get("url")}
+            "external_ids": ids, "source": source, "source_url": row.get("url"),
+            "topics": row.get("fieldsOfStudy") or []}
 
 
 def duplicate_keys(work):

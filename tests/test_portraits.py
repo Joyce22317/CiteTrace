@@ -29,3 +29,13 @@ def test_no_portrait_on_exhausted_budget():
             pass
     identity = {"person":{"name":"Example"}, "record":{"orcid":"0000-0002-7481-0810"}}
     assert portraits(Offline(), Offline(), identity, []) == {}
+
+
+def test_topics_count_eligible_works_once():
+    from citation_audit.portrait import frequencies, topics
+    rows = [{"status": status, "work": {"topics": labels}} for status, labels in [
+        ("纳入", ["A", "A", "B"]), ("超出核查上限", ["A"]),
+        ("版本归并", ["B"]), ("超出配置的研究范围", ["C"])]]
+    assert frequencies(rows) == (2, [("A", 2), ("B", 1)])
+    assert topics(rows).count("<circle ") == 2
+    assert "数据库未提供" in topics([{"status": "纳入", "work": {}}])

@@ -39,3 +39,43 @@ def funnel(series):
         steps.append(f'<div class="funnel-step{tone}" style="--width:{count/max(1,limit)*100:.2f}%">'
                      f'{escape(label)}<strong>{count}</strong></div>')
     return '<div class="chart"><h3>调查覆盖漏斗</h3><div class="funnel">' + "".join(steps) + "</div></div>"
+
+def citation_map(person, work, anchor, rows):
+    """Each branch describes authorship separately from the paper's use."""
+    if not rows:
+        return ""
+    def node(label, dest):
+        return f'<a href="#{escape(dest)}">{escape(label)}</a>'
+    branches = []
+    for title, dest, authors, use, evidence in rows:
+        people = " · ".join(node(n, ref) if ref else escape(n) for n, ref in authors)
+        branches.append(f'<li><div>{node(title, dest)}<small>署名　{people}</small></div>'
+                        f'<div>{node(use, evidence)}</div></li>')
+    return (f'<div class="tree"><div class="root"><b>{escape(person)}</b>共同署名{node(work,anchor)}</div>'
+            '<div class="limbs"><small>被以下论文引用　 /　 点击论文、作者或用途查看证据</small>'
+            '<ul>' + ''.join(branches) + '</ul></div></div>')
+
+
+def audit_trace(events, pairs):
+    tasks = {p["approved"]["body"]["verdict"].get("task_id"): p for p in pairs if "body" in p["approved"]}
+    labels = {"read_span":"扩读上下文", "find_open_version":"寻找公开版本", "lookup_official":"查询官方来源",
+              "resolve_author":"核对作者身份", "stop":"停止补查", "submit":"提交证据"}
+    steps = []
+    for event in events:
+        data = event["data"]
+        if event["kind"] != "decision" or data.get("action") not in labels:
+            continue
+        pair = tasks.get(event["task"])
+        reason = escape(str(data.get("reason") or "未记录理由"))
+        evidence = ""
+        if pair:
+            body = pair["approved"]["body"]
+            if data.get("trigger") in body["verdict"]["ids"]:
+                eid = escape(data["trigger"])
+                evidence = f'<a href="#{eid}">{escape(pair["citing"]["title"])} ↗</a>'
+        steps.append(f'<li><strong>事件 {event["seq"]} · {labels[data["action"]]}</strong>{evidence}<p>{reason}</p></li>')
+    if not steps:
+        return ""
+    more = ('<details><summary>其余决策记录</summary><ol class="trail">' + ''.join(steps[4:]) +
+            '</ol></details>') if len(steps)>4 else ""
+    return '<h3>智能体决策回放</h3><ol class="trail">'+''.join(steps[:4])+'</ol>'+more

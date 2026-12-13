@@ -198,6 +198,8 @@ TRANSLATIONS = {
     "Information Retrieval and Search Behavior":"信息检索与搜索行为",
     "Translation Studies and Practices":"翻译研究与实践",
     "Topic Modeling":"主题建模",
+    "Sentiment Analysis and Opinion Mining":"情感分析与观点挖掘",
+    "Computer Science":"计算机科学",
 }
 COLORS = ["#12695f","#305baa","#96511b","#51449a","#086d8a","#92516c"]
 
@@ -209,31 +211,37 @@ def frequencies(rows):
         if row["status"] not in {"纳入", "超出核查上限"}:
             continue
         total += 1
-        counts.update(dict.fromkeys(row["work"].get("topics", []), 1))
+        counts.update(dict.fromkeys((t for t in row["work"].get("topics") or [] if t), 1))
     return total, counts.most_common(6)
 
 
 def topics(rows):
     total, entries = frequencies(rows)
     if not entries:
-        return ""
+        return ('<section class="topics" id="topics"><h2>研究主题分布</h2>'
+                f'<p>本次筛选后有 {total} 篇论文，数据库未提供可统计的主题标签。</p>'
+                '<a href="catalog.json">查看论文筛选记录</a></section>')
     dots, labels = [], []
     # Fixed non-overlapping slots even when all six counts tie.
     for i, (name, n) in enumerate(entries):
         x,y = [(149,86),(75,215),(224,215),(299,86),(373,215),(448,86)][i]
+        if len(entries) <= 3:
+            x,y = 262 + 156*(i-(len(entries)-1)/2),150
         radius = 72*sqrt(n/entries[0][1])
         color = COLORS[i]
         short = TRANSLATIONS.get(name, name)
         tag = {"多模态机器学习应用":"多模态学习","高级神经网络应用":"神经网络","机器人强化学习":"强化学习",
-               "机器人操作与学习":"机器人操作","领域适配与小样本学习":"领域适配","图像与视频检索":"检索"}.get(short,short)
-        show = len(tag) <= 5 and radius > 10 + len(tag)*8
+               "机器人操作与学习":"机器人操作","领域适配与小样本学习":"领域适配","图像与视频检索":"检索","自然语言处理技术":"自然语言处理","语音识别与合成":"语音技术"}.get(short,short)
+        show = len(tag) <= 6 and radius > 10 + len(tag)*8
         caption = (f'<text x="{x}" y="{y+23}" font-size="17" fill="white">{escape(tag)}</text>' if show else "")
+        number_y = y + radius + 27 if radius <= 24 else y-2 if show else y+9
         dots.append(f'<g><title>{escape(name)} · {n} 篇</title><circle cx="{x}" cy="{y}" r="{radius:.2f}" fill="{color}"/>'
-                    f'<text x="{x}" y="{y-2 if show else y+9}" font-size="30" font-weight="700" fill="{"white" if radius>24 else "#12304b"}">{n}</text>{caption}</g>')
+                    f'<text x="{x}" y="{number_y}" font-size="30" font-weight="700" fill="{"white" if radius>24 else "#12304b"}">{n}</text>{caption}</g>')
         labels.append(f'<li style="--tone:{color}" title="{escape(name)}"><i></i><span>{escape(short)}</span><b>{n} 篇</b></li>')
-    return f"""<section class="topics"><div class="kicker">RESEARCH PROFILE</div><h2>研究主题分布</h2>
+    covered = sum(bool(r["work"].get("topics")) for r in rows if r["status"] in {"纳入", "超出核查上限"})
+    return f"""<section class="topics" id="topics"><div class="kicker">RESEARCH PROFILE</div><h2>研究主题分布</h2>
     <div class="topicgrid"><svg role="img" aria-label="主题篇数气泡图" text-anchor="middle" viewBox="0 0 525 300">{"".join(dots)}</svg>
-    <ul>{"".join(labels)}</ul></div><small>按本次筛选后去重的 {total} 篇论文统计，气泡面积与篇数成正比。每篇可对应多个主题，最多展示六项。</small></section>"""
+    <ul>{"".join(labels)}</ul></div><small>筛选去重后共 {total} 篇，其中 {covered} 篇有数据库主题标签。气泡面积与篇数成正比，每篇可对应多个主题，展示前六项。</small></section>"""
 
 
 def researcher(name, honor, relations, anchor, photo):

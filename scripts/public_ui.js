@@ -566,7 +566,7 @@ auditForm.elements.catalog_only.addEventListener("change", event => {
 });
 
 const fileLabels = {
-  "report.html": "中文调研报告与影响力看板",
+  "report.html": "中文调研报告 · 研究主题与引用图谱",
   "evidence.json": "结构化证据表",
   "coverage.json": "覆盖统计",
   "events.json": "过程与决策记录",
