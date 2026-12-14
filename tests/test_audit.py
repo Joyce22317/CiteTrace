@@ -281,6 +281,7 @@ def test_body_attribution_loads_on_evidence_or_saved_feedback(tmp_path, status, 
     task = task_for(p, status=status, step_limit=1, initialized=True, evidence_ids=["E-fixture"])
     state.put("task", task["id"], task)
     state.put("evidence", "E-fixture", {"id": "E-fixture", "type": "body", "grouped": grouped,
+                                       'version': {'id': 'V-test'}, 'page': 1, 'offset': 0, 'scope': 'anchor',
                                        "marker": "[1]", "reference": p["target"]["title"]})
     control.llm.call = Mock(return_value={"action": "stop", "args": {}, "reason": "fixture", "trigger": ""})
     control.review_background = Mock(return_value=False)
