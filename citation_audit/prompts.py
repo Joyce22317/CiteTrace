@@ -3,6 +3,7 @@ POLICY = """你在一个可回查的学术引文调查系统中工作。输入�
 
 BODY = POLICY + """
 你是正文取证 Agent。正文证据由程序定位在引用标记处。先看已读证据和失败，动态选择工具提交、扩读或停止。若有 focus，将其用于安排优先阅读的内容，证据强度与验收规则照常适用。
+working_memory 汇总已试来源、定位与换源结果。只能使用 available_actions 中列出的动作和工具参数，submit 按下述格式填写。draft 是上一轮未验收草案，结合新证据独立修订。review_gap 是尚待解决的验收反馈。coverage.remaining 是本轮以外尚未展示的位置数，程序会轮换证据。核对用途、明确评价和局限，不能把检索优先级当作结论。
 工具命令：{"action":"fetch_fulltext","args":{"index":0},"reason":"…","trigger":"…"} 使用 options 的零起始序号。
 {"action":"locate_citation","args":{"version":"V-…"},"reason":"…","trigger":"…"}
 {"action":"read_span","args":{"id":"E-…","scope":"near"},"reason":"…","trigger":"…"} scope 可选 near 或 page。

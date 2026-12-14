@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from copy import deepcopy
-import re
 
+from .body_context import body_plan, evidence_window, retryable
 from .catalog import Catalog
 from .evaluation import PROMPT as EVALUATION, assess
 from .fulltext import Fulltext, clean, locate, public_versions
@@ -83,6 +83,8 @@ class Controller:
                         "step_limit": step_limit, "failure": None, "initialized": False,
                     }
                     if recheck and task["status"] == "stopped":
+                        task.pop("last_stop_review", None)
+                        task.pop("last_submission", None)
                         task.update(status="pending", step_limit=task["steps"]+step_limit,
                                     initialized=bool(task["versions"]), issues=task["issues"][-3:])
                         task["options"] = list(dict.fromkeys(task["options"] + pair["citing"]["versions"]))
@@ -207,6 +209,12 @@ class Controller:
                 return
         while task["steps"] < task["step_limit"]:
             context = self.context(pair, task)
+            if role == "body" and len(context["available_actions"]) == 1:
+                reason = "已尝试全部可用来源，" + ("未定位正文引文" if task["versions"] else "未取得可读全文")
+                task.update(status="stopped", retryable=False, failure=reason)
+                self.state.event(task_id, "actions_exhausted", reason=reason)
+                self.persist(task)
+                return
             if (task["status"] == "needs_more" and not task.get("complex_route_used")
                     and f"{role}_reasoner" in self.llm.models):
                 context["routing_reason"] = "验收反馈要求解决证据冲突或归因缺口"
@@ -222,6 +230,13 @@ class Controller:
             if context.get("routing_reason"):
                 task["complex_route_used"] = True
             name, args = choice["action"], choice["args"]
+            if role == "body":
+                choice = self.body_choice(task, context, choice)
+                if choice is None:
+                    task["steps"] += 1
+                    self.persist(task)
+                    continue
+                name, args = choice["action"], choice["args"]
             if name == "stop" and role == "identity":
                 slots = pair["citing"]["authors"]
                 checked = set(task["attempted_slots"])
@@ -237,19 +252,20 @@ class Controller:
                     task["steps"] += 1
                     self.persist(task)
                     continue
-            if role == "body" and name == "stop" and context["steps_remaining"] >= 2:
-                if followup := self.body_stop_followup(task):
-                    name, args, reason = followup
-                    self.state.event(task_id, "stop_followup", action=name, args=args, reason=reason)
-                    choice.update(action=name, args=args, reason=reason, trigger="全文覆盖计划")
-            if role == "body" and name == "stop" and task["evidence_ids"] and self.review_background(pair, task):
-                return
+            if role == "body" and name == "stop" and task["evidence_ids"]:
+                before = task["steps"]
+                if self.review_background(pair, task):
+                    return
+                if task["steps"] > before:
+                    continue
             if name == "stop":
                 task.update(status="stopped", failure=choice["reason"], retryable=False)
             elif name == "submit":
                 self.review(pair, task, args)
             else:
-                self.dispatch(pair, task, name, args, choice["reason"], choice["trigger"])
+                outcome = self.dispatch(pair, task, name, args, choice["reason"], choice["trigger"])
+                if role == "body" and outcome.get("error") == "工具全局预算耗尽":
+                    task.update(status="stopped", failure=outcome["error"], retryable=True)
             task["steps"] += 1
             self.persist(task)
             if task["status"] in {"done", "stopped"}:
@@ -273,6 +289,10 @@ class Controller:
         for e in preferred:
             locations.setdefault((e["version"]["id"], e["page"], e["offset"]), e["id"])
         ids_to_review = list(locations.values())[:5]
+        review_key = stable_id("review", [ids_to_review, task.get("review_instruction")])
+        if task.get("last_stop_review") == review_key:
+            return False
+        task["last_stop_review"] = review_key
         self.state.event(task["id"], "located_stop_review", ids=ids_to_review)
         self.review(pair, task, {"ids": ids_to_review, "use": "background",
                                 "evaluation": "none", "text": "复核所附正文片段能否支持对代表作的背景引用或其他引用用途。"},
@@ -297,35 +317,58 @@ class Controller:
                     break
 
     def body_stop_followup(self, task):
-        attempted = {item["signature"] for item in task["history"]}
-        if not task["evidence_ids"]:
-            for version in task["versions"]:
-                args = {"version": version}
-                if stable_id("tool", [task["id"], "locate_citation", args, None]) not in attempted:
-                    return "locate_citation", args, "已获取公开全文，停止前定位其中的引文"
-            for index, url in enumerate(task["options"]):
-                args = {"index": index}
-                if stable_id("tool", [task["id"], "fetch_fulltext", args, url]) not in attempted:
-                    return "fetch_fulltext", args, "尚有未访问的全文版本，停止前尝试另一来源"
-            if stable_id("tool", [task["id"], "find_open_version", {}, None]) not in attempted:
-                return "find_open_version", {}, "公开版本未能定位引文，补查开放版本索引"
-            return None
-        evidence = self.evidences(task)
-        if any(e.get("scope") in {"near", "page"} for e in evidence):
-            return None
-        grouped = next((e for e in evidence if e.get("grouped")), None)
-        if grouped:
-            return "read_span", {"id": grouped["id"], "scope": "near"}, "停止前扩读一次组引上下文"
+        """Next unused source for the offline evidence review script."""
+        _, actions = body_plan(task, [])
+        for action in actions:
+            if action["action"] in TOOLS["body"]:
+                return action["action"], action["args"], "补查尚可执行的来源或定位动作"
         return None
+
+    def body_choice(self, task, context, choice):
+        """Apply the same action constraints to model proposals and stop follow-ups."""
+        shown = [e["id"] for e in context["evidence"]]
+        task["shown_ids"] = list(dict.fromkeys(task.get("shown_ids", []) + shown))
+        name, args = choice["action"], choice["args"]
+        allowed = context["available_actions"]
+        remaining = context["steps_remaining"]
+        action = {"action": name, "args": args}
+        invalid = name in TOOLS["body"] and action not in allowed
+        if name == "submit":
+            key = stable_id("submission", [args, task["evidence_ids"]])
+            invalid = task.get("last_submission") == key
+        if not invalid and name not in {"stop", "submit"}:
+            return choice
+        if context["coverage"]["remaining"] and remaining > 1:
+            if name == "submit" and set(args["ids"]) <= set(shown):
+                task["draft"] = args
+            self.state.event(task["id"], "evidence_rotation", shown=shown, **context["coverage"])
+            return None
+        if name == "submit" and not invalid:
+            task["last_submission"] = key
+            task.pop("draft", None)
+            return choice
+        tools = [a for a in allowed if a["action"] in TOOLS["body"]]
+        selected = None
+        if not task["evidence_ids"] and tools and (invalid or remaining >= 2):
+            selected = tools[0]
+        elif remaining >= 2:
+            grouped = {e["id"] for e in context["evidence"] if e.get("grouped")}
+            selected = next((a for a in tools if a["action"] == "read_span"
+                             and a["args"]["id"] in grouped and a["args"]["scope"] == "near"), None)
+        if invalid and task.get("review_gap") and not selected:
+            selected = next((a for a in tools if a["action"] == "read_span"), None)
+        if not selected and not invalid:
+            return choice
+        selected = selected or {"action": "stop", "args": {}}
+        self.state.event(task["id"], "action_redirect" if invalid else "stop_followup",
+                         requested=action, selected=selected, reason=choice["reason"])
+        return dict(selected, reason="根据未查来源或证据缺口处理", trigger="正文动作约束")
 
     def context(self, pair, task):
         evidence = self.evidences(task)
         if task["role"] == "body":
-            # Prioritize diverse occurrences and recently expanded evidence.
-            ranked = sorted(evidence, key=lambda e: (e.get("named_reference", False),
-                                                      e.get("scope") != "anchor", not e.get("grouped", False),
-                                                      e.get("page", 0) > 1), reverse=True)
-            evidence = list({e["id"]: e for e in ranked[:8] + evidence[-4:]}.values())
+            evidence, coverage = evidence_window(task, evidence)
+            memory, actions = body_plan(task, evidence)
         samples = [{k: e[k] for k in ("id", "quote", "context", "marker", "grouped", "page", "scope",
                                      "author_slot", "title", "source_url") if k in e}
                    for e in evidence[-12:]]
@@ -333,7 +376,10 @@ class Controller:
                 "citing": pair["citing"]["title"], "steps_remaining": task["step_limit"]-task["steps"],
                 "issues": task["issues"][-4:], "evidence": samples, "last_results": task["history"][-4:]}
         if task["role"] == "body":
-            data.update(options=task["options"][:18], versions=list(task["versions"]))
+            data.update(options=task["options"], versions=list(task["versions"]),
+                        working_memory=memory, available_actions=actions, draft=task.get("draft"),
+                        coverage=coverage, review_gap=task.get("review_gap", ""))
+            data["issues"] = list(dict.fromkeys(reversed(task["issues"])))[:4][::-1]
             if self.config.get("focus"):
                 data["focus"] = self.config["focus"]
         else:
@@ -369,8 +415,7 @@ class Controller:
             except (OSError, ValueError, TypeError):
                 self.state.event(task_id, "tool_cache_invalid", tool=name, args=args)
         repeats = [item for item in task["history"] if item.get("signature") == signature]
-        transient = (name == "fetch_fulltext" and len(repeats) == 1 and re.search(
-            r"ConnectionError|Timeout|HTTP (?:408|429|5\d\d)|下载时限", repeats[0].get("error", "")))
+        transient = retryable(name, repeats)
         if not manual and repeats and not transient:
             self.state.event(task_id, "duplicate_tool", tool=name, args=args, trigger=trigger)
             task["issues"].append(f"重复动作 {name} 未产生新证据")
@@ -512,6 +557,8 @@ class Controller:
                 verdict = self.llm.call("verifier", task["id"], VERIFY, verifier_context, verdict_parser)
                 verdict["layer"] = "llm"
             except Unavailable as exc:
+                task.pop("last_stop_review", None)
+                task.pop("last_submission", None)
                 task.update(status="stopped", retryable=True, failure=str(exc))
                 self.state.event(task["id"], "verifier_blocked", claim=claim_id, reason=str(exc))
                 return
@@ -531,4 +578,5 @@ class Controller:
             task.update(status="stopped", failure=verdict["reason"], retryable=False)
         else:
             task["status"] = "needs_more"
+            task["review_gap"] = verdict["reason"]
             task["issues"].append(verdict["reason"])

@@ -223,7 +223,7 @@ def test_same_surname_and_year_require_exact_bibliography_suffix():
     assert [item["marker"] for item in locate(document, target)] == ["Chen et al. (2021b)"]
 
 
-def test_repeat_and_step_budget(tmp_path):
+def test_exhausted_sources_skip_model(tmp_path):
     control = Controller(State(tmp_path), config(), {})
     p, task = pair(), task_for(pair())
     control.fulltext.alternatives = Mock(return_value=[])
@@ -232,8 +232,9 @@ def test_repeat_and_step_budget(tmp_path):
     control.loop(p, task)
     assert control.fulltext.alternatives.call_count == 1
     assert task["status"] == "stopped"
-    assert any(e["kind"] == "duplicate_tool" for e in control.state.records("event"))
-    assert any(e["kind"] == "step_budget_exhausted" for e in control.state.records("event"))
+    control.llm.call.assert_not_called()
+    assert task["steps"] == 0
+    assert any(e["kind"] == "actions_exhausted" for e in control.state.records("event"))
 
 
 def test_named_evaluation_requires_nearby_formal_binding():
@@ -321,3 +322,64 @@ def test_review_needs_more_then_approve_without_other_tasks(tmp_path):
     path.write_text(path.read_text(encoding="utf-8").replace("合成样例", "篡改内容"), encoding="utf-8")
     with pytest.raises(ValueError, match="主张文本"):
         check_report(state, result, config(), control.fulltext)
+
+def test_body_memory_recovers_old_failures_and_limits_retry(tmp_path):
+    control = Controller(State(tmp_path), config(), {})
+    p = pair()
+    task = task_for(p, options=[f"https://example.org/{i}" for i in range(6)])
+    control.fulltext.fetch = Mock(side_effect=Unavailable("HTTP 503"))
+    for i in range(6):
+        control.dispatch(p, task, "fetch_fulltext", {"index": i}, "test", "")
+    task = control.state.get("task", "t")
+    c = control.context(p, task)
+    assert len(c["last_results"]) == 4 and len(c["working_memory"]) == 6
+    retry = {"action": "fetch_fulltext", "args": {"index": 0}}
+    assert retry in c["available_actions"]
+    control.dispatch(p, task, "fetch_fulltext", retry["args"], "test", "")
+    assert retry not in control.context(p, task)["available_actions"]
+
+
+def test_invalid_choice_redirect_and_budget(tmp_path):
+    control = Controller(State(tmp_path), config(), {})
+    p, task = pair(), task_for(pair(), options=["https://example.org/0"])
+    control.fulltext.fetch = Mock(side_effect=Unavailable("HTTP 403"))
+    control.fulltext.alternatives = Mock(return_value=[])
+    control.dispatch(p, task, "fetch_fulltext", {"index": 0}, "fixture", "")
+    control.llm.call = Mock(return_value=dict(action="fetch_fulltext", args={"index": 0}, reason="test", trigger=""))
+    control.loop(p, task)
+    control.fulltext.fetch.assert_called_once()
+    control.fulltext.alternatives.assert_called_once()
+    assert task["steps"] == 1
+    assert {"action_redirect", "step_budget_exhausted"} <= {e["kind"] for e in control.state.records("event")}
+
+
+def test_rotate_positions_and_pin_draft(tmp_path):
+    control = Controller(State(tmp_path), config(), {})
+    task = task_for(pair(), step_limit=8)
+    for i in range(21):
+        control.store(task, dict(id=f"E-{i}", version={"id":"v"}, page=1, offset=i,
+                                 context="fixture", scope="anchor"))
+    c = control.context(pair(), task)
+    assert len(c["evidence"]) == 12 and c["coverage"]["remaining"] == 9
+    choice = dict(action="submit", args={"ids":["E-11"]}, reason="test", trigger="")
+    assert control.body_choice(task, c, choice) is None
+    for _ in range(3):
+        c = control.context(pair(), task)
+        assert "E-11" in [e["id"] for e in c["evidence"]]
+        if control.body_choice(task, c, choice):
+            break
+    assert c["coverage"]["remaining"] == 0 and set(task["shown_ids"]) == set(task["evidence_ids"])
+    assert "draft" not in task
+
+
+def test_repeated_submission_after_feedback_uses_new_span(tmp_path):
+    control = Controller(State(tmp_path), config(), {})
+    task = task_for(pair(), step_limit=8)
+    control.store(task, dict(id="E-1", version={"id":"v"}, page=1, offset=1, context="fixture", scope="anchor"))
+    choice = dict(action="submit", args={"ids":["E-1"]}, reason="test", trigger="")
+    assert control.body_choice(task, control.context(pair(), task), choice) == choice
+    task["review_gap"] = "missing context"
+    task["issues"] = ["repeat"] * 6
+    c = control.context(pair(), task)
+    assert c["issues"] == ["repeat"] and c["review_gap"] == "missing context"
+    assert control.body_choice(task, c, choice)["action"] == "read_span"
