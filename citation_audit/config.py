@@ -21,6 +21,7 @@ DEFAULTS = {
     "identity_min_authors": 10,
     "max_steps": 17,
     "body_max_steps": 24,
+    "citation_attribution_skill": True,
     "tool_budget": 380,
     "model_budget": 300,
     "verifier_reserve": 30,
@@ -79,6 +80,8 @@ def effective(value):
     focus = config.get("focus", "")
     if not isinstance(focus, str) or len(focus) > 800:
         raise ValueError("关注问题须为最多 800 字的文本")
+    if type(config["citation_attribution_skill"]) is not bool:
+        raise ValueError("citation_attribution_skill must be a boolean")
     if config["source"] not in {"semantic_scholar", "openalex"}:
         raise ValueError("source must be semantic_scholar or openalex")
     if config["candidate_rule"] not in {"open_then_cited", "most_cited", "recent"}:

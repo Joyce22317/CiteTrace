@@ -14,7 +14,7 @@ from citation_audit.fulltext import clean, locate
 from citation_audit.identity import biography_passages, profile_passages, title_passages
 from citation_audit.llm import LLM, parse_object
 from citation_audit.net import Unavailable
-from citation_audit.prompts import VERIFY
+from citation_audit.prompts import BODY, VERIFY
 from citation_audit.report import check_report, write_report
 from citation_audit.state import State, stable_id
 from citation_audit.verify import check_evidence, verdict_parser
@@ -267,6 +267,39 @@ def test_invalid_snapshot_feedback_and_interrupted_recovery(tmp_path):
     assert revised.get("claim", next(iter(state.all("claim"))))
 
 
+@pytest.mark.parametrize(("status", "grouped", "enabled", "trigger"), [
+    ("running", False, True, None),
+    ("running", True, True, "grouped_citation"),
+    ("needs_more", False, True, "verification_feedback"),
+    ("needs_more", True, False, None),
+])
+def test_body_attribution_loads_on_evidence_or_saved_feedback(tmp_path, status, grouped, enabled, trigger):
+    state = State(tmp_path)
+    control = Controller(state, config(citation_attribution_skill=enabled), {})
+    p = pair()
+    task = task_for(p, status=status, step_limit=1, initialized=True, evidence_ids=["E-fixture"])
+    state.put("task", task["id"], task)
+    state.put("evidence", "E-fixture", {"id": "E-fixture", "type": "body", "grouped": grouped,
+                                       "marker": "[1]", "reference": p["target"]["title"]})
+    control.llm.call = Mock(return_value={"action": "stop", "args": {}, "reason": "fixture", "trigger": ""})
+    control.review_background = Mock(return_value=False)
+
+    control.loop(p, state.get("task", task["id"]))
+
+    _, _, prompt, context, _ = control.llm.call.call_args.args
+    applied = [row["data"] for row in state.records("event") if row["kind"] == "skill_applied"]
+    if trigger:
+        assert control.citation_attribution["instructions"] in prompt
+        assert trigger in context["attribution_triggers"]
+        assert context["evidence"][0]["reference"] == p["target"]["title"]
+        assert applied[0]["phase"] == "body"
+        assert applied[0]["version"] == control.citation_attribution["version"]
+    else:
+        assert prompt == BODY
+        assert "attribution_triggers" not in context
+        assert not applied
+
+
 def test_review_needs_more_then_approve_without_other_tasks(tmp_path):
     state = State(tmp_path)
     control = Controller(state, config(), {})
@@ -285,6 +318,12 @@ def test_review_needs_more_then_approve_without_other_tasks(tmp_path):
     args = {"ids": [e["id"]], "text": "合成样例", "use": "method_adoption", "evaluation": "none"}
     control.review(p, task, args)
     assert task["status"] == "needs_more"
+    _, _, prompt, context, _ = control.llm.call.call_args.args
+    assert control.citation_attribution["instructions"] in prompt
+    assert context["attribution_triggers"]["substantive_claim"]
+    [applied] = [row["data"] for row in state.records("event") if row["kind"] == "skill_applied"]
+    assert applied["phase"] == "verifier" and applied["claim_id"] == context["claim"]["id"]
+    assert json.loads(state.read(applied["snapshot"])) == control.citation_attribution
     unrelated = task_for(p, id="unrelated", role="identity", status="stopped")
     state.put("task", unrelated["id"], unrelated)
     revision = {"url": version["url"], "author": "fixture", "reason": "fixture"}

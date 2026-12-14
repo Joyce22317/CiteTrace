@@ -11,7 +11,8 @@ from .identity import IdentityTools
 from .llm import LLM
 from .net import Network, Unavailable
 from .prompts import BODY, IDENTITY, VERIFY
-from .state import stable_id
+from .skills import citation_attribution_triggers, load_citation_attribution
+from .state import json_text, stable_id
 from .verify import check_evidence, fields, ids, string, validate_types, verdict_parser
 
 PARAMS = {
@@ -59,11 +60,16 @@ class Controller:
         self.fulltext = Fulltext(state, self.net)
         self.identity = IdentityTools(self.net, state, config)
         self.llm = LLM(state, models, config)
+        self.citation_attribution = (load_citation_attribution()
+                                     if config.get("citation_attribution_skill", True) else None)
 
     def run(self, catalog_only=False, only=None, recheck=False):
         self.state.recover()
-        self.state.emit("prompts.json", {"body": BODY, "identity": IDENTITY, "verifier": VERIFY,
-                                         "independent_evaluation": EVALUATION})
+        prompts = {"body": BODY, "identity": IDENTITY, "verifier": VERIFY,
+                   "independent_evaluation": EVALUATION}
+        if self.citation_attribution:
+            prompts["citation_attribution_skill"] = self.citation_attribution
+        self.state.emit("prompts.json", prompts)
         result = self.catalog.build()
         self.state.emit("catalog.json", result)
         if catalog_only:
@@ -187,7 +193,8 @@ class Controller:
             task["issues"].append("已发布来源失效，必须重新取得并重新验收")
         if task["status"] == "stopped" and not task.get("retryable"):
             return
-        task["status"] = "running"
+        if task["status"] != "needs_more":
+            task["status"] = "running"
         self.persist(task)
         if role == "body" and not task["initialized"]:
             self.prepare_body(pair, task)
@@ -211,8 +218,10 @@ class Controller:
                     and f"{role}_reasoner" in self.llm.models):
                 context["routing_reason"] = "验收反馈要求解决证据冲突或归因缺口"
             try:
-                choice = self.llm.call(role, task_id, BODY if role == "body" else IDENTITY,
-                                       context, decision_parser(role))
+                prompt = BODY if role == "body" else IDENTITY
+                if "attribution_triggers" in context:
+                    prompt = self.attribution_prompt(prompt, task, context, role)
+                choice = self.llm.call(role, task_id, prompt, context, decision_parser(role))
             except Unavailable as exc:
                 task.update(status="stopped", retryable=True, failure=str(exc))
                 self.state.event(task_id, "model_blocked", reason=str(exc))
@@ -326,9 +335,10 @@ class Controller:
                                                       e.get("scope") != "anchor", not e.get("grouped", False),
                                                       e.get("page", 0) > 1), reverse=True)
             evidence = list({e["id"]: e for e in ranked[:8] + evidence[-4:]}.values())
+        evidence = evidence[-12:]
         samples = [{k: e[k] for k in ("id", "quote", "context", "marker", "grouped", "page", "scope",
                                      "author_slot", "title", "source_url") if k in e}
-                   for e in evidence[-12:]]
+                   for e in evidence]
         data = {"pair": pair["id"], "representative": {k: pair["target"][k] for k in ("title", "year", "authors")},
                 "citing": pair["citing"]["title"], "steps_remaining": task["step_limit"]-task["steps"],
                 "issues": task["issues"][-4:], "evidence": samples, "last_results": task["history"][-4:]}
@@ -336,10 +346,29 @@ class Controller:
             data.update(options=task["options"][:18], versions=list(task["versions"]))
             if self.config.get("focus"):
                 data["focus"] = self.config["focus"]
+            if self.citation_attribution:
+                triggers = citation_attribution_triggers(evidence)
+                if task["status"] == "needs_more":
+                    triggers["verification_feedback"] = True
+                if triggers:
+                    data["attribution_triggers"] = triggers
+                    for sample, item in zip(samples, evidence):
+                        sample.update({k: item[k] for k in ("reference", "reference_start_page", "named_reference")
+                                       if k in item})
         else:
             data.update(authorships=[{"slot": i, **a} for i, a in enumerate(pair["citing"]["authors"], 1)],
                         checked=task["attempted_slots"], max_authors=self.config["identity_candidates"])
         return data
+
+    def attribution_prompt(self, prompt, task, context, phase):
+        skill = self.citation_attribution
+        snapshot = self.state.save(json_text(skill).encode("utf-8"), "json")
+        self.state.event(task["id"], "skill_applied", skill=skill["id"], version=skill["version"],
+                         snapshot=snapshot,
+                         phase=phase, triggers=context["attribution_triggers"],
+                         evidence_ids=[e["id"] for e in context["evidence"]],
+                         claim_id=context.get("claim", {}).get("id"))
+        return prompt + "\n\n" + skill["instructions"]
 
     def dispatch(self, pair, task, name, args, reason, trigger, manual=False):
         task_id = task["id"]
@@ -509,7 +538,18 @@ class Controller:
                         verifier_context["routing_reason"] = "核对组引指向或处理有争议的裁决"
                     elif claim["use"] in {"method_adoption", "resource_reuse", "extension"} or claim["evaluation"] == "positive":
                         verifier_context["routing_reason"] = "核对实质性影响的证据和表述边界"
-                verdict = self.llm.call("verifier", task["id"], VERIFY, verifier_context, verdict_parser)
+                prompt = VERIFY
+                if role == "body" and self.citation_attribution:
+                    triggers = citation_attribution_triggers(checked)
+                    if (claim["use"] in {"method_adoption", "resource_reuse", "extension"}
+                            or claim["evaluation"] != "none"):
+                        triggers["substantive_claim"] = True
+                    if task["status"] == "needs_more":
+                        triggers["verification_feedback"] = True
+                    if triggers:
+                        verifier_context["attribution_triggers"] = triggers
+                        prompt = self.attribution_prompt(prompt, task, verifier_context, "verifier")
+                verdict = self.llm.call("verifier", task["id"], prompt, verifier_context, verdict_parser)
                 verdict["layer"] = "llm"
             except Unavailable as exc:
                 task.update(status="stopped", retryable=True, failure=str(exc))
