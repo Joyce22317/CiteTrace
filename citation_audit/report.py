@@ -56,6 +56,8 @@ def report_sources_match(node, evidence):
 
 def positive_finding(pair):
     assessment = pair.get("assessment") or {}
+    if pair.get("evaluation_attribution") is not None:
+        return any(item["polarity"] == "positive" for item in assessment.get("findings", []))
     if any(item["polarity"] == "positive" for item in assessment.get("findings", [])):
         return True
     body = pair["approved"].get("body")
@@ -86,6 +88,8 @@ def collect(state, results, config, fulltext):
                 if assessment["status"] != "unavailable":
                     validate_assessment(assessment, evidence)
                 item["assessment"] = assessment
+                if task.get("evaluation_attribution"):
+                    item["evaluation_attribution"] = task["evaluation_attribution"]
             item["checks"][role] = {"status": task.get("status", "pending"), "task_id": task.get("id"),
                                    "reason": task.get("failure"), "issues": task.get("issues", []),
                                    "steps": task.get("steps", 0), "versions": list(task.get("versions", {})),
