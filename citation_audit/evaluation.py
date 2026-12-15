@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import re
 
+from . import evaluation_attribution
+from .state import stable_id
 from .fulltext import ASSESSMENT
 from .net import Unavailable
 from .verify import check_evidence, fields, string
@@ -42,7 +44,9 @@ def validate_assessment(value, candidates):
 def assess(controller, pair, task):
     if "verifier_reasoner" not in controller.llm.models or not controller.config.get("independent_evaluation", True):
         return
-    basis = sorted(task["evidence_ids"])
+    basis = stable_id("assessment", [sorted(task["evidence_ids"]), PROMPT,
+                                     evaluation_attribution.PROMPT, evaluation_attribution.CONTEXT_PROMPT,
+                                     evaluation_attribution.POLICY_VERSION])
     if (task.get("assessment_basis") == basis and
             task.get("assessment", {}).get("status") in {"confirmed", "none", "uncertain"}):
         return
@@ -58,6 +62,7 @@ def assess(controller, pair, task):
         controller.state, controller.config, controller.fulltext, pair, "body", e)}
     if not candidates:
         if task.pop("assessment", None):
+            task.pop("evaluation_attribution", None)
             task.pop("assessment_basis", None)
             controller.persist(task)
         return
@@ -65,13 +70,19 @@ def assess(controller, pair, task):
                "routing_reason": "独立复核后续论文对代表作的明确评价",
                "evidence": [{k: e[k] for k in ("id", "context", "marker", "grouped", "page", "reference")}
                             for e in candidates.values()]}
+    audit = {"reviews": []}
+    task["evaluation_attribution"] = audit
     try:
         result = controller.llm.call("verifier", task["id"], PROMPT, context,
                                      lambda value: validate_assessment(value, candidates))
+        audit["original"] = result
+        result = evaluation_attribution.adjudicate(
+            controller.llm, task["id"], pair, result, candidates, audit["reviews"])
+        validate_assessment(result, candidates)
     except Unavailable as exc:
         result = {"status": "unavailable", "findings": [], "reason": str(exc)}
     task["assessment"] = result
-    task["assessment_basis"] = basis
+    task["assessment_basis"] = None if any(r.get("retryable") for r in audit["reviews"]) else basis
     controller.persist(task)
     controller.state.event(task["id"], "independent_evaluation", status=result["status"],
                            evidence_ids=list(candidates), findings=result["findings"])
