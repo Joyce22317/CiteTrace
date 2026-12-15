@@ -15,6 +15,10 @@ direct 指目标原作、方法或资源本身。self 指引用方。other 包�
 只在 direct 或 joint 且明确肯定时要求两个非空、不同的逐字片段。"""
 
 
+class InvalidSpan(ValueError):
+    """The stated subject or predicate cannot be reproduced from the quote."""
+
+
 def validate_review(value, quote):
     if not isinstance(value, dict):
         raise ValueError("expected attribution object")
@@ -28,7 +32,9 @@ def validate_review(value, quote):
         raise ValueError("unknown evaluation type")
     string(value["reason"], 1, 650)
     if verdict(value) == "verified":
-        subject = string(value["subject"], 1, 420)
+        subject = value["subject"]
+        if not all(isinstance(value[k], str) and value[k].strip() for k in ("subject", "predicate")):
+            raise InvalidSpan("missing attribution span")
         if value["target"] == "joint" and subject not in quote and " and " in subject:
             # Recover the exact contiguous span only across inline references.
             gap = r"(?: (?:\([^()]{1,100}\)|\[[0-9, –-]+\]))? and "
@@ -38,10 +44,10 @@ def validate_review(value, quote):
                 if match:
                     value["subject"] = match.group()
         for key in ("subject", "predicate"):
-            if string(value[key], 1, 420) not in quote:
-                raise ValueError("attribution span outside quote")
+            if value[key] not in quote:
+                raise InvalidSpan("attribution span outside quote")
         if value["subject"].strip() == value["predicate"].strip():
-            raise ValueError("indistinguishable attribution spans")
+            raise InvalidSpan("indistinguishable attribution spans")
     elif not all(isinstance(value[k], str) for k in ("subject", "predicate")):
         raise ValueError("invalid attribution span")
     return value
@@ -55,13 +61,61 @@ def verdict(review):
     return "verified"
 
 
+# Changed independently of the model prompt so validated calls can be replayed.
+POLICY_VERSION = "explicit-subject-v2"
+
+
+def target_binding(review, title, evidence):
+    """Require an explicit name or an unambiguous author citation in the subject."""
+    subject = review["subject"].strip()
+    # Only a distinctive leading method name, never an acronym from the subtitle.
+    name, separator, _ = title.partition(":")
+    if not separator or not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{2,}", name):
+        name = title.strip()
+    if name and re.search(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])", subject, re.I):
+        return name
+    marker = evidence["marker"].strip()
+    if (not evidence["grouped"] and re.search(r"[A-Za-z]{2,}", marker)
+            and re.search(r"\b(?:19|20)\d\d[a-z]?\b", marker)
+            and subject.strip("() ") == marker.strip("() ")):
+        return marker
+    return None
+
+
+def bind_review(review, title, evidence):
+    if verdict(review) != "verified":
+        return review
+    binding = target_binding(review, title, evidence)
+    if binding:
+        predicate = review["predicate"].strip()
+        if re.search(r"\b(?:leaderboard|rank position|ranked (?:first|\d+\w*))\b", predicate, re.I):
+            return {**review, "kind": "score", "model_reason": review["reason"],
+                    "reason": "原文报告排名，保留为客观结果。"}
+        if re.search(r"\b(?:in order )?to (?:improve|enhance|boost|increase|reduce)\b", predicate, re.I):
+            return {**review, "target": "unclear", "model_reason": review["reason"],
+                    "reason": "评价措辞可能仅说明设计目的，需核实是否报告实际效果。"}
+        return {**review, "binding": binding}
+    return {**review, "target": "unclear", "proposed_target": review["target"],
+            "model_reason": review["reason"],
+            "reason": "评价主语未明确指向目标成果，需核对类别、简称或代词的指向。"}
+
+
 def review_quote(llm, task_id, pair, item, evidence):
     context = {"routing_reason": "独立核验评价对象和评价性质",
                "representative": pair["target"]["title"], "citing": pair["citing"]["title"],
                "quote": item["quote"],
                "evidence": {k: evidence[k] for k in ("context", "reference", "marker", "grouped", "page")}}
-    return llm.call("verifier", task_id, PROMPT, context,
-                    lambda value: validate_review(value, item["quote"]))
+
+    def validate(value):
+        try:
+            return validate_review(value, item["quote"])
+        except InvalidSpan:
+            return {"target": "unclear", "kind": "unclear", "subject": "", "predicate": "",
+                    "reason": "主语或评价措辞无法在引句中逐字核实，需复核原文。"}
+
+    review = llm.call("verifier", task_id, PROMPT, context, validate)
+    return bind_review(review, pair["target"]["title"], evidence)
+
 
 def adjudicate(llm, task_id, pair, assessment, candidates, reviews):
     """Retain limitations. Never promote unverified candidates on a failed call."""

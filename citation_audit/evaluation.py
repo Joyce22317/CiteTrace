@@ -45,7 +45,7 @@ def assess(controller, pair, task):
     if "verifier_reasoner" not in controller.llm.models or not controller.config.get("independent_evaluation", True):
         return
     basis = stable_id("assessment", [sorted(task["evidence_ids"]), PROMPT,
-                                     evaluation_attribution.PROMPT])
+                                     evaluation_attribution.PROMPT, evaluation_attribution.POLICY_VERSION])
     if (task.get("assessment_basis") == basis and
             task.get("assessment", {}).get("status") in {"confirmed", "none", "uncertain"}):
         return

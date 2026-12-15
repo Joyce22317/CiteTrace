@@ -47,3 +47,50 @@ def test_failed_review_does_not_promote_method_use():
             "evaluation_attribution": {"reviews": []},
             "approved": {"body": {"verdict": {"evaluation": "positive", "use": "method_adoption"}}}}
     assert not positive_finding(pair)
+
+
+@pytest.mark.parametrize("subject", [
+    "AST-based approaches", "the CNNs", "this model", "LGESQL-v2", "Text-to-SQL",
+])
+def test_class_or_variant_does_not_identify_target(subject):
+    from citation_audit.evaluation_attribution import bind_review
+    evidence = {"marker": "[3, 4]", "grouped": True}
+    bound = bind_review(REVIEW | {"subject": subject}, "LGESQL: Text-to-SQL", evidence)
+    assert verdict(bound) == "uncertain"
+
+
+def test_named_joint_and_single_author_binding():
+    from citation_audit.evaluation_attribution import bind_review
+    evidence = {"marker": "Cao et al. (2021)", "grouped": True}
+    title = "LGESQL: Line Graph Enhanced Text-to-SQL"
+    joint = REVIEW | {"subject": "RatSQL and LGESQL"}
+    assert bind_review(joint, title, evidence)["binding"] == "LGESQL"
+    author = REVIEW | {"subject": evidence["marker"], "target": "direct"}
+    assert verdict(bind_review(author, title, evidence)) == "uncertain"
+    assert verdict(bind_review(author, title, evidence | {"grouped": False})) == "verified"
+
+
+def test_invalid_span_preserves_other_finding():
+    class Model:
+        def call(self, role, task, prompt, context, validate):
+            return validate(REVIEW | {"predicate": "untraceable"})
+
+    evidence = dict(context=QUOTE, reference="B", marker="[1]", grouped=True, page=5)
+    pair = dict(target=dict(title="B"), citing=dict(title="C"))
+    item = dict(polarity="positive", id="E-1", quote=QUOTE, text="old")
+    limitation = dict(item, polarity="limitation")
+    audit = []
+    result = adjudicate(Model(), "task", pair, {"findings": [item, limitation]}, {"E-1": evidence}, audit)
+    assert result["findings"] == [limitation]
+    assert audit[0]["decision"] == "uncertain"
+
+
+@pytest.mark.parametrize("predicate,expected", [
+    ("displays in the 1st rank position", "rejected"),
+    ("selects examples to improve accuracy", "uncertain"),
+    ("has significantly improved accuracy", "verified"),
+])
+def test_objective_rank_and_design_intent(predicate, expected):
+    from citation_audit.evaluation_attribution import bind_review
+    raw = REVIEW | {"subject": "ExampleNet", "predicate": predicate}
+    assert verdict(bind_review(raw, "ExampleNet: A model", {})) == expected
