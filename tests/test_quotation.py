@@ -10,8 +10,9 @@ def test_comparison_restores_scope_without_inventing_words():
     context = "Under low-resource conditions we tested all models. " + sentence
     result = dict(kind="comparison", start="Model X", end="three baselines.", text="在低资源条件下表现最好。")
     assert resolve(result, context, sentence) == context
+    assert resolve(result | {"end": "three baselines"}, context, sentence) == context
     with pytest.raises(ValueError):
-        resolve(result | {"end": "three baselines"}, context, sentence)
+        resolve(result | {"end": "best of the"}, context, sentence)
     with pytest.raises(ValueError):
         resolve(result | {"start": "Model Y"}, context, sentence)
 

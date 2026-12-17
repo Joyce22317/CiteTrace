@@ -33,8 +33,10 @@ def resolve(value, context, candidate):
     if not first or not last or context.count(first) != 1 or context.count(last) != 1:
         raise ValueError("copy unique start/end anchors exactly from context")
     lo, hi = context.index(first), context.index(last) + len(last)
+    if context[hi:hi+1] in (".", "!", "?", "。", "！", "？") and not context[hi+1:hi+2].isdigit():
+        hi += 1
     quote = context[lo:hi]
-    if not 12 <= len(quote) <= 900 or not quote.startswith(first) or not quote.endswith(last):
+    if not 12 <= len(quote) <= 900 or not quote.startswith(first) or last not in quote:
         raise ValueError("invalid quotation boundaries")
     if not re.search(r"""[.!?。！？]['"”’)]*$""", quote):
         raise ValueError("include sentence-final punctuation")
@@ -51,6 +53,12 @@ def resolve(value, context, candidate):
         prefix = context[start:lo].rstrip()
         if not re.search(r"[.!?]\s+[A-Z]|[.!?]$", prefix) and hi - start <= 900:
             lo = start
+            quote = context[lo:hi]
+    if quote[0].islower() and lo and context[lo-1].isspace():
+        # Include a nearby introductory phrase following a heading or sentence.
+        phrase = re.search(r"\b(?:In|For|Under|With|During|On) [^.!?;,]{1,85},\s+$", context[:lo])
+        if phrase and hi - phrase.start() <= 900:
+            lo = phrase.start()
             quote = context[lo:hi]
     if kind == "comparison":
         previous = re.split(r"(?<=[.!?])\s+(?=[A-Z])", context[:lo].rstrip())[-1]
@@ -72,6 +80,11 @@ def review(controller, pair, task, item, evidence):
                        context=context, expanded=bool(attempt))
 
         def validate(value):
+            if isinstance(value, dict) and isinstance(value.get("end"), str):
+                end = value["end"].strip()
+                if (end and context.count(end) == 1 and re.search(r"\[\d+\]$", end)
+                        and re.match(r"\s+and\b[^.!?]{1,160}\[\d+\]", context.partition(end)[2])):
+                    return dict(kind="unclear", start="", end="", text="并列分句引用不同文献，保留原始证据待核。")
             resolve(value, context, item["quote"])
             return value
 
