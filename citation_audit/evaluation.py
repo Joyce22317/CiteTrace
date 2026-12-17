@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 
-from . import finding_validation, evaluation_attribution
+from . import finding_validation, evaluation_attribution, quotation
 from .state import stable_id
 from .fulltext import ASSESSMENT
 from .net import Unavailable
@@ -46,7 +46,8 @@ def assess(controller, pair, task):
         return
     basis = stable_id("assessment", [sorted(task["evidence_ids"]), PROMPT,
                                      evaluation_attribution.PROMPT, evaluation_attribution.CONTEXT_PROMPT,
-                                     evaluation_attribution.POLICY_VERSION, finding_validation.PROMPT])
+                                     evaluation_attribution.POLICY_VERSION, finding_validation.PROMPT,
+                                     quotation.PROMPT])
     if (task.get("assessment_basis") == basis and
             task.get("assessment", {}).get("status") in {"confirmed", "none", "uncertain"}):
         return
@@ -81,10 +82,12 @@ def assess(controller, pair, task):
         audit["before_certification"] = result
         result = finding_validation.certify_findings(controller, task, pair, result, candidates, audit)
         validate_assessment(result, candidates)
+        quotation.review_candidates(controller, pair, task, result["findings"], candidates, audit)
     except Unavailable as exc:
         result = {"status": "unavailable", "findings": [], "reason": str(exc)}
     task["assessment"] = result
-    retry = any(r.get("retryable") for r in audit["reviews"] + audit.get("certifications", []))
+    retry = any(r.get("retryable") for r in audit["reviews"] + audit.get("certifications", [])
+                + audit.get("quotation_reviews", []))
     task["assessment_basis"] = None if retry else basis
     controller.persist(task)
     controller.state.event(task["id"], "independent_evaluation", status=result["status"],

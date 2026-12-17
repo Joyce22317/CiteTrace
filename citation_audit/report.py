@@ -9,6 +9,7 @@ from .portrait import cover, portraits, researcher, topic_panels, frequencies, T
 from bs4 import BeautifulSoup
 
 from .evaluation import validate_assessment
+from .quotation import presentation
 from .state import atomic_write
 from .verify import check_evidence, positive
 from .visuals import CHART_CSS, bars, funnel, audit_trace, citation_map
@@ -459,6 +460,7 @@ def render_report(state, results, config, table, events, name="report.html", evi
                           "uncertain": "评价证据尚无法归因", "unavailable": "评价验收暂未完成"}
                 parts.append(f'<p><strong>{status[assessment["status"]]}</strong>　{h(assessment["reason"])}</p>')
                 for index, finding in enumerate(assessment["findings"]):
+                    finding = presentation(finding, pair.get("evaluation_attribution"), table["evidence"])
                     e = table["evidence"][finding["id"]]
                     label = "明确肯定" if finding["polarity"] == "positive" else "明确局限"
                     parts.append(f'<details open data-evaluation="{h(pair["id"])}-{index}">'
@@ -500,6 +502,7 @@ def check_report(state, results, config, fulltext, report="report.html", evidenc
     by_id = {p["id"]: p for p in results["pairs"]}
     for row in published["pairs"]:
         for index, finding in enumerate(row.get("assessment", {}).get("findings", [])):
+            finding = presentation(finding, row.get("evaluation_attribution"), published["evidence"])
             e = published["evidence"][finding["id"]]
             if (finding["quote"] not in e["context"] or
                     check_evidence(state, config, fulltext, by_id[row["id"]], "body", e)):
