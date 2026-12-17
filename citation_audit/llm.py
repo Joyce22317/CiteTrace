@@ -91,6 +91,8 @@ class LLM:
                 return validate(cached["object"])
             except (ValueError, OSError):
                 self.state.event(task, "model_cache_invalid", call=signature)
+        invalid_outputs = set()
+        correction = ""
         for attempt in range(model.max_retries+1):
             limit = self.run_config["model_budget"]
             kinds = ("agent_model", "verifier_model")
@@ -112,7 +114,7 @@ class LLM:
             messages = [{"role": "system", "content": prompt},
                         {"role": "user", "content": json_text(context)}]
             if attempt:
-                messages.append({"role": "user", "content": "重新返回一个符合契约的 JSON 对象。不要写代码围栏或额外文本。"})
+                messages.append({"role": "user", "content": "重新返回一个符合契约的 JSON 对象。不要写代码围栏或额外文本。" + correction})
             data = {"model": model.model, "messages": messages, "temperature": model.temperature,
                     "max_tokens": model.max_tokens}
             if model.json_mode:
@@ -121,6 +123,7 @@ class LLM:
                 data["thinking"] = {"type": model.thinking}
             headers = {"Authorization": f"Bearer {model.key}"} if model.key else {}
             result = {}
+            content = None
             status = None
             delay = 0
             reservation = None
@@ -170,6 +173,17 @@ class LLM:
                 return result["object"]
             except (requests.RequestException, Unavailable, KeyError, IndexError, TypeError, ValueError) as exc:
                 result["reason"] = str(exc) if isinstance(exc, Unavailable) else type(exc).__name__
+                if status == 200 and isinstance(exc, (ValueError, KeyError, TypeError)):
+                    detail = str(exc)[:160] if isinstance(exc, ValueError) else type(exc).__name__
+                    result["validation_error"] = detail
+                    correction = "校验未通过，请检查证据编号、字段类型和原文连续性。"
+                    if detail.startswith("finding E-") or detail.startswith("certification"):
+                        correction += detail
+                    failure = (stable_id("invalid", content) if content else None, detail)
+                    if failure[0] and failure in invalid_outputs:
+                        self.state.end(action, "error", result)
+                        raise Unavailable("重复输出未通过校验") from None
+                    invalid_outputs.add(failure)
                 self.state.end(action, "error", result)
                 if quota.scope in self.auth_failed or attempt >= model.max_retries or (
                         status and status not in {200, 408, 429, 500, 502, 503, 504}):

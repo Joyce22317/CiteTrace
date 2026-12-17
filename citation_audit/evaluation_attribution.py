@@ -184,6 +184,12 @@ def context_decision(initial, review, context):
     if (not anchor and decision == "direct"
             and re.match(r"(?i)(?:this|it|they)\b", review["anchor"].strip())):
         anchor = preceding_reference(context)
+    if (decision == "direct" and anchor and marker and marker not in anchor
+            and quote in anchor and not evidence["grouped"]
+            and re.match(r"(?i)(?:they|it|this method)\b", anchor)):
+        previous = preceding_reference({**context, "quote": anchor})
+        if previous:
+            anchor = previous
     named = target_binding({"subject": anchor}, context["representative"], evidence)
     if decision == "class" and shared_assessment(anchor, predicate, quote, named, marker):
         decision = "joint"
@@ -286,7 +292,7 @@ def adjudicate(llm, task_id, pair, assessment, candidates, reviews):
     uncertain = any(r["decision"] == "uncertain" for r in reviews)
     status = "confirmed" if accepted else ("uncertain" if uncertain else "none")
     count = sum(r["decision"] == "verified" for r in reviews)
-    reason = f"肯定归因复核通过 {count}/{len(reviews)} 条。局限单独保留。"
+    reason = f"肯定归因复核通过 {count}/{len(reviews)} 条。"
     if uncertain:
         reason += "存在归属不明确的引句，未计入肯定。"
     return {"status": status, "findings": accepted, "reason": reason}

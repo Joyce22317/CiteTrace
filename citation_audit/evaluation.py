@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 
-from . import evaluation_attribution
+from . import finding_validation, evaluation_attribution
 from .state import stable_id
 from .fulltext import ASSESSMENT
 from .net import Unavailable
@@ -37,7 +37,7 @@ def validate_assessment(value, candidates):
         string(item["text"], 1, 650)
         quote = string(item["quote"], 12, 420)
         if item["id"] not in candidates or quote not in candidates[item["id"]]["context"]:
-            raise ValueError("引文不在提交的原文片段中")
+            raise ValueError(f"finding {item['id']}: quote must match a contiguous context span")
     return value
 
 
@@ -46,7 +46,7 @@ def assess(controller, pair, task):
         return
     basis = stable_id("assessment", [sorted(task["evidence_ids"]), PROMPT,
                                      evaluation_attribution.PROMPT, evaluation_attribution.CONTEXT_PROMPT,
-                                     evaluation_attribution.POLICY_VERSION])
+                                     evaluation_attribution.POLICY_VERSION, finding_validation.PROMPT])
     if (task.get("assessment_basis") == basis and
             task.get("assessment", {}).get("status") in {"confirmed", "none", "uncertain"}):
         return
@@ -78,11 +78,14 @@ def assess(controller, pair, task):
         audit["original"] = result
         result = evaluation_attribution.adjudicate(
             controller.llm, task["id"], pair, result, candidates, audit["reviews"])
+        audit["before_certification"] = result
+        result = finding_validation.certify_findings(controller, task, pair, result, candidates, audit)
         validate_assessment(result, candidates)
     except Unavailable as exc:
         result = {"status": "unavailable", "findings": [], "reason": str(exc)}
     task["assessment"] = result
-    task["assessment_basis"] = None if any(r.get("retryable") for r in audit["reviews"]) else basis
+    retry = any(r.get("retryable") for r in audit["reviews"] + audit.get("certifications", []))
+    task["assessment_basis"] = None if retry else basis
     controller.persist(task)
     controller.state.event(task["id"], "independent_evaluation", status=result["status"],
                            evidence_ids=list(candidates), findings=result["findings"])
