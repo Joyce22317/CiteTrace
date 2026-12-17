@@ -48,6 +48,10 @@ def resolve(value, context, candidate):
     overlap = min(start + len(candidate), hi) - max(start, lo)
     if overlap < min(24, len(candidate)):
         raise ValueError("selected quote misses candidate")
+    if start < lo and re.match(r"(?i)^(?:this|these|their|it|they|its)\b", quote):
+        if hi - start <= 900 and candidate[0].isupper():
+            lo = start
+            quote = context[lo:hi]
     # Restore an introductory clause dropped by the model inside a sentence.
     if start < lo and quote[0].islower() and candidate[0].isupper():
         prefix = context[start:lo].rstrip()
@@ -94,6 +98,9 @@ def review(controller, pair, task, item, evidence):
             return dict(result, retryable=True, text=str(exc))
         if choice["kind"] != "read_span":
             quote = resolve(choice, context, item["quote"])
+            if (re.search(r"\[\d+\]$", item["quote"])
+                    and re.search(re.escape(item["quote"]) + r"\s+and\b[^.!?]{1,160}\[\d+\]", quote)):
+                return dict(result, text="相邻分句引用了不同文献，需分别核实。")
             return dict(result, kind=choice["kind"], quote=quote, text=choice["text"],
                         evidence_id=evidence["id"], page=evidence["page"])
         result["text"] = choice["text"]

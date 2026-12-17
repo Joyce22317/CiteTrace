@@ -21,6 +21,9 @@ def test_restore_leading_clause():
     sentence = "In our setup, we adopt an effective encoder [4]."
     choice = dict(kind="direct", start="we adopt", end="encoder [4].", text="作者采用了有效的编码器。")
     assert resolve(choice, sentence, sentence) == sentence
+    passage = "ExampleNet [5] uses graphs. This method was successful."
+    choice.update(start="This method", end="was successful.")
+    assert resolve(choice, passage, passage) == passage
 
 
 def test_expansion_reuses_evidence_and_preserves_uncertain_decision():
