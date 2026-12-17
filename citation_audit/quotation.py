@@ -46,6 +46,12 @@ def resolve(value, context, candidate):
     overlap = min(start + len(candidate), hi) - max(start, lo)
     if overlap < min(24, len(candidate)):
         raise ValueError("selected quote misses candidate")
+    # Restore an introductory clause dropped by the model inside a sentence.
+    if start < lo and quote[0].islower() and candidate[0].isupper():
+        prefix = context[start:lo].rstrip()
+        if not re.search(r"[.!?]\s+[A-Z]|[.!?]$", prefix) and hi - start <= 900:
+            lo = start
+            quote = context[lo:hi]
     if kind == "comparison":
         previous = re.split(r"(?<=[.!?])\s+(?=[A-Z])", context[:lo].rstrip())[-1]
         if (previous and previous[0].isupper() and len(previous) + len(quote) < 890

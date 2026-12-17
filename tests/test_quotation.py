@@ -16,6 +16,12 @@ def test_comparison_restores_scope_without_inventing_words():
         resolve(result | {"start": "Model Y"}, context, sentence)
 
 
+def test_restore_leading_clause():
+    sentence = "In our setup, we adopt an effective encoder [4]."
+    choice = dict(kind="direct", start="we adopt", end="encoder [4].", text="作者采用了有效的编码器。")
+    assert resolve(choice, sentence, sentence) == sentence
+
+
 def test_expansion_reuses_evidence_and_preserves_uncertain_decision():
     sentence = "It performs well on novel domains."
     context = "We used ExampleNet [5]. " + sentence
