@@ -12,12 +12,12 @@
     "sha256": "a389606ee35a9caf826b791e858165b7675f2fefe5318d2db8c2fd55a3185146"
   },
   "CiteTrace-replay-all-branches-1013.zip": {
-    "bytes": 29575307,
-    "sha256": "ba56e6e9b534476722493182fbed7561819e01646db1238de87f8ab001f3863a"
+    "bytes": 4205974,
+    "sha256": "c43878c51a71c5e77393c06eef9a9c427d6bba724c08e76166a5f08c2eb9835e"
   },
   "CiteTrace-reports-all-branches-1013.zip": {
-    "bytes": 23579196,
-    "sha256": "e44e2fdb910a175a604e16d888910e86050abe1c419743008043d6762b079ca7"
+    "bytes": 556878,
+    "sha256": "eecbb9e29af93fa5bb8dec5b75fae5c15089792debc383fe7638a1e851dddf4a"
   },
   "excluded-snapshots.json": {
     "bytes": 1157,
@@ -48,8 +48,8 @@
     "sha256": "61ee570a4e7ee34be08b6f7d649ee561d233c2361dad28a0af358d32c1bc5a13"
   },
   "README.md": {
-    "bytes": 2692,
-    "sha256": "43262a02f42c6da72655d67056f031fc8f8026fbc06207798b587dd846c839ac"
+    "bytes": 2820,
+    "sha256": "82695f5d8b856c5bb9a080e0960ba6b598505e5e6b85a6caf7a299852ff88951"
   },
   "semantic.html": {
     "bytes": 24978,
