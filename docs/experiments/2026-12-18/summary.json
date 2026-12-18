@@ -1,0 +1,58 @@
+{
+  "rui_wang": {
+    "limitation_pairs": 4,
+    "teacher": "王瑞",
+    "pairs": 301,
+    "by_use": {
+      "method_adoption": 10,
+      "comparison": 28,
+      "background": 258,
+      "extension": 3,
+      "missing": 2
+    },
+    "body_accepted": 299,
+    "independent_evaluations": 301,
+    "positive_signals": 6,
+    "pending_attribution": 2,
+    "scholar_count": 5,
+    "positive_with_scholar_excluding_shared": 0,
+    "budget_stops": 0
+  },
+  "lu_chen": {
+    "limitation_pairs": 2,
+    "teacher": "陈露",
+    "pairs": 316,
+    "by_use": {
+      "comparison": 38,
+      "background": 243,
+      "resource_reuse": 27,
+      "method_adoption": 8
+    },
+    "body_accepted": 316,
+    "independent_evaluations": 316,
+    "positive_signals": 8,
+    "pending_attribution": 1,
+    "scholar_count": 7,
+    "positive_with_scholar_excluding_shared": 0,
+    "budget_stops": 0
+  },
+  "kai_yu": {
+    "limitation_pairs": 2,
+    "teacher": "俞凯",
+    "pairs": 396,
+    "by_use": {
+      "method_adoption": 46,
+      "comparison": 68,
+      "background": 247,
+      "extension": 2,
+      "resource_reuse": 33
+    },
+    "body_accepted": 396,
+    "independent_evaluations": 396,
+    "positive_signals": 11,
+    "pending_attribution": 3,
+    "scholar_count": 8,
+    "positive_with_scholar_excluding_shared": 0,
+    "budget_stops": 0
+  }
+}

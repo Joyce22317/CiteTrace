@@ -1,0 +1,30 @@
+[
+  {
+    "path": "runs/all-branches-1013-online-identity/snapshots/02e678be9f6b1f6b58c7c2ce067cd4d9e09a883d28ad9011734a348a807f07b3.json",
+    "sha256": "02e678be9f6b1f6b58c7c2ce067cd4d9e09a883d28ad9011734a348a807f07b3",
+    "matches": 1,
+    "omitted": true
+  },
+  {
+    "path": "runs/all-branches-1013-online-identity/snapshots/032a0b3e495cfa6a7adc2619886c9c596ce0be0d92ee745950e76b0a3ce10878.json",
+    "sha256": "032a0b3e495cfa6a7adc2619886c9c596ce0be0d92ee745950e76b0a3ce10878",
+    "matches": 1,
+    "omitted": true
+  },
+  {
+    "path": "runs/all-branches-1013-online-identity/snapshots/0498dbc25d07375fa66cc47391cf1f0c3aed7d02ce9a28a277125b2a03f81ca5.json",
+    "sha256": "0498dbc25d07375fa66cc47391cf1f0c3aed7d02ce9a28a277125b2a03f81ca5",
+    "matches": 1,
+    "omitted": true
+  },
+  {
+    "path": "runs/all-branches-1013-online-identity/snapshots/46b2fa3a70fba3cdbc838a967db9eeec180ea362e740189ebcff79ad1ae059f6.json",
+    "sha256": "46b2fa3a70fba3cdbc838a967db9eeec180ea362e740189ebcff79ad1ae059f6",
+    "matches": 1,
+    "omitted": true
+  },
+  {
+    "path": "runs/all-branches-1013-online-identity/state.sqlite3",
+    "redacted_matches": 3
+  }
+]
