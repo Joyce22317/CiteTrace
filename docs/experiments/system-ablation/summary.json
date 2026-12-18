@@ -1,0 +1,111 @@
+{
+  "experiment": "System Ablation",
+  "planned_pairs": 48,
+  "paired_judged": 40,
+  "groups": {
+    "A": {
+      "judge_completed": 48,
+      "Overall Quality": 9.125,
+      "dimensions": {
+        "Accuracy": {
+          "mean": 1.825,
+          "n": 40
+        },
+        "Reliability": {
+          "mean": 1.9,
+          "n": 40
+        },
+        "Completeness": {
+          "mean": 1.675,
+          "n": 40
+        },
+        "Consistency": {
+          "mean": 1.9,
+          "n": 40
+        },
+        "Rigor": {
+          "mean": 1.825,
+          "n": 40
+        }
+      }
+    },
+    "B": {
+      "judge_completed": 48,
+      "Overall Quality": 8.675,
+      "dimensions": {
+        "Accuracy": {
+          "mean": 1.725,
+          "n": 40
+        },
+        "Reliability": {
+          "mean": 1.7,
+          "n": 40
+        },
+        "Completeness": {
+          "mean": 1.75,
+          "n": 40
+        },
+        "Consistency": {
+          "mean": 1.775,
+          "n": 40
+        },
+        "Rigor": {
+          "mean": 1.725,
+          "n": 40
+        }
+      }
+    },
+    "C": {
+      "judge_completed": 48,
+      "Overall Quality": 8.85,
+      "dimensions": {
+        "Accuracy": {
+          "mean": 1.8,
+          "n": 40
+        },
+        "Reliability": {
+          "mean": 1.8,
+          "n": 40
+        },
+        "Completeness": {
+          "mean": 1.625,
+          "n": 40
+        },
+        "Consistency": {
+          "mean": 1.85,
+          "n": 40
+        },
+        "Rigor": {
+          "mean": 1.775,
+          "n": 40
+        }
+      }
+    },
+    "D": {
+      "judge_completed": 40,
+      "Overall Quality": 7.3,
+      "dimensions": {
+        "Accuracy": {
+          "mean": 1.35,
+          "n": 40
+        },
+        "Reliability": {
+          "mean": 1.5,
+          "n": 40
+        },
+        "Completeness": {
+          "mean": 1.475,
+          "n": 40
+        },
+        "Consistency": {
+          "mean": 1.675,
+          "n": 40
+        },
+        "Rigor": {
+          "mean": 1.3,
+          "n": 40
+        }
+      }
+    }
+  }
+}
