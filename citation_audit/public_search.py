@@ -209,7 +209,7 @@ class Handler(BaseHTTPRequestHandler):
         # Queries can contain names, so omit request URLs from service logs.
         return
 
-    def send(self, value, status=200, kind="application/json", attachment=None):
+    def send(self, value, status=200, kind="application/json", attachment=None, report=False):
         payload = value if isinstance(value, bytes) else json.dumps(value, ensure_ascii=False).encode()
         self.send_response(status)
         self.send_header("Content-Type", f"{kind}; charset=utf-8")
@@ -217,10 +217,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Content-Security-Policy",
-                         "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
-                         "connect-src 'self' https://api.openalex.org; "
-                         "object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+        policy = ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+                  "connect-src 'self' https://api.openalex.org; "
+                  "object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+        if report:
+            from .impact_report import REPORT_SCRIPT_HASH
+            policy += f"; script-src {REPORT_SCRIPT_HASH}"
+        self.send_header("Content-Security-Policy", policy)
         if attachment:
             self.send_header("Content-Disposition", f'attachment; filename="{attachment}"')
         self.end_headers()
@@ -251,7 +254,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise FileNotFoundError
                 data, extension = public_audit.artifact(parts[2], parts[3])
                 if parts[3] in {"report.html", "original/report.html"}:
-                    return self.send(data, kind="text/html")
+                    return self.send(data, kind="text/html", report=True)
                 return self.send(data, kind="application/octet-stream", attachment=parts[3].rsplit("/", 1)[-1])
             params = parse_qs(url.query, max_num_fields=8)
             self.send(search(url.path, params))

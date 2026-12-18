@@ -73,6 +73,7 @@ function renderRun(r){
  byId('fraction').textContent=counts.tasks?counts.finished+' / '+counts.tasks+' 个正文及身份子任务已结束':'正在登记身份、代表作与候选';
  const links=byId('links');links.replaceChildren();
  if(r.report)links.append(link('查看个人报告 ↗',r.report),link('证据 JSON',r.report.replace('report.html','evidence.json')));
+ if(r.report_zip)links.append(link('下载完整报告 ZIP',r.report_zip));
  if(counts.pairs)links.append(link('候选记录','/runs/'+encodeURIComponent(r.id)+'/catalog.json'));
  if(['catalog','failed','processing'].includes(r.status)){
   const b=el('button','继续调查','secondary');b.addEventListener('click',async()=>{try{

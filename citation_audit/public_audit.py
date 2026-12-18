@@ -27,7 +27,7 @@ SERVICES = {
     "minimax": ("compatible", "https://api.minimaxi.com/v1", "MiniMax-M3.1-Flash", ""),
 }
 EXPORTS = {
-    "report.html", "evidence.json", "catalog.json", "coverage.json", "events.json", "actions.json",
+    "report.html", "report.zip", "summary.json", "quotes.json", "link-check.json", "evidence.json", "catalog.json", "coverage.json", "events.json", "actions.json",
     "failures.json", "verdicts.json", "model-usage.json", "revisions.json", "report-check.json",
     "effective-config.json", "identity-resolution.json", "prompts.json", "models.json",
 }
@@ -143,7 +143,8 @@ def submission(data):
         if any(settings[k] != plan[k] for k in ("representatives", "candidates_per_work",
                                                  "publication_scan", "candidate_scan")):
             raise ValueError("如需修改样本数量，请选择自定义。")
-        settings.update(campus_sample=sample, identity_candidates=100, identity_min_authors=100, timeout=35)
+        settings.update(campus_sample=sample, identity_candidates=100, identity_min_authors=100, timeout=35,
+                        identity_exclude_author_ids=["A5100431149", "A5100605093", "A5100432078", "A5043098653"])
     # Isolate per-request model environment from both the service and the local research station.
     names = {"PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "TEMP", "TMP", "HOME", "USERPROFILE", "LOCALAPPDATA",
              "OPENALEX_API_KEY", "SEMANTIC_SCHOLAR_API_KEY"}

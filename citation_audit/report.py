@@ -4,7 +4,9 @@ from collections import Counter
 from html import escape
 import json
 from pathlib import Path
-from .portrait import cover, portraits, researcher, topic_panels, frequencies, TRANSLATIONS
+from zipfile import ZIP_DEFLATED, ZipFile
+from uuid import uuid4
+from .portrait import portraits
 
 from bs4 import BeautifulSoup
 
@@ -12,7 +14,9 @@ from .evaluation import validate_assessment
 from .quotation import presentation
 from .state import atomic_write
 from .verify import check_evidence, positive
-from .visuals import CHART_CSS, bars, funnel, audit_trace, citation_map
+from .visuals import CHART_CSS
+from .report_links import check_scholar_links
+from .report_scholars import excluded_author, scholar_index
 
 USES_CN = {"method_adoption": "方法采用", "resource_reuse": "资源复用", "extension": "研究扩展",
            "comparison": "比较", "background": "背景提及", "unclear": "用途未确认"}
@@ -20,7 +24,7 @@ EVAL_CN = {"positive": "明确正面评价", "negative": "负面评价或局限"
 
 
 def h(value):
-    return escape(str(value or ""), quote=True)
+    return escape("" if value is None else str(value), quote=True)
 
 
 def link(href, label=None):
@@ -109,9 +113,9 @@ def collect(state, results, config, fulltext):
     return {"pairs": output, "evidence": evidence, "claims": claims, "verdicts": verdicts}
 
 
-def summarize(results, table):
+def summarize(results, table, config=None):
     rows = []
-    author_keys = set()
+    scholars, membership = scholar_index(results, table, config or {})
     for group in results["groups"]:
         rep = group["representative"]
         pairs = [p for p in table["pairs"] if p["target"]["id"] == rep["id"]]
@@ -140,10 +144,7 @@ def summarize(results, table):
                     checks["negative_or_mixed"] += 1
             elif pair["checks"]["body"]["located"]:
                 checks["unresolved_body"] += 1
-            identity = pair["approved"].get("identity")
-            if identity:
-                a = identity["evidence"][0]["author"]
-                author_keys.add(a.get("id") or a["name"])
+            if membership[pair["id"]]:
                 checks["identity_confirmed"] += 1
                 if is_positive:
                     checks["positive_with_confirmed_author"] += 1
@@ -165,7 +166,7 @@ def summarize(results, table):
             evaluations[assessment["status"]] += 1
             evaluations.update({item["polarity"] for item in assessment["findings"]})
     return {"publication_records": len(results["publication_rows"]), "representatives": len(rows),
-            "distinct_confirmed_authors": len(author_keys), "by_work": rows,
+            "distinct_confirmed_authors": len(scholars), "by_work": rows,
             "independent_evaluations": dict(evaluations),
             "denominator": "每篇代表作分别按后续作品去重；覆盖分母为各自纳入的作品数。知名引用者在运行内按作者 ID 或姓名去重。"}
 
@@ -205,8 +206,12 @@ mark{background:#ffeca2;color:#102622}blockquote,.excerpt{white-space:pre-wrap;o
 
 def write_report(state, results, config, fulltext, name="report.html", evidence_file="evidence.json"):
     table = collect(state, results, config, fulltext)
-    stats = summarize(results, table)
-    images = portraits(state, fulltext.net, results["identity"], table["pairs"])
+    stats = summarize(results, table, config)
+    scholars, _ = scholar_index(results, table, config)
+    portrait_pairs = [p for p in table["pairs"] if not p["approved"].get("identity") or not excluded_author(
+        p["approved"]["identity"]["evidence"][0]["author"], results["identity"], config)]
+    images = portraits(state, fulltext.net, results["identity"], portrait_pairs)
+    links = check_scholar_links(scholars, images)
     events = state.records("event")
     actions = state.records("action")
     state.emit(evidence_file, table)
@@ -236,248 +241,103 @@ def write_report(state, results, config, fulltext, name="report.html", evidence_
                        ("failures.json", [a for a in actions if a["status"] not in {"ok"}]),
                        ("revisions.json", state.all("revision")), ("verdicts.json", table["verdicts"])):
         state.emit(path, data)
-    render_report(state, results, config, table, events, name, evidence_file, images=images)
+    render_report(state, results, config, table, events, name, evidence_file, images=images, links=links)
+    pack_report(state, name)
+
+
+def pack_report(state, name="report.html"):
+    """Package the report and its linked local evidence in a portable archive."""
+    page = BeautifulSoup((state.root / name).read_bytes(), "html.parser")
+    files = {name}
+    for anchor in page.select("a[href]"):
+        href = anchor["href"]
+        if href.startswith(("https://", "http://", "#")):
+            continue
+        path = (state.root / href).resolve()
+        if path.is_relative_to(state.root.resolve()) and path.is_file():
+            files.add(path.relative_to(state.root.resolve()).as_posix())
+    destination = state.root / (Path(name).stem + ".zip")
+    temporary = destination.with_name(destination.name + "." + uuid4().hex + ".tmp")
+    try:
+        with ZipFile(temporary, "w", ZIP_DEFLATED) as archive:
+            for path in sorted(files):
+                archive.write(state.root / path, path)
+        temporary.replace(destination)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def pair_detail(pair, results, table, mark, external_identity=True):
+    parts = []
+    citing = pair["citing"]
+    css_class = "case positive" if mark[2] else "case"
+    parts.append(f'<article class="{css_class}" id="{h(pair["id"])}"><h3>{link(citing["source_url"], citing["title"])}</h3><p>{h(citing["year"])}　'
+                 f'{h(", ".join(a["name"] for a in citing["authors"]))}</p>')
+    if directed := pair.get("acceptance_control"):
+        parts.append(f'<p class="revision"><strong>定向选入 · {h(directed["kind"])}</strong>　'
+                     f'人工核对 {h(directed["expected"])}。{h(directed["reason"])} '
+                     f'{link(directed["source"], "查看原文")}</p>')
+    for role in ("body", "identity"):
+        if role == "identity" and results.get("acceptance_sample"):
+            continue
+        if role not in pair["approved"]:
+            check = pair["checks"][role]
+            label = "正文" if role == "body" else "身份"
+            phase = ""
+            if role == "body":
+                phase = "，已定位引文" if check["located"] else "，未定位正文引文" if check["versions"] else "，未取得可读全文"
+            parts.append(f'<p><small>{label}核查未确认{phase}。{h(check["reason"] or "尚无通过两级验收的主张")}</small></p>')
+            continue
+        entry = pair["approved"][role]
+        verdict = entry["verdict"]
+        if role == "body":
+            label = USES_CN[verdict["use"]]
+            if "assessment" not in pair:
+                label += " · " + EVAL_CN[verdict["evaluation"]]
+        else:
+            label = "知名署名" if external_identity else "身份核验 · 本次调研对象"
+        ids_html = " ".join(f'<a href="#{h(i)}">{h(i)}</a>' for i in verdict["ids"])
+        if role == "body" and mark[1]:
+            parts.append(f'<p class="revision"><strong>{h(mark[0])}</strong>　{h(mark[1])}</p>')
+            label = "原系统裁决 · " + label
+        parts.append(f'<p data-claim="{h(verdict["claim_id"])}"><strong>{h(label)}</strong>　'
+                     f'<span class="claim-text">{h(verdict["text"])}</span>　{ids_html}</p>')
+        for e in entry["evidence"]:
+            more = (f'PDF/HTML 页索引 {e["page"]}，页内字符 {e["offset"]}，引用标记 {h(e["marker"])}，'
+                    f'版本 {h(e["version"]["id"])}' if role == "body" else
+                    f'作者署名第 {e["author_slot"]} 位，官方来源页 {e.get("official_page", 1)}，'
+                    f'{h("；".join(e.get("identity_link", [])))}')
+            parts.append(f'<details id="{h(e["id"])}" open><summary><code>{h(e["id"])}</code>　{more}</summary>'
+                         f'{evidence_excerpt(e)}<p>{source_link(e)}　'
+                         f'<a href="{h(e["snapshot"])}">来源快照</a></p></details>')
+    if assessment := pair.get("assessment"):
+        status = {"confirmed": "独立评价已确认", "none": "所读原文未发现明确评价",
+                  "uncertain": "评价证据尚无法归因", "unavailable": "评价验收暂未完成"}
+        parts.append(f'<p><strong>{status[assessment["status"]]}</strong>　{h(assessment["reason"])}</p>')
+        for index, finding in enumerate(assessment["findings"]):
+            finding = presentation(finding, pair.get("evaluation_attribution"), table["evidence"])
+            e = table["evidence"][finding["id"]]
+            label = "明确肯定" if finding["polarity"] == "positive" else "明确局限"
+            parts.append(f'<details open data-evaluation="{h(pair["id"])}-{index}">'
+                         f'<summary><strong>{label}</strong> · 第 {e["page"]} 页 · <code>{h(finding["id"])}</code></summary>'
+                         f'<p class="evaluation-text">{h(finding["text"])}</p>'
+                         f'{evidence_excerpt(e | {"quote": finding["quote"]})}'
+                         f'<p>{source_link(e)}　<a href="{h(e["snapshot"])}">来源快照</a></p></details>')
+    if "identity" in pair["approved"] and mark[2]:
+        parts.append("<p>以上是该论文团队的正向使用或评价。身份记录对应参与署名的作者。</p>")
+    parts.append("</article>")
+    return "".join(parts)
 
 
 def render_report(state, results, config, table, events, name="report.html", evidence_file="evidence.json",
-                  editorial=None, images=None):
-    images = images or {}
-    stats = summarize(results, table)
-    person = results["identity"]["person"]
-    editorial = editorial or {}
-    marks = {}
-    for pair in table["pairs"]:
-        entry = pair["approved"].get("body")
-        if entry:
-            verdict = entry["verdict"]
-            ids = verdict["ids"]
-            note = next((editorial[i] for i in ids if i in editorial), None)
-            marks[pair["id"]] = note or (USES_CN[verdict["use"]], "", positive_finding(pair))
-        elif positive_finding(pair):
-            marks[pair["id"]] = ("明确肯定", "", True)
-    if editorial:
-        for row in stats["by_work"]:
-            row["positive"] = sum(marks.get(p["id"], ("", "", False))[2] for p in table["pairs"]
-                                  if p["target"]["id"] == row["work"])
-    homepage = results["identity"].get("homepage")
-    links = link(homepage["url"], "学者主页") + f'<a href="{h(homepage["snapshot"])}">主页快照</a>' if homepage else ""
-    if "target" in images:
-        links += link(images["target"][1], images["target"][2])
-    _, frequent = frequencies(results["publication_rows"])
-    tags = config.get("work_keywords") or [TRANSLATIONS.get(t,t) for t,n in frequent[:3]]
-    heading = cover(person["name"], person.get("affiliation") or "机构未提供", results["identity"]["author_id"],
-                    "论文引用调研", images.get("target"), tags, links)
-    head = ('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-            f'<title>{h(person["name"])}的论文引用调研</title><style>{CSS}</style><body>{heading}<main>')
-    parts = [head, '<nav class="nav" aria-label="报告导航"><a href="#overview">调研速览</a>'
-             '<a href="#topics">研究方向</a><a href="#impact-topics">影响力分布</a><a href="#network">引用图谱</a><a href="#authors">引用学者</a>'
-             '<a href="#coverage">智能体核查</a>',
-             *[f'<a href="#work-{i}">代表作 {i} · 原文证据</a>' for i in range(1, len(results["groups"])+1)],
-             '<a href="#decisions">决策与局限</a></nav>',
-             '<div id="overview" class="overview"><section><div class="kicker">IMPACT OVERVIEW</div>'
-             '<h2>代表作的学术影响力</h2>',
-             f'<p>扫描 {stats["publication_records"]} 条发表记录，选出 {stats["representatives"]} 篇代表作。'
-             f'核实 {stats["distinct_confirmed_authors"]} 位知名署名作者。</p>']
-    maps = []
-    for i, group in enumerate(results["groups"], 1):
-        rep = group["representative"]
-        subset = [p for p in table["pairs"] if p["target"]["id"] == rep["id"]]
-        subset.sort(key=lambda p: not marks.get(p["id"], ("", "", False))[2])
-        parts.append(f'<a class="worklink" href="#work-{i}">{h(rep["title"])} ↗</a>')
-        branches = []
-        for k, pair in enumerate(subset):
-            record = pair["approved"].get("identity")
-            if record:
-                e = record["evidence"][0]
-                authors = [(e["author"]["name"], e["id"])]
-            else:
-                authors = [(a["name"], pair["id"]) for a in pair["citing"]["authors"][:2]]
-            body = pair["approved"].get("body")
-            label = marks.get(pair["id"], ("用途待核",))[0]
-            branches.append((pair["citing"]["title"], pair["id"], authors, label,
-                             body["verdict"]["ids"][0] if body else pair["id"]))
-            if k < 3:
-                parts.append(f'<a class="previewline" href="#{h(pair["id"])}"><b>{h(label)}</b>'
-                             f'<span>{h(pair["citing"]["title"])}</span></a>')
-        if len(subset) > 3:
-            parts.append(f'<a href="#work-{i}">查看全部 {len(subset)} 篇引用论文 →</a>')
-        if branches:
-            maps.append(citation_map(person["name"], rep["title"], f"work-{i}", branches))
-    parts.append('</section>' + '<div class="topic-pair">' + topic_panels(results, bool(config.get("campus_sample"))) + '</div>' + '</div>')
-    parts.append('<section id="network"><div class="kicker">CITATION MAP</div><h2>哪些论文引用了这些代表作？</h2>')
-    parts.extend(maps or ['<p>本次未纳入直接引用论文。</p>'])
-    parts.append('<small>展示已核实的知名署名或前两位作者。论文中的使用或评价不能直接归于某位共同作者。</small></section>')
-    parts.append('<section id="authors"><div class="kicker">CO-AUTHORS</div><h2>引用论文中的知名学者</h2>')
-    if table["pairs"]:
-        author_slots = sum(len(p["citing"]["authors"]) for p in table["pairs"])
-        examined_slots = 0
-        confirmed = {}
-        for pair in table["pairs"]:
-            examined = set(pair["checks"]["identity"]["checked_slots"])
-            approved = pair["approved"].get("identity")
-            if approved:
-                examined.update(e["author_slot"] for e in approved["evidence"])
-                first = approved["evidence"][0]
-                author = first["author"]
-                confirmed.setdefault(author.get("id") or author["name"], first)
-            examined_slots += len(examined)
-        parts.append(f'<p>身份核查覆盖 {examined_slots} / {author_slots} 个作者署名位次，'
-                     '同一作者参与多篇论文时按论文分别计入。知名引用者仅统计证据验收通过的署名。</p>')
-        if confirmed:
-            cards = [researcher(e["author"]["name"], e["title"], "查看身份依据 · " + e["id"],
-                                e["id"], images.get(key)) for key,e in confirmed.items()]
-            parts.append('<h3>已核实的引用论文作者</h3><div class="people">' + "".join(cards)
-                         + '</div><small>署名表明参与论文，个人评价需有单独证据。</small>')
-    if not stats["distinct_confirmed_authors"]:
-        parts.append('<p>本次尚未核实符合条件的引用作者。未核实的身份不计入统计。</p>')
-    parts.append('</section>')
-    parts.append('<section id="coverage"><div class="kicker">AGENT AUDIT</div><h2>调查范围与覆盖</h2>')
-    parts.append('<div class="metrics">' + "".join(
-        f'<div class="metric"><strong>{sum(row[key] for row in stats["by_work"])}</strong>{label}</div>'
-        for key, label in (("admitted", "纳入核查"), ("fulltext", "取得全文"),
-                           ("located", "定位到引文"), ("positive", "确认正向影响"))
-    ) + '</div>')
-    totals = {k: sum(row[k] for row in stats["by_work"]) for k in ("admitted","fulltext","located","positive")}
+                  editorial=None, images=None, links=None):
+    from .impact_report import render_impact_report
 
-    parts.append(f'<p>{h(results["identity"]["rule"])}。运行目录 <code>{h(state.root.name)}</code></p>')
-    parts.append('<div class="twins">')
-    parts.append(funnel([("纳入配对",totals["admitted"]),("取得全文",totals["fulltext"]),
-                        ("定位到正文引文",totals["located"]),("确认正向影响",totals["positive"])]))
-    counts = Counter(marks.get(p["id"], ("未通过核查",))[0] for p in table["pairs"])
-    labels = list(dict.fromkeys([*USES_CN.values(), *counts]))
-    parts.append(bars("引用意图与用途 · 配对数", [(label,counts[label],"accent" if label in
-                      {"方法采用","资源复用","研究扩展"} else "") for label in labels],len(table["pairs"])) + '</div>')
-    if editorial:
-        parts.append('<p class="revision">正向统计采用逐条复核后的结论。案例内附原始验收记录和复核说明。</p>'
-                     '<p><a href="report-before-visual.html">查看更新前的报告</a> · '
-                     '<a href="../../output/sjtu-学术影响力调研报告.html">三位学者的综合分析</a></p>')
-    if evaluations := stats["independent_evaluations"]:
-        parts.append(f'<p>独立评价验收 {sum(evaluations.get(k, 0) for k in ("confirmed", "none", "uncertain"))} 篇，'
-                     f'含明确肯定 {evaluations.get("positive", 0)} 篇，含明确局限 {evaluations.get("limitation", 0)} 篇。'
-                     '同篇可以同时计入肯定和局限。</p>')
-    parts.append(f'<p>数据源 {h(config["source"])}。代表作年份 {h(config["work_years"])}，后续作品年份 '
-                 f'{h(config["citation_years"])}。代表作按 {h(config["representative_rule"])} 排序，'
-                 f'后续作品按 {h(config["candidate_rule"])} 排序。发表记录扫描上限 {config["publication_scan"]} 篇，'
-                 f'每篇代表作候选扫描上限 {config["candidate_scan"]} 篇，最多核查 {config["candidates_per_work"]} 篇。</p>'
-                 f'<p>本次获取发表记录 {stats["publication_records"]} 条，入选 {stats["representatives"]} 篇代表作。'
-                 f'核实知名引用者 {stats["distinct_confirmed_authors"]} 位。{h(stats["denominator"])}</p>')
-    parts.append(f'<p>调用预算为 HTTP {config["network_budget"]} 次、工具 {config["tool_budget"]} 次、'
-                 f'模型 {config["model_budget"]} 次（验收预留 {config["verifier_reserve"]} 次）。'
-                 f'正文最多 {config.get("body_max_steps", config["max_steps"])} 步，'
-                 f'身份最多 {config["max_steps"]} 步。</p>')
-    if focus := config.get("focus"):
-        parts.append(f'<p>关注问题：{h(focus)}</p>')
-    if not results.get("acceptance_sample") and (
-        any(event["kind"] == "identity_source_unconfigured" for event in events)
-        or not (config.get("official_search") or config.get("official_directories"))
-    ):
-        parts.append('<p>本轮未配置官方身份搜索来源。引用作者的院士、Fellow 和获奖等身份保留为待核验。'
-                     '正文结论仍以实际取得并通过验收的证据为准。</p>')
-    filters = [(label, config[key]) for key, label in
-               (("work_keywords", "代表作研究词"), ("work_exclude_title_terms", "代表作排除词"),
-                ("candidate_keywords", "候选优先词"), ("candidate_deprioritize_terms", "候选降序词"))
-               if config.get(key)]
-    if filters:
-        parts.append('<h3>筛选关键词</h3><div class="filter-grid">')
-        for label, terms in filters:
-            chips = "".join(f"<li><strong>{h(term)}</strong></li>" for term in terms)
-            parts.append(f'<div class="filter-group"><h4>{h(label)}</h4><ul>{chips}</ul></div>')
-        parts.append("</div>")
-    if selection := results.get("acceptance_sample"):
-        parts.append('<p class="revision">独立正文验收样本。定向选入案例用于测试能否识别原文评价。'
-                     '本批只评估正文，验收集的结果不用于估计一般候选中的评价比例。</p>'
-                     f'<p><a href="sample-design.json">查看全部样本的入选记录</a>。本组定向选入 {selection["directed"]} 篇。</p>')
-    parts.append('<div class="scroll"><table><thead><tr><th>代表作</th><th>检索</th><th>去重合格</th>'
-                 '<th>纳入</th><th>全文</th><th>定位</th><th>正向</th><th>已核实非正向</th>'
-                 '<th>知名署名</th></tr></thead><tbody>')
-    for row in stats["by_work"]:
-        parts.append("<tr><th>" + h(row["title"]) + "</th>" + "".join(
-            f'<td>{row[k]}</td>' for k in ("retrieved", "deduplicated_eligible", "admitted", "fulltext", "located",
-                                          "positive", "verified_nonpositive", "identity_confirmed")) + "</tr>")
-    parts.append('</tbody></table></div><p><a href="catalog.json">候选纳入、排除与版本登记</a>　'
-                 f'<a href="{h(evidence_file)}">结构化证据表</a>　<a href="events.json">决策记录</a>　'
-                 '<a href="actions.json">原始调用索引</a>　<a href="failures.json">失败记录</a></p></section>')
-    for i, group in enumerate(results["groups"], 1):
-        rep = group["representative"]
-        parts.append(f'<section id="work-{i}"><div class="kicker">代表作　/　{i:02}</div><h2>{h(rep["title"])}</h2><p>{h(rep["selection_reason"])}。'
-                     f'{group["retrieved"]} 条检索记录采用 {h(group["relation"])}。</p>')
-        if group["error"]:
-            parts.append(f'<p>检索失败：{h(group["error"])}</p>')
-        pairs = [p for p in table["pairs"] if p["target"]["id"] == rep["id"]]
-        uses = Counter(marks[p["id"]][0] for p in pairs if p["id"] in marks)
-        if uses:
-            parts.append(bars("正文引用用途",[(k,n,"accent" if k in
-                             {"方法采用","资源复用","研究扩展","局部设计借鉴"} else "") for k,n in uses.most_common()],
-                             len(pairs)))
-        if not any(marks.get(p["id"], ("", "", False))[2] for p in pairs):
-            parts.append("<p>在本次核查范围内，尚未确认可发布的正向引文证据。</p>")
-        pairs.sort(key=lambda p: (not marks.get(p["id"], ("", "", False))[2], "body" not in p["approved"]))
-        for pair in pairs:
-            citing = pair["citing"]
-            mark = marks.get(pair["id"], ("", "", False))
-            css_class = "case positive" if mark[2] else "case"
-            parts.append(f'<article class="{css_class}" id="{h(pair["id"])}"><h3>{link(citing["source_url"], citing["title"])}</h3><p>{h(citing["year"])}　'
-                         f'{h(", ".join(a["name"] for a in citing["authors"]))}</p>')
-            if directed := pair.get("acceptance_control"):
-                parts.append(f'<p class="revision"><strong>定向选入 · {h(directed["kind"])}</strong>　'
-                             f'人工核对 {h(directed["expected"])}。{h(directed["reason"])} '
-                             f'{link(directed["source"], "查看原文")}</p>')
-            for role in ("body", "identity"):
-                if role == "identity" and results.get("acceptance_sample"):
-                    continue
-                if role not in pair["approved"]:
-                    check = pair["checks"][role]
-                    label = "正文" if role == "body" else "身份"
-                    phase = ""
-                    if role == "body":
-                        phase = "，已定位引文" if check["located"] else "，未定位正文引文" if check["versions"] else "，未取得可读全文"
-                    parts.append(f'<p><small>{label}核查未确认{phase}。{h(check["reason"] or "尚无通过两级验收的主张")}</small></p>')
-                    continue
-                entry = pair["approved"][role]
-                verdict = entry["verdict"]
-                if role == "body":
-                    label = USES_CN[verdict["use"]]
-                    if "assessment" not in pair:
-                        label += " · " + EVAL_CN[verdict["evaluation"]]
-                else:
-                    label = "知名署名"
-                ids_html = " ".join(f'<a href="#{h(i)}">{h(i)}</a>' for i in verdict["ids"])
-                if role == "body" and mark[1]:
-                    parts.append(f'<p class="revision"><strong>{h(mark[0])}</strong>　{h(mark[1])}</p>')
-                    label = "原系统裁决 · " + label
-                parts.append(f'<p data-claim="{h(verdict["claim_id"])}"><strong>{h(label)}</strong>　'
-                             f'<span class="claim-text">{h(verdict["text"])}</span>　{ids_html}</p>')
-                for e in entry["evidence"]:
-                    more = (f'PDF/HTML 页索引 {e["page"]}，页内字符 {e["offset"]}，引用标记 {h(e["marker"])}，'
-                            f'版本 {h(e["version"]["id"])}' if role == "body" else
-                            f'作者署名第 {e["author_slot"]} 位，官方来源页 {e.get("official_page", 1)}，'
-                            f'{h("；".join(e.get("identity_link", [])))}')
-                    parts.append(f'<details id="{h(e["id"])}" open><summary><code>{h(e["id"])}</code>　{more}</summary>'
-                                 f'{evidence_excerpt(e)}<p>{source_link(e)}　'
-                                 f'<a href="{h(e["snapshot"])}">来源快照</a></p></details>')
-            if assessment := pair.get("assessment"):
-                status = {"confirmed": "独立评价已确认", "none": "所读原文未发现明确评价",
-                          "uncertain": "评价证据尚无法归因", "unavailable": "评价验收暂未完成"}
-                parts.append(f'<p><strong>{status[assessment["status"]]}</strong>　{h(assessment["reason"])}</p>')
-                for index, finding in enumerate(assessment["findings"]):
-                    finding = presentation(finding, pair.get("evaluation_attribution"), table["evidence"])
-                    e = table["evidence"][finding["id"]]
-                    label = "明确肯定" if finding["polarity"] == "positive" else "明确局限"
-                    parts.append(f'<details open data-evaluation="{h(pair["id"])}-{index}">'
-                                 f'<summary><strong>{label}</strong> · 第 {e["page"]} 页 · <code>{h(finding["id"])}</code></summary>'
-                                 f'<p class="evaluation-text">{h(finding["text"])}</p>'
-                                 f'{evidence_excerpt(e | {"quote": finding["quote"]})}'
-                                 f'<p>{source_link(e)}　<a href="{h(e["snapshot"])}">来源快照</a></p></details>')
-            if "identity" in pair["approved"] and mark[2]:
-                parts.append("<p>以上是该论文团队的正向使用或评价。身份记录对应参与署名的作者。</p>")
-            parts.append("</article>")
-        parts.append("</section>")
-    parts.append('<section id="decisions"><h2>决策回放与调查局限</h2>')
-    parts.append(audit_trace(events, table["pairs"], USES_CN))
-    parts.append("<p>候选次序受数据库覆盖与公开全文偏好影响。PDF 阅读顺序、组引及版本差异可能留下无法定位的直接引文。"
-                 "身份核查只覆盖指定人数，且受官方页面与独立署名关联材料的可得性限制。正向发现的范围以本报告列出的实际材料为限。</p>"
-                 "</section></main></html>")
-    atomic_write(state.root / name, "".join(parts).encode())
+    if links is None:
+        scholars, _ = scholar_index(results, table, config)
+        links = check_scholar_links(scholars, images or {})
+    render_impact_report(state, results, config, table, events, name, evidence_file,
+                         editorial or {}, images or {}, links)
 
 
 def check_report(state, results, config, fulltext, report="report.html", evidence="evidence.json", historical=False):
@@ -498,6 +358,15 @@ def check_report(state, results, config, fulltext, report="report.html", evidenc
     elif published != collect(state, results, config, fulltext):
         raise ValueError("已导出证据表与当前 SQLite 原始记录或离线回查结果不一致")
     soup = BeautifulSoup((state.root / report).read_text(encoding="utf-8"), "html.parser")
+    if soup.select_one('meta[name="citetrace-report-format"][content="impact-v1"]'):
+        from .impact_report import SECTIONS
+        ids = [node["id"] for node in soup.select("[id]")]
+        if len(ids) != len(set(ids)) or any(a["href"][1:] not in ids for a in soup.select('a[href^="#"]')):
+            raise ValueError("报告内部证据链接失效或锚点重复")
+        if [node["id"] for node in soup.select("main > section")] != [anchor for anchor, _ in SECTIONS]:
+            raise ValueError("报告章节不完整")
+        if {node["id"] for node in soup.select(".row14")} != {"full-" + p["id"] for p in published["pairs"]}:
+            raise ValueError("报告逐篇引用记录与证据不一致")
     evaluations = {}
     by_id = {p["id"]: p for p in results["pairs"]}
     for row in published["pairs"]:

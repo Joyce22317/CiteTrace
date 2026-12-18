@@ -317,6 +317,20 @@ def test_review_needs_more_then_approve_without_other_tasks(tmp_path):
     for anchor in ("overview", "topics", "network", "authors", "coverage", "decisions"):
         assert f'id="{anchor}"' in page and f'href="#{anchor}"' in page
     assert "调查覆盖漏斗" in page and "引用意图与用途" in page
+    from bs4 import BeautifulSoup
+    from zipfile import ZipFile
+    from citation_audit.impact_report import SECTIONS, REPORT_SCRIPT_HASH
+    from base64 import b64encode
+    from hashlib import sha256
+    soup = BeautifulSoup(page, "html.parser")
+    assert [section["id"] for section in soup.select("main > section")] == [anchor for anchor, _ in SECTIONS]
+    assert len(soup.select(".row14")) == 1
+    assert all(soup.find(id=a["href"][1:]) for a in soup.select('a[href^="#"]'))
+    actual_hash = "'sha256-" + b64encode(sha256(soup.script.string.encode()).digest()).decode() + "'"
+    assert actual_hash == REPORT_SCRIPT_HASH
+    with ZipFile(tmp_path / "report.zip") as archive:
+        assert archive.testzip() is None
+        assert {"report.html", "summary.json", "quotes.json", "link-check.json", "evidence.json", e["snapshot"]} <= set(archive.namelist())
     html = path.read_text(encoding="utf-8")
     assert "明确肯定" in html and "明确局限" in html
     path.write_text(path.read_text(encoding="utf-8").replace("合成样例", "篡改内容"), encoding="utf-8")

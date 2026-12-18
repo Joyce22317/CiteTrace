@@ -578,7 +578,11 @@ auditForm.elements.catalog_only.addEventListener("change", event => {
 });
 
 const fileLabels = {
-  "report.html": "中文调研报告 · 研究主题与引用图谱",
+  "report.html": "学术影响力调查报告",
+  "report.zip": "完整报告 ZIP（含证据快照）",
+  "summary.json": "学术影响力统计",
+  "quotes.json": "评价原句与上下文",
+  "link-check.json": "学者链接核查结果",
   "evidence.json": "结构化证据表",
   "coverage.json": "覆盖统计",
   "events.json": "过程与决策记录",

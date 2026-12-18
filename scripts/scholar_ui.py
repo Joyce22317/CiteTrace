@@ -17,6 +17,7 @@ from uuid import uuid4
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from citation_audit.config import effective
 from citation_audit.progress import read_progress
+from citation_audit.impact_report import REPORT_SCRIPT_HASH
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / "runs"
@@ -39,6 +40,8 @@ def describe(directory):
     snapshot = read_progress(directory)
     if snapshot["status"] == "complete":
         snapshot["report"] = f"/runs/{directory.name}/report.html"
+        if (directory / "report.zip").is_file():
+            snapshot["report_zip"] = f"/runs/{directory.name}/report.zip"
     with LOCK:
         worker=WORKERS.get(directory.name)
         if worker:
@@ -133,15 +136,17 @@ class Handler(BaseHTTPRequestHandler):
     def allowed(self):
         return self.headers.get("Host") in {f"127.0.0.1:{self.server.server_port}",f"localhost:{self.server.server_port}"}
 
-    def send(self,value,status=200,content_type="application/json; charset=utf-8",artifact=False,download=False):
+    def send(self,value,status=200,content_type="application/json; charset=utf-8",artifact=False,download=False,report=False):
         payload=value if isinstance(value,bytes) else json.dumps(value,ensure_ascii=False).encode()
         self.send_response(status)
         self.send_header("Content-Type",content_type)
         self.send_header("Content-Length",str(len(payload)))
         self.send_header("Cache-Control","no-store")
         self.send_header("X-Content-Type-Options","nosniff")
-        self.send_header("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; object-src 'none'"
-                         if artifact else "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; object-src 'none'")
+        policy = "default-src 'none'; style-src 'unsafe-inline'; object-src 'none'" if artifact else "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; object-src 'none'"
+        if report:
+            policy += f"; script-src {REPORT_SCRIPT_HASH}; img-src data:; base-uri 'none'"
+        self.send_header("Content-Security-Policy",policy)
         if download:
             self.send_header("Content-Disposition","attachment")
         self.end_headers()
@@ -181,14 +186,16 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(csv.read_bytes(),content_type="text/csv; charset=utf-8",download=True)
         if len(parts)>=4 and parts[1]=="runs" and VALID.fullmatch(parts[2]):
             leaf=parts[-1]
-            regular= len(parts)==4 and (leaf in {"report.html","report-before-visual.html","evidence.json","coverage.json","events.json","catalog.json",
+            regular= len(parts)==4 and (leaf in {"report.html","report.zip","summary.json","quotes.json","link-check.json","report-before-visual.html","evidence.json","coverage.json","events.json","catalog.json",
                       "actions.json","failures.json","model-usage.json"} or re.fullmatch(r"R-[a-f0-9]+(?:-evidence)?\.(?:html|json)",leaf))
             snapshot= len(parts)==5 and parts[3]=="snapshots" and re.fullmatch(r"[a-f0-9]{64}\.[a-z0-9]+",leaf)
             if regular or snapshot:
                 file=ROOT.joinpath(*parts[1:]).resolve()
                 if file.is_relative_to((RUNS/parts[2]).resolve()) and file.is_file():
                     kind=mimetypes.guess_type(file.name)[0] or "application/octet-stream"
-                    return self.send(file.read_bytes(),content_type=kind,artifact=True,download=bool(snapshot and kind!="application/pdf"))
+                    return self.send(file.read_bytes(),content_type=kind,artifact=True,
+                                     download=leaf.endswith(".zip") or bool(snapshot and kind!="application/pdf"),
+                                     report=regular and leaf.endswith(".html"))
         return self.send({"error":"找不到文件"},404)
 
     def do_POST(self):

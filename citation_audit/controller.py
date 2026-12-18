@@ -11,6 +11,7 @@ from .identity import IdentityTools
 from .llm import LLM
 from .net import Network, Unavailable
 from .prompts import BODY, IDENTITY, VERIFY
+from .report_scholars import excluded_author
 from .state import stable_id
 from .verify import check_evidence, fields, ids, string, validate_types, verdict_parser
 
@@ -65,6 +66,7 @@ class Controller:
         self.state.emit("prompts.json", {"body": BODY, "identity": IDENTITY, "verifier": VERIFY,
                                          "independent_evaluation": EVALUATION})
         result = self.catalog.build()
+        self.survey_identity = result["identity"]
         self.state.emit("catalog.json", result)
         if catalog_only:
             return result
@@ -108,6 +110,9 @@ class Controller:
         return [self.state.get("evidence", x) for x in task["evidence_ids"]
                 if self.state.get("evidence", x) is not None]
 
+    def external_author(self, author):
+        return not excluded_author(author, getattr(self, "survey_identity", {}), self.config)
+
     def verify_done(self, task, pair):
         verdict = self.state.get("verdict", task.get("approved"))
         if not verdict:
@@ -116,19 +121,26 @@ class Controller:
             e = self.state.get("evidence", id_)
             if not e or check_evidence(self.state, self.config, self.fulltext, pair, task["role"], e):
                 return False
+            if task["role"] == "identity" and not self.external_author(e["author"]):
+                return False
         return True
 
     def scan_identity(self, pair, task):
         """Cover diverse author positions before spending model turns on uncertain cases."""
         authors = pair["citing"]["authors"]
-        limit = min(self.config["identity_candidates"], len(authors))
+        eligible = [slot for slot, author in enumerate(authors, 1) if self.external_author(author)]
+        limit = min(self.config["identity_candidates"], len(eligible))
+        if not eligible:
+            task.update(status="stopped", retryable=False, failure="施引论文无其他可核查署名作者")
+            self.persist(task)
+            return
         minimum = min(self.config.get("identity_min_authors", 0), limit)
         if not minimum or not self.identity.search_available():
             return
         checked = {item["slot"] for item in task["history"]
-                   if item["tool"] == "lookup_official" and "slot" in item}
+                   if item["tool"] == "lookup_official" and item.get("slot") in eligible}
         scores = self.identity.priority(authors, task["id"]) if len(authors) > minimum else {}
-        positions = sorted(range(1, len(authors) + 1), key=lambda slot: (
+        positions = sorted(eligible, key=lambda slot: (
             *(-score for score in scores.get(slot, (0, 0))), min(slot - 1, len(authors) - slot), slot))
         if scores:
             self.state.event(task["id"], "identity_priority", slots=positions[:limit],
@@ -136,7 +148,7 @@ class Controller:
         for slot in positions:
             if len(checked) >= minimum or task["steps"] >= task["step_limit"]:
                 break
-            if slot in checked or (len(task["attempted_slots"]) >= limit and slot not in task["attempted_slots"]):
+            if slot in checked or (len(set(task["attempted_slots"]) & set(eligible)) >= limit and slot not in task["attempted_slots"]):
                 continue
             reason = "按学术索引线索优先核查官方头衔" if scores else "按署名两端交替补查官方头衔"
             outcome = self.dispatch(pair, task, "lookup_official", {"slot": slot}, reason, "身份覆盖计划")
@@ -160,7 +172,7 @@ class Controller:
             self.persist(task)
         if len(checked) < limit:
             return
-        evidence = self.evidences(task)
+        evidence = [e for e in self.evidences(task) if self.external_author(e["author"])]
         if not any(not check_evidence(self.state, self.config, self.fulltext, pair, "identity", e) for e in evidence):
             pages = sum(item.get("pages_read", 0) for item in task["history"] if item["tool"] == "lookup_official")
             result = f"共读取 {pages} 个官方页面，未定位到头衔片段" if pages else "未取得可读取的官方页面"
@@ -239,11 +251,12 @@ class Controller:
                 name, args = choice["action"], choice["args"]
             if name == "stop" and role == "identity":
                 slots = pair["citing"]["authors"]
-                checked = set(task["attempted_slots"])
-                minimum = min(self.config.get("identity_min_authors", 0), self.config["identity_candidates"], len(slots))
+                eligible = [(slot, author) for slot, author in enumerate(slots, 1) if self.external_author(author)]
+                checked = set(task["attempted_slots"]) & {slot for slot, _ in eligible}
+                minimum = min(self.config.get("identity_min_authors", 0), self.config["identity_candidates"], len(eligible))
                 official_available = self.identity.search_available()
                 if official_available and len(checked) < minimum and context["steps_remaining"] >= 2:
-                    remaining = [(slot, author) for slot, author in enumerate(slots, 1) if slot not in checked]
+                    remaining = [(slot, author) for slot, author in eligible if slot not in checked]
                     slot, _ = max(remaining, key=lambda item: (bool(item[1].get("orcid")),
                                   bool(item[1].get("affiliations")), item[0] == len(slots), -item[0]))
                     self.state.event(task_id,"stop_followup",slot=slot,reason=choice["reason"])
@@ -366,6 +379,8 @@ class Controller:
 
     def context(self, pair, task):
         evidence = self.evidences(task)
+        if task["role"] == "identity":
+            evidence = [e for e in evidence if self.external_author(e["author"])]
         if task["role"] == "body":
             evidence, coverage = evidence_window(task, evidence)
             memory, actions = body_plan(task, evidence)
@@ -383,7 +398,7 @@ class Controller:
             if self.config.get("focus"):
                 data["focus"] = self.config["focus"]
         else:
-            data.update(authorships=[{"slot": i, **a} for i, a in enumerate(pair["citing"]["authors"], 1)],
+            data.update(authorships=[{"slot": i, **a} for i, a in enumerate(pair["citing"]["authors"], 1) if self.external_author(a)],
                         checked=task["attempted_slots"], max_authors=self.config["identity_candidates"])
         return data
 
@@ -480,8 +495,10 @@ class Controller:
         slot = args["slot"]
         if slot > len(work["authors"]):
             raise Unavailable("署名位次越界")
+        if not self.external_author(work["authors"][slot-1]):
+            raise Unavailable("调研对象本人不纳入知名引用学者核查")
         if slot not in task["attempted_slots"]:
-            if len(task["attempted_slots"]) >= self.config["identity_candidates"]:
+            if sum(self.external_author(work["authors"][i-1]) for i in task["attempted_slots"]) >= self.config["identity_candidates"]:
                 raise Unavailable("已达到引用者核查人数上限")
             task["attempted_slots"].append(slot)
         if name == "resolve_author":
@@ -523,6 +540,8 @@ class Controller:
                 gap = check_evidence(self.state, self.config, self.fulltext, pair, role, e)
             else:
                 gap = "证据丢失"
+            if not gap and role == "identity" and not self.external_author(e["author"]):
+                gap = "调研对象本人不计入知名引用学者"
             if gap:
                 gaps.append(f"{id_} {gap}")
             else:

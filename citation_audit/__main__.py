@@ -8,6 +8,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
+from zipfile import ZipFile, ZIP_DEFLATED
 
 from .config import effective, load_env, models, read_config, validate_scholar
 from .controller import Controller
@@ -70,7 +71,8 @@ def archive_original(state):
     folder.mkdir(exist_ok=True)
     for item in ("report.html", "evidence.json", "coverage.json", "events.json", "actions.json",
                  "verdicts.json", "failures.json", "revisions.json", "report-check.json",
-                 "effective-config.json", "catalog.json", "models.json", "prompts.json"):
+                 "effective-config.json", "catalog.json", "models.json", "prompts.json",
+                 "summary.json", "quotes.json", "link-check.json"):
         content = (state.root / item).read_bytes()
         atomic_write(folder / item, content)
     snapshots = folder / "snapshots"
@@ -82,6 +84,23 @@ def archive_original(state):
                 os.link(source, target)
             except OSError:
                 shutil.copy2(source, target)
+
+
+def bundle_batch(destination, results):
+    """Combine the verified per-scholar reports with their relative paths intact."""
+    destination.mkdir(parents=True, exist_ok=True)
+    archive_path = destination / "学术影响力调查报告.zip"
+    temporary = destination / f".{uuid4().hex}.zip.tmp"
+    try:
+        with ZipFile(temporary, "w", ZIP_DEFLATED) as archive:
+            for folder, root in results:
+                with ZipFile(root / "report.zip") as individual:
+                    for name in individual.namelist():
+                        archive.write(root / name, f"{folder}/{name}")
+        temporary.replace(archive_path)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return archive_path
 
 
 def revise(state, config, args):
@@ -180,7 +199,8 @@ def main():
     batch = commands.add_parser("batch")
     batch.add_argument("configs", nargs="+")
     batch.add_argument("--catalog-only", action="store_true")
-    for name in ("resume", "check", "replay", "revise", "recertify"):
+    batch.add_argument("--output", help="批次输出目录，完成后生成多学者报告 ZIP")
+    for name in ("resume", "report", "check", "replay", "revise", "recertify"):
         child = commands.add_parser(name)
         child.add_argument("run_dir", nargs="?")
         child.add_argument("--run-id")
@@ -203,7 +223,16 @@ def main():
     try:
         if args.command in {"run", "batch"}:
             if args.command == "batch":
-                jobs = [(read_config(p), None) for p in args.configs]
+                names = [Path(p).stem.removeprefix("sjtu_") for p in args.configs]
+                if len(set(names)) != len(names):
+                    raise ValueError("批次配置文件名称重复")
+                batch_root = Path(args.output) if args.output else Path("runs") / ("batch-" + datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid4().hex[:8])
+                configurations = [read_config(p) for p in args.configs]
+                subjects = {person[k] for cfg in configurations for person in [cfg["scholar"]]
+                            for k in ("openalex_id", "s2_id", "orcid") if person.get(k)}
+                for cfg in configurations:
+                    cfg["identity_exclude_author_ids"] = sorted(subjects | set(cfg.get("identity_exclude_author_ids", [])))
+                jobs = [(cfg, batch_root / name) for name, cfg in zip(names, configurations)]
             else:
                 config = read_config(args.config) if args.config else {}
                 person = config.get("scholar", {})
@@ -222,14 +251,19 @@ def main():
                     config["source"] = "semantic_scholar"
                 jobs = [(config, args.output)]
             failure = False
+            completed = []
             for config, output in jobs:
                 state, config = new_run(config, output)
                 print(state.root.resolve(), flush=True)
                 try:
                     perform(state, config, args.catalog_only)
+                    if not args.catalog_only:
+                        completed.append((state.root.name, state.root))
                 except Unavailable as exc:
                     print(str(exc), file=sys.stderr)
                     failure = True
+            if args.command == "batch" and not failure and not args.catalog_only:
+                print(bundle_batch(batch_root, completed).resolve())
             return int(failure)
         directory = args.run_dir or (str(Path("runs") / args.run_id) if args.run_id else None)
         if not directory:
@@ -237,6 +271,16 @@ def main():
         state, config = open_run(directory)
         if args.command == "resume":
             perform(state, config, args.catalog_only)
+        elif args.command == "report":
+            result = state.get("catalog", "result")
+            if not result:
+                raise ValueError("运行目录尚无候选和证据记录")
+            controller = Controller(state, config, {})
+            write_report(state, result, config, controller.fulltext)
+            verified = check_report(state, result, config, controller.fulltext)
+            state.emit("report-check.json", verified)
+            print(state.root / "report.zip")
+            print(json.dumps(verified, ensure_ascii=False))
         elif args.command == "replay":
             for row in state.records("event"):
                 if not args.task or row["task"] == args.task:

@@ -19,6 +19,7 @@ DEFAULTS = {
     "candidate_rule": "open_then_cited",
     "identity_candidates": 10,
     "identity_min_authors": 10,
+    "identity_exclude_author_ids": [],
     "max_steps": 17,
     "body_max_steps": 24,
     "tool_budget": 380,
@@ -76,6 +77,9 @@ def effective(value):
     person = config.get("scholar", {})
     if not person.get("name"):
         raise ValueError("scholar.name is required")
+    exclusions = config["identity_exclude_author_ids"]
+    if not isinstance(exclusions, list) or any(not isinstance(value, str) or not value.strip() for value in exclusions):
+        raise ValueError("identity_exclude_author_ids must be a list of author identifiers")
     focus = config.get("focus", "")
     if not isinstance(focus, str) or len(focus) > 800:
         raise ValueError("关注问题须为最多 800 字的文本")

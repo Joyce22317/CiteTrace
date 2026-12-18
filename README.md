@@ -159,6 +159,26 @@ python -m citation_audit resume runs/wang-larger
 python -m citation_audit check runs/wang-larger
 ~~~
 
+## 学术影响力调查报告自动生成
+
+完成 `run`、`resume` 或 `batch` 时，系统自动写出与全量调查报告一致的 11 个章节，包括影响力总览、研究方向分布、用途统计、知名学者、论文原声、代表作、案例、引用图谱、核查完整性、可筛选逐篇证据及方法与局限。
+
+```powershell
+python -m citation_audit run --config configs/sjtu_rui_wang.json --output runs/wang-impact
+python -m citation_audit batch configs/sjtu_rui_wang.json configs/sjtu_lu_chen.json configs/sjtu_kai_yu.json --output runs/sjtu-impact
+```
+
+个人报告为对应目录下的 `report.html` 和 `report.zip`，批次报告汇集在 `runs/sjtu-impact/学术影响力调查报告.zip`。ZIP 内保存 HTML、`summary.json`、`quotes.json`、`link-check.json` 和 HTML 引用的本地证据。报告保留作者真实署名，知名学者名单排除调研对象；通过身份验收的作者按作者编号或 ORCID 与本轮施引论文匹配，同一作者的其他真实引用关系可补充到名单。生成时实时检查知名学者的官方来源、作者档案和照片来源，访问失败的官方来源提供已保存的身份依据快照。统计、引句和名单随本次检索及验收结果生成，核查规模由配置决定。
+
+已有运行可以直接重新生成同款报告，无需再次调用模型进行问答：
+
+```powershell
+python -m citation_audit report runs/wang-impact
+python -m citation_audit check runs/wang-impact
+```
+
+网页端调研完成后也提供 HTML 与 ZIP 下载。全量实验的历史样本、归档报告及离线复现见 [2026-12-18 实验](docs/experiments/2026-12-18/README.md)。
+
 扩样复用原运行的检查点，结束后生成对应的 report.html。每篇代表作的候选扫描上限由 candidate_scan 控制，核查上限由 candidates_per_work 控制。规模须纳入原配置的发表年份、引用年份和预算考虑。需要超过现有候选扫描上限时，复制配置并调高 candidate_scan 及相应的工具、网络和模型预算，使用新运行目录。
 
 多位学者的自动汇总使用 scripts/sjtu_batch.py，输入是已扩样的目录。运行过程中使用 sjtu_progress.py 查看各分支任务状态、请求及 Token。批处理逐个校验产物，通过后生成指定汇总 HTML。若运行中断，用原参数启动同一批处理可续跑现有独立目录。等待超时会给出源运行路径。
