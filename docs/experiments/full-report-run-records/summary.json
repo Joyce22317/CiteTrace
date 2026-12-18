@@ -1,0 +1,123 @@
+{
+  "source": "all-branches-1013",
+  "report_edition": "impact-layout-1218",
+  "teachers": {
+    "kai_yu": {
+      "counts": {
+        "pairs": 396,
+        "accepted_body": 396,
+        "events": 10414,
+        "decisions": 669,
+        "actions": 6172,
+        "tool_results": 3874,
+        "verdicts": 422,
+        "model_actions": 1871,
+        "model_tokens": 3842427,
+        "batches": 24,
+        "redactions": 0,
+        "archived_files": 2208,
+        "model_response_snapshots": 1869
+      },
+      "event_kinds": {
+        "cache_hit": 3483,
+        "tool_result": 3874,
+        "skill_applied": 690,
+        "decision": 669,
+        "program_verdict": 422,
+        "identity_scan_completed": 391,
+        "verdict": 422,
+        "independent_evaluation": 412,
+        "portrait_skipped": 39,
+        "model_blocked": 4,
+        "recheck_requested": 2,
+        "evidence_rotation": 2,
+        "action_redirect": 3,
+        "located_stop_review": 1
+      },
+      "action_kinds": {
+        "http": 427,
+        "tool": 3874,
+        "agent_model": 685,
+        "verifier_model": 1186
+      },
+      "archive_sha256": "f7d5a1bf615c196f7aae3a0199c434ff1206891635874d86e258fe6da2ac06df"
+    },
+    "lu_chen": {
+      "counts": {
+        "pairs": 316,
+        "accepted_body": 316,
+        "events": 7950,
+        "decisions": 543,
+        "actions": 4720,
+        "tool_results": 2930,
+        "verdicts": 336,
+        "model_actions": 1451,
+        "model_tokens": 3110205,
+        "batches": 19,
+        "redactions": 0,
+        "archived_files": 1719,
+        "model_response_snapshots": 1450
+      },
+      "event_kinds": {
+        "cache_hit": 2576,
+        "tool_result": 2930,
+        "program_verdict": 336,
+        "identity_scan_completed": 312,
+        "skill_applied": 556,
+        "decision": 543,
+        "verdict": 336,
+        "independent_evaluation": 325,
+        "portrait_skipped": 29,
+        "model_blocked": 2,
+        "recheck_requested": 1,
+        "evidence_rotation": 2,
+        "action_redirect": 2
+      },
+      "action_kinds": {
+        "http": 339,
+        "tool": 2930,
+        "agent_model": 554,
+        "verifier_model": 897
+      },
+      "archive_sha256": "bc8dd1904aaf79a3edde586e4b0815caca6c20f96a40194f04e9f9e4266bfd77"
+    },
+    "rui_wang": {
+      "counts": {
+        "pairs": 301,
+        "accepted_body": 299,
+        "events": 6891,
+        "decisions": 547,
+        "actions": 4045,
+        "tool_results": 2302,
+        "verdicts": 307,
+        "model_actions": 1418,
+        "model_tokens": 3348295,
+        "batches": 18,
+        "redactions": 17,
+        "archived_files": 1671,
+        "model_response_snapshots": 1416
+      },
+      "event_kinds": {
+        "cache_hit": 2120,
+        "tool_result": 2302,
+        "skill_applied": 644,
+        "decision": 547,
+        "program_verdict": 307,
+        "identity_scan_completed": 300,
+        "verdict": 307,
+        "independent_evaluation": 307,
+        "portrait_skipped": 29,
+        "model_blocked": 15,
+        "evidence_rotation": 3,
+        "recheck_requested": 10
+      },
+      "action_kinds": {
+        "http": 325,
+        "tool": 2302,
+        "agent_model": 610,
+        "verifier_model": 808
+      },
+      "archive_sha256": "d66b14fefd9927ef2a4dd1484ed23fdd543abdf89df61722e303a12d892b5ea7"
+    }
+  }
+}
