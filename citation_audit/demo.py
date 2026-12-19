@@ -1,6 +1,7 @@
 """Same-origin demo for the CiteTrace public service."""
 
 from base64 import b64encode
+import gzip
 from hashlib import sha256
 import hmac
 import json
@@ -24,6 +25,24 @@ class DemoHandler(Handler):
         if keyword == 'Content-Security-Policy' and getattr(self, 'archive_scripts', ''):
             value += f'; script-src {self.archive_scripts}'
         super().send_header(keyword, value)
+
+    def end_headers(self):
+        if getattr(self, 'preview_response', False):
+            self.send_header('Vary', 'Accept-Encoding')
+            if self.preview_compressed:
+                self.send_header('Content-Encoding', 'gzip')
+        super().end_headers()
+
+    def send_preview(self, preview):
+        encodings = self.headers.get('Accept-Encoding', '').lower().replace(' ', '').split(',')
+        accepted = any(re.fullmatch(r'gzip(?:;q=(?:1(?:\.0*)?|0\.\d*[1-9]\d*))?', value) for value in encodings)
+        data = json.dumps(preview, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
+        self.preview_response = True
+        self.preview_compressed = accepted
+        try:
+            return self.send(gzip.compress(data, compresslevel=5, mtime=0) if accepted else data)
+        finally:
+            self.preview_response = False
 
     def archived_report(self, data, attachment):
         scripts = re.findall(rb'<script>(.*?)</script>', data, re.DOTALL)
@@ -49,7 +68,7 @@ class DemoHandler(Handler):
             if len(parts) == 5 and parts[1:3] == ['demo', 'samples'] and parts[3] in demo_preview.SAMPLES:
                 key, item = parts[3:]
                 if item == 'preview.json':
-                    return self.send(demo_preview.sample_preview(key))
+                    return self.send_preview(demo_preview.sample_preview(key))
                 if item in {'report.html', 'quotes.json', 'summary.json'}:
                     with ZipFile(demo_preview.ARCHIVE / 'CiteTrace-reports-all-branches-1013.zip') as report:
                         data = report.read(f'{key}/{item}')
@@ -63,7 +82,7 @@ class DemoHandler(Handler):
                     if public_audit.status(run_id).get('status') != 'complete':
                         raise FileNotFoundError
                     root = public_audit.audit_path(run_id) / 'result'
-                    return self.send(demo_preview.live_preview(root, run_id))
+                    return self.send_preview(demo_preview.live_preview(root, run_id))
                 if item == 'report.html' and parse_qs(url.query).get('download') == ['1']:
                     data, _ = public_audit.artifact(run_id, item)
                     return self.send(data, kind='text/html', report=True, attachment='CiteTrace-report.html')
