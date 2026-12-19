@@ -318,7 +318,7 @@ def pair_detail(pair, results, table, mark, external_identity=True):
             finding = presentation(finding, pair.get("evaluation_attribution"), table["evidence"])
             e = table["evidence"][finding["id"]]
             label = "明确肯定" if finding["polarity"] == "positive" else "明确局限"
-            parts.append(f'<details open data-evaluation="{h(pair["id"])}-{index}">'
+            parts.append(f'<details open id="evaluation-{h(pair["id"])}-{index}" data-evaluation="{h(pair["id"])}-{index}">'
                          f'<summary><strong>{label}</strong> · 第 {e["page"]} 页 · <code>{h(finding["id"])}</code></summary>'
                          f'<p class="evaluation-text">{h(finding["text"])}</p>'
                          f'{evidence_excerpt(e | {"quote": finding["quote"]})}'
@@ -358,12 +358,18 @@ def check_report(state, results, config, fulltext, report="report.html", evidenc
     elif published != collect(state, results, config, fulltext):
         raise ValueError("已导出证据表与当前 SQLite 原始记录或离线回查结果不一致")
     soup = BeautifulSoup((state.root / report).read_text(encoding="utf-8"), "html.parser")
-    if soup.select_one('meta[name="citetrace-report-format"][content="impact-v1"]'):
+    report_format = soup.select_one('meta[name="citetrace-report-format"]')
+    version = report_format.get("content") if report_format else None
+    if version in {"impact-v1", "impact-v2"}:
         from .impact_report import SECTIONS
         ids = [node["id"] for node in soup.select("[id]")]
         if len(ids) != len(set(ids)) or any(a["href"][1:] not in ids for a in soup.select('a[href^="#"]')):
             raise ValueError("报告内部证据链接失效或锚点重复")
-        if [node["id"] for node in soup.select("main > section")] != [anchor for anchor, _ in SECTIONS]:
+        expected_sections = [anchor for anchor, _ in SECTIONS] if version == "impact-v2" else [
+            "overview", "distribution", "uses", "authors", "edition", "works",
+            "cases", "network", "coverage", "all14", "decisions",
+        ]
+        if [node["id"] for node in soup.select("main > section")] != expected_sections:
             raise ValueError("报告章节不完整")
         if {node["id"] for node in soup.select(".row14")} != {"full-" + p["id"] for p in published["pairs"]}:
             raise ValueError("报告逐篇引用记录与证据不一致")

@@ -1,22 +1,22 @@
 """Render the full impact-report layout from the current run's evidence table."""
 from collections import Counter, defaultdict
 from pathlib import Path
+import json
+import re
 from base64 import b64encode
 from hashlib import sha256
 
-from .portrait import avatar, cover, frequencies, researcher, topics, TRANSLATIONS
+from .portrait import TRANSLATIONS, avatar, researcher
 from .quotation import presentation
 from .report import CSS, USES_CN, h, link, pair_detail, positive_finding, source_link
-from .report_scholars import author_profile, excluded_author, scholar_index
+from .report_scholars import author_profile, excluded_author, identifier, scholar_index
 from .state import atomic_write
-from .visuals import audit_trace, citation_map, funnel
 
-SECTIONS = [('overview', '学术影响力总览'), ('distribution', '研究方向与学术影响力分布'),
-            ('uses', '全量引用用途分析'), ('authors', '引用论文中的知名学者'),
-            ('edition', '学术评价与论文原声'), ('works', '代表作的学术影响力'),
-            ('cases', '重点学术影响案例'), ('network', '引用关系图谱'),
-            ('coverage', '调查范围与核查完整性'), ('all14', '全量引用记录与逐篇证据'),
-            ('decisions', '调查方法与局限')]
+SECTIONS = [('scope', '调查范围与选文依据'), ('overview', '学术影响力总览'),
+            ('distribution', '研究方向与学术影响力分布'), ('uses', '全量引用用途分析'),
+            ('authors', '引用论文中的知名学者'), ('edition', '学术评价与原文证据'),
+            ('works', '逐篇代表作的影响力'), ('network', '引用关系图谱'),
+            ('all14', '原文证据回查'), ('coverage', '覆盖统计、筛选与局限'), ('decisions', '过程记录')]
 USES = USES_CN | {'missing': '未通过验收', 'comparison': '实验比较', 'unclear': '用途待定'}
 ORDER = (*USES_CN, 'missing')
 SOLID = {'method_adoption', 'resource_reuse', 'extension'}
@@ -24,7 +24,7 @@ DIRECT = {'direct', 'joint', 'comparison'}
 KINDS = {'direct': '直接肯定', 'joint': '共同肯定', 'comparison': '正向实验比较',
          'reported': '原作结果转述', 'table': '综述表格归纳', 'unclear': '评价语义待复核',
          'unreviewed': '评价线索', 'limitation': '局限性评价'}
-COLORS = dict(zip(ORDER, ('#1b766d', '#53a18a', '#9bcab7', '#6d8ba5', '#b4c5d1', '#b99a64', '#ad795f')))
+COLORS = dict(zip(ORDER, ('#a1c394', '#70cbb8', '#bcaffb', '#8baebd', '#687871', '#c5a675', '#c58e84')))
 LAYOUT_CSS = Path(__file__).with_name('impact.css').read_text(encoding='utf-8-sig')
 LAYOUT_JS = Path(__file__).with_name('impact.js').read_text(encoding='utf-8-sig')
 REPORT_SCRIPT_HASH = "'sha256-" + b64encode(sha256(LAYOUT_JS.encode()).digest()).decode() + "'"
@@ -85,7 +85,7 @@ def evaluate_pairs(pairs, table):
     for pair in pairs:
         audit = pair.get('evaluation_attribution') or {}
         reviews = audit.get('quotation_reviews', [])
-        for finding in (pair.get('assessment') or {}).get('findings', []):
+        for index, finding in enumerate((pair.get('assessment') or {}).get('findings', [])):
             shown = presentation(finding, audit, table['evidence'])
             review = next((r for r in reviews if r['id'] == finding['id'] and r['candidate'] == finding['quote']
                            and not r.get('pending_attribution')), None)
@@ -93,6 +93,7 @@ def evaluate_pairs(pairs, table):
             e = table['evidence'][shown['id']]
             item = dict(shown, semantic_kind=kind, pair_id=pair['id'], citing=pair['citing']['title'], target=pair['target']['title'],
                         source_url=e['source_url'], page=e.get('page'), snapshot=e['snapshot'], context=e['context'],
+                        anchor=f'evaluation-{pair["id"]}-{index}',
                         sha256=Path(e['snapshot']).stem)
             quotes.append(item)
             by_pair[pair['id']].append(item)
@@ -112,18 +113,28 @@ def shared_authors(pair):
 
 
 def voice(pair, item, evidence):
-    first = next(iter(pair['citing']['authors']), {}).get('name') or '署名作者'
     return (f'<div class="voice"><div class="flag">{h(KINDS.get(item["semantic_kind"], "评价线索"))}</div>'
-            f'<div class="by">{avatar(first)}<div><strong>{h(first)}</strong><small>第一署名 · 论文团队</small></div></div>'
-            f'<h3>{h(pair["target"]["title"])}</h3><blockquote lang="en">{h(item["quote"])}</blockquote>'
-            f'<p>{h(item["text"])}</p><footer>{pair_link(pair)} · {source_link(evidence[item["id"]])}</footer></div>')
+            f'<h3>{pair_link(pair)}</h3><p class="note">代表作 · {h(pair["target"]["title"])}</p>'
+            f'<blockquote>{h(item["quote"])}</blockquote><p>{h(item["text"])}</p>'
+            f'<footer><a class="evidence-ref" href="#{h(item["anchor"])}">{h(item["id"])}</a> · '
+            f'{source_link(evidence[item["id"]])}</footer></div>')
+
+
+def event_label(key):
+    return {'read_span': '扩读上下文', 'find_open_version': '换公开版本', 'fetch_fulltext': '获取全文',
+            'locate_citation': '定位正文引文', 'lookup_official': '核验官方身份', 'stop': '停止补查',
+            'submit': '提交初判', 'approve': '通过', 'narrow': '收窄结论',
+            'needs_more': '要求补证', 'reject': '拒绝'}.get(key, key or '')
 
 
 def events_for(pair, events):
     parts = []
     names = {'decision': '智能体决策', 'tool_result': '工具返回', 'program_verdict': '程序验收',
              'verdict': '模型裁决', 'identity_scan_completed': '身份扫描完成', 'quotation_review': '引句复核',
-             'independent_evaluation': '独立评价', 'skill_applied': '应用核查规则'}
+             'independent_evaluation': '独立评价', 'skill_applied': '应用核查规则',
+             'action_redirect': '改派动作', 'evidence_rotation': '证据轮换',
+             'actions_exhausted': '可用来源耗尽', 'model_blocked': '模型请求中止',
+             'located_stop_review': '停止前补做验收', 'recheck_requested': '请求重新核查'}
     for role, label in (('body', '正文'), ('identity', '身份')):
         lines = []
         for event in events.get(pair['checks'][role].get('task_id'), []):
@@ -131,14 +142,18 @@ def events_for(pair, events):
                 continue
             data = event.get('data') or {}
             action = data.get('action') or data.get('tool') or data.get('decision') or ''
-            explanation = data.get('reason') or data.get('text') or ''
-            lines.append(f'<li>事件 {event["seq"]} · {names[event["kind"]]} {h(action)}<small>{h(explanation)} {h(data.get("trigger"))}</small></li>')
+            result = data.get('result')
+            error = result.get('error') if isinstance(result, dict) else ''
+            trigger = data.get('trigger') or ''
+            explanation = data.get('reason') or data.get('text') or error or ''
+            lines.append(f'<li>事件 {event["seq"]} · {names[event["kind"]]} {h(event_label(action))}'
+                         f'<small>{h(explanation)} {h(trigger)}</small></li>')
         if lines:
             parts.append(f'<h4>{label}</h4><ol class="event-list">{"".join(lines)}</ol>')
     return '<details><summary>智能体动作与裁决过程</summary>' + ''.join(parts) + '</details>' if parts else ''
 
 
-def author_section(scholars, pairs, uses, images, checks, summary):
+def author_section(scholars, pairs, uses, images, checks, substantial):
     cards, details = [], []
     sorted_scholars = sorted(scholars.items(), key=lambda row: row[1]['author']['name'])
     for i, (key, entry) in enumerate(sorted_scholars, 1):
@@ -156,65 +171,80 @@ def author_section(scholars, pairs, uses, images, checks, summary):
             source = external_link(e["source_url"], "身份依据", checks, e["snapshot"])
             if checks.get(e["source_url"], {}).get("ok"):
                 source += "　" + local_link(e["snapshot"], "保存的原始来源")
-            sources.append(f'<li>{h(e["title"])} · {source}</li>')
+            links = '；'.join(e.get('identity_link') or [])
+            sources.append(f'<li><strong>{h(e["title"])}</strong> · {source} · '
+                           f'<a class="evidence-ref" href="#{h(e["id"])}">{h(e["id"])}</a>'
+                           f'<p>论文署名第 {h(e.get("author_slot"))} 位 · 官方来源第 {h(e.get("official_page", 1))} 页</p>'
+                           f'<p class="note">{h(links or "按已通过验收的署名关联证据匹配")}</p></li>')
         profile = author_profile(author)
         profile_link = external_link(profile, '作者档案', checks) if profile else '<small>未登记独立作者档案</small>'
         hits = [p for p in pairs if p['id'] in entry['pairs']]
+        items = []
+        for pair in hits:
+            ids = {identifier(a.get('id')) for a in pair['citing']['authors'] if a.get('id')}
+            orcids = {identifier(a.get('orcid')) for a in pair['citing']['authors'] if a.get('orcid')}
+            basis = ('作者编号匹配' if identifier(author.get('id')) in ids else
+                     'ORCID 匹配' if identifier(author.get('orcid')) in orcids else '该论文署名已单独核验')
+            badge = '<span class="tag14">有实质正向证据</span>' if pair['id'] in substantial else ''
+            items.append(f'<li>{pair_link(pair)} · {h(USES[uses[pair["id"]]])} · {h(basis)} {badge}</li>')
         details.append(f'<details id="{anchor}"><summary>{h(name)} · {h(titles)} · {len(hits)} 对</summary>'
-                       f'<p>{profile_link}</p><ul>{"".join(sources)}</ul><ul>' + ''.join(
-                           f'<li>{pair_link(p)}　{h(USES[uses[p["id"]]])}</li>' for p in hits) + '</ul></details>')
-    note = (f'知名学者由已验收的头衔证据与作者编号或 ORCID 匹配。调研对象不计入知名引用学者。'
-            f'署名证明参与论文研究，评价归于论文团队。排除双方有共同作者的情况后，署名身份与肯定线索同现 '
-            f'{summary["positive_with_scholar_excluding_shared"]} 对。')
+                       f'<p>{profile_link}</p><h4>身份核验依据</h4><ul class="identity-sources">{"".join(sources)}</ul>'
+                       f'<h4>施引论文与署名匹配</h4><ul class="identity-papers">{"".join(items)}</ul></details>')
+    count = len({p['id'] for p in pairs if p['id'] in substantial and
+                 any(p['id'] in entry['pairs'] for entry in scholars.values()) and not shared_authors(p)})
+    note = (f'排除双方有共同作者的情况后，知名学者署名与实质正向证据同现 {count} 对。'
+            '署名证明参与论文，正文评价归于论文团队。')
     if not cards:
         return '<p>本次尚未核实符合条件的知名引用学者。</p><p class="note">' + note + '</p>'
     return '<div class="people">' + ''.join(cards) + '</div><p class="note">' + note + '</p>' + ''.join(details)
 
 
-def work_sections(results, pairs, uses, membership, scholars, marks):
-    cards, cases, network = [], [], []
+def work_cards(results, pairs, uses, substantial, findings):
+    cards = []
     for i, group in enumerate(results['groups'], 1):
         work = group['representative']
         wid = work['id']
         hits = [p for p in pairs if p['target']['id'] == wid]
         counts = Counter(uses[p['id']] for p in hits)
-        notable = sorted(hits, key=lambda p: (uses[p['id']] not in SOLID, not marks[p['id']][2]))[:2]
-        segments = ''.join(f'<i style="width:{percent(counts[t], len(hits))};background:{COLORS[t]}"></i>' for t in ORDER if counts[t])
-        legend = ''.join(f'<span><i style="background:{COLORS[t]}"></i>{h(USES[t])} {counts[t]}</span>' for t in ORDER if counts[t])
-        previews = ''.join(f'<li><b>{h(USES[uses[p["id"]]])}</b>{pair_link(p)}</li>' for p in notable)
-        cards.append(f'<article class="work-card" id="work-{i}"><small>代表作 {i:02} · {h(work.get("year"))}</small>'
-                     f'<h3>{link(work.get("source_url") or wid, work["title"])}</h3><p>{h(work.get("selection_reason"))} {h(group.get("error"))}</p>'
-                     f'<small>检索 {h(group.get("retrieved"))} 条 · {h(group.get("relation"))}</small>'
-                     f'<div class="mini-stats"><span><b>{len(hits)}</b>引用对</span><span><b>{len(hits)-counts["missing"]}</b>正文验收</span>'
-                     f'<span><b>{sum(counts[t] for t in SOLID)}</b>实质采用／复用／扩展</span></div>'
-                     f'<div class="segments">{segments}</div><div class="legend">{legend}</div><ul class="work-preview">{previews}</ul>'
-                     f'{filter_link("work14", wid, f"查看全部 {len(hits)} 对引用")}</article>')
-        branches = []
-        for p in hits:
-            anchor = 'full-' + p['id']
-            people = [(scholars[key]['author']['name'], anchor) for key in sorted(membership[p['id']])]
-            if not people:
-                people = [(a['name'], anchor) for a in p['citing']['authors'][:2]]
-            branches.append((p['citing']['title'], anchor, people, USES[uses[p['id']]], anchor))
-        if branches:
-            network.append(f'<details class="case-group"><summary>{h(work["title"])} · {len(hits)} 对</summary>'
-                           + citation_map(results['identity']['person']['name'], work['title'], f'work-{i}', branches) + '</details>')
-    for use in ORDER:
-        hits = [p for p in pairs if uses[p['id']] == use]
-        chosen = [p for p in hits if use in SOLID or marks[p['id']][2] or any(
-            f['polarity'] == 'limitation' for f in (p.get('assessment') or {}).get('findings', []))]
-        if use == 'comparison' and len(chosen) < 3:
-            chosen += [p for p in hits if p not in chosen][:3-len(chosen)]
-        if not chosen:
-            continue
-        lines = []
-        for p in chosen:
-            body = p['approved'].get('body')
-            text = body['verdict']['text'] if body else p['checks']['body'].get('reason')
-            lines.append(f'<div class="case-line">{pair_link(p)}<p>{h(text)}</p></div>')
-        cases.append(f'<details class="case-group"><summary>{h(USES[use])} · 全量 {len(hits)} 对 · 重点 {len(chosen)} 对</summary>'
-                     + ''.join(lines) + filter_link('use14', use, '浏览全部该类记录') + '</details>')
-    return '<div class="work-grid">' + ''.join(cards) + '</div>', ''.join(cases), ''.join(network)
+        candidates = sorted((p for p in hits if p['id'] in substantial),
+                            key=lambda p: uses[p['id']] not in SOLID)
+        examples = []
+        for pair in candidates[:2]:
+            approved = pair['approved'].get('body')
+            evaluation = next((q for q in findings[pair['id']] if q['semantic_kind'] in DIRECT), None)
+            if uses[pair['id']] in SOLID and approved:
+                verdict = approved['verdict']
+                label, conclusion = USES[verdict['use']], verdict['text']
+                sources = ' '.join(f'<a class="evidence-ref" href="#{h(eid)}">{h(eid)}</a>' for eid in verdict['ids'])
+            elif evaluation:
+                label, conclusion = KINDS[evaluation['semantic_kind']], evaluation['text']
+                sources = f'<a class="evidence-ref" href="#{h(evaluation["anchor"])}">{h(evaluation["id"])}</a>'
+            elif approved:
+                verdict = approved['verdict']
+                label, conclusion = '明确正面评价', verdict['text']
+                sources = ' '.join(f'<a class="evidence-ref" href="#{h(eid)}">{h(eid)}</a>' for eid in verdict['ids'])
+            else:
+                continue
+            examples.append(f'<li><span class="tag14">{h(label)}</span> {pair_link(pair)}'
+                            f'<p>{h(conclusion)}</p>{sources}</li>')
+        segments = ''.join(f'<i style="width:{percent(counts[t], len(hits))};background:{COLORS[t]}"></i>'
+                           for t in ORDER if counts[t])
+        legend = ''.join(f'<span><i style="background:{COLORS[t]}"></i>{h(USES[t])} {counts[t]}</span>'
+                         for t in ORDER if counts[t])
+        if examples:
+            findings_html = f'<ul class="work-preview">{"".join(examples)}</ul>'
+        elif counts['missing'] == len(hits):
+            findings_html = '<p class="note">本轮尚无已通过用途验收的正文记录。</p>'
+        else:
+            findings_html = '<p class="note">已核查材料中未确认实质正向影响。</p>'
+        cards.append(f'<article class="work-card" id="work-{i}"><p class="note">{h(work.get("year"))}</p>'
+                     f'<h3>{link(work.get("source_url") or wid, work["title"])}</h3>'
+                     f'<p class="note">{h(work.get("selection_reason") or "入选依据见选文记录。")} {h(group.get("error"))}</p>'
+                     f'<p>纳入 <b>{len(hits)}</b> 对 · 正文验收 <b>{len(hits)-counts["missing"]}</b> 对'
+                     f' · 实质正向 <b>{sum(p["id"] in substantial for p in hits)}</b> 对</p>'
+                     f'<div class="segments" aria-hidden="true">{segments}</div><div class="legend">{legend}</div>'
+                     f'{findings_html}{filter_link("work14", wid, f"查看全部 {len(hits)} 对引用")}</article>')
+    return '<div class="work-grid">' + ''.join(cards) + '</div>' if cards else '<p>本轮暂无入选代表作。</p>'
 
 
 def filters(results):
@@ -229,6 +259,192 @@ def filters(results):
               '<div class="filter-actions"><span id="total14" aria-live="polite"></span><button id="reset14">清除筛选</button></div>')
 
 
+def scope_section(results, config, photo):
+    identity = results['identity']
+    person = identity['person']
+    name = person['name']
+    home = identity.get('homepage') or {}
+    profile = link(home.get('url'), '学者主页')
+    if home.get('snapshot'):
+        profile += ' ' + local_link(home['snapshot'], '主页快照')
+
+    def years(key):
+        values = config.get(key) or ()
+        return '–'.join(map(str, values)) or '未记录'
+
+    def rule(key):
+        value = config.get(key)
+        return {'cited': '数据库被引量降序', 'year': '发表年份降序'}.get(value, value or '未记录')
+
+    fixed = bool(config.get('campus_sample'))
+    representative = '按预置论文编号核对署名' if fixed else rule('representative_rule')
+    citing = '按预置施引论文编号核对直接引用关系' if fixed else rule('candidate_rule')
+    fields = [
+        ('代表作年份', years('work_years')), ('施引论文年份', years('citation_years')),
+        ('文献来源', {'openalex': 'OpenAlex', 'semantic_scholar': 'Semantic Scholar'}.get(config.get('source'), config.get('source'))),
+        ('代表作筛选', representative), ('施引论文筛选', citing),
+        ('检索与核查上限', f'发表记录 {config.get("publication_scan", "—")} 条，每篇代表作扫描 {config.get("candidate_scan", "—")} 条、核查 {config.get("candidates_per_work", "—")} 对' if not fixed else f'固定清单，本轮纳入 {len(results["groups"])} 篇代表作'),
+        ('调用预算', ' / '.join(f'{label} {config.get(key, "—")}' for label, key in
+                                  [('网络', 'network_budget'), ('工具', 'tool_budget'), ('模型', 'model_budget')])),
+        ('单任务步数上限', f'正文 {config.get("body_max_steps", config.get("max_steps", "—"))} 步 / 身份 {config.get("max_steps", "—")} 步'),
+    ]
+    rows = ''.join(f'<div><dt>{h(label)}</dt><dd>{h(value)}</dd></div>' for label, value in fields)
+    focus = f'<p class="muted">关注方向 · {h(config["focus"])}</p>' if config.get('focus') else ''
+    return (f'<div class="subject">{avatar(name, photo)}<div><p class="subject-kicker">CiteTrace <span>学术影响力调研</span></p>'
+            f'<h1>{h(name)}</h1><p class="muted">{h(person.get("affiliation") or "机构未登记")} · '
+            f'{h(identity.get("author_id"))}</p><div class="subject-links">{profile}</div></div></div>'
+            f'<dl class="scope-fields">{rows}</dl>{focus}'
+            f'<p class="note">{h(identity.get("rule"))} '
+            f'{local_link("effective-config.json", "运行输入")} · {local_link("catalog.json", "选文记录")}</p>')
+
+
+def topic_chart(id_, title, works, tone):
+    counts = Counter()
+    tagged = 0
+    for work in works:
+        labels = list(dict.fromkeys(t for t in work.get('topics', []) or [] if t))
+        if not labels:
+            continue
+        tagged += 1
+        counts.update(labels)
+    bars = ''.join(f'<li><div><span title="{h(label)}">{h(TRANSLATIONS.get(label, label))}</span>'
+                   f'<strong>{count} 篇</strong></div><div class="track" aria-hidden="true">'
+                   f'<i style="width:{100 * count / max(1, tagged):.2f}%"></i></div></li>'
+                   for label, count in counts.most_common(6))
+    plot = f'<ol>{bars}</ol>' if bars else '<p class="note">本轮未取得数据库主题标签。</p>'
+    return (f'<figure class="topic-chart {tone}" id="{id_}"><figcaption>{h(title)}</figcaption>'
+            f'<p class="note">{tagged} / {len(works)} 篇有主题标签</p>{plot}'
+            '<p class="note">条长按有标签论文数计算。每篇可属于多个主题，展示最多六项。</p></figure>')
+
+
+def graph_section(results, pairs, uses, membership, scholars, explicit):
+    works = [dict(id=g['representative']['id'], title=g['representative']['title']) for g in results['groups']]
+    if not works or not pairs:
+        return '<p>本轮暂无可展示的引用关系。</p>'
+    people = {key: {'name': entry['author']['name'], 'anchor': f'author-{index}'}
+              for index, (key, entry) in enumerate(sorted(scholars.items(), key=lambda row: row[1]['author']['name']), 1)}
+    records = [{'work': p['target']['id'], 'title': p['citing']['title'], 'id': p['id'],
+                'use': uses[p['id']], 'positive': p['id'] in explicit,
+                'people': sorted(membership[p['id']])} for p in pairs]
+    records.sort(key=lambda r: (not bool(r['people']), not r['positive'], r['use'] not in SOLID))
+    data = h(json.dumps({'records': records, 'people': people, 'uses': USES}, ensure_ascii=False))
+    work_options = ''.join(f'<option value="{h(work["id"])}">{h(work["title"])}</option>' for work in works)
+    use_options = ''.join(f'<option value="{h(value)}">{h(label)}</option>' for value, label in USES.items())
+    return (f'<div id="citation-graph" data-content="{data}"><div class="graph-controls">'
+            f'<label>代表作<select id="graph-work">{work_options}</select></label>'
+            '<label>关系<select id="graph-kind"><option value="all">全部用途</option>'
+            '<option value="positive">明确正向评价</option><option value="scholar">已核实知名学者参与</option>'
+            f'{use_options}</select></label></div>'
+            '<div class="graph-legend"><span>代表作 → 施引论文</span><span class="graph-positive">明确正向评价</span>'
+            '<span class="graph-person">已核实署名</span></div>'
+            '<div class="graph-frame"><svg class="graph-edges" aria-hidden="true"></svg><div id="graph-nodes"></div></div>'
+            '<div class="graph-footer"><span id="graph-status" class="note" aria-live="polite"></span>'
+            '<button id="graph-more" type="button" hidden>显示更多</button></div>'
+            '<noscript><p>启用 JavaScript 可筛选图谱。<a href="#all14">查看逐篇证据</a></p></noscript></div>')
+
+
+def coverage_section(results, pairs, uses, substantial, limitations, events):
+    n = len(pairs)
+    body = {p['id']: p['checks']['body'] for p in pairs}
+    counts = Counter()
+    for pid, check in body.items():
+        if uses[pid] != 'missing' and uses[pid] != 'unclear':
+            counts['已核查，未发现实质正向内容'] += pid not in substantial
+        if not check.get('versions'):
+            counts['未取得全文，用途未知'] += 1
+        elif not check.get('located'):
+            counts['取得全文，未定位正文引文'] += 1
+        elif uses[pid] == 'missing':
+            counts['已定位正文，尚未通过用途验收'] += 1
+        if uses[pid] == 'unclear':
+            counts['已验收原文，用途仍待确认'] += 1
+    counts['含局限评价'] = len(limitations)
+    counts['背景提及'] = sum(use == 'background' for use in uses.values())
+    screening = Counter(c['status'] for group in results['groups'] for c in group.get('candidates', []))
+    failed_retrievals = sum(bool(group.get('error')) for group in results['groups'])
+    failures = defaultdict(set)
+    patterns = (
+        ('限流或服务额度', r'429|402|432|限流|额度|too many requests|rate limit|quota'),
+        ('全文下载或连接失败', r'下载|连接|超时|timeout|connect|download|HTTP (?:4\d\d|5\d\d)'),
+        ('全文解析失败', r'解析|扫描件|乱码|提取失败|pdfstream|malformed pdf|no readable text'),
+    )
+    for p in pairs:
+        check = body[p['id']]
+        details = [check.get('reason') or '', *check.get('issues', [])]
+        for event in events.get(check.get('task_id'), []):
+            result = event.get('data', {}).get('result')
+            if isinstance(result, dict) and result.get('error'):
+                details.append(result['error'])
+        for label, pattern in patterns:
+            if any(re.search(pattern, str(detail), re.I) for detail in details):
+                failures[label].add(p['id'])
+    rows = lambda data: ''.join(f'<tr><th scope="row">{h(label)}</th><td>{h(value)}</td></tr>' for label, value in data)
+    flow = [('纳入配对', n), ('取得全文', sum(bool(c.get('versions')) for c in body.values())),
+            ('定位到正文引文', sum(bool(c.get('located')) for c in body.values())),
+            ('正文验收通过', sum(use != 'missing' for use in uses.values()))]
+    stages = ''.join(f'<li><div><span>{h(label)}</span><strong>{count} / {n}</strong></div>'
+                     f'<div class="track" aria-hidden="true"><i style="width:{100 * count / max(1, n):.2f}%"></i></div></li>'
+                     for label, count in flow)
+    screening_rows = rows(sorted(screening.items())) or '<tr><td>本轮无候选筛选明细。</td></tr>'
+    return (f'<div class="coverage-grid"><div class="topic-chart"><h3>调查覆盖漏斗</h3><ol>{stages}</ol>'
+            '<p class="note">分母为实际纳入的引用配对数。</p></div>'
+            f'<div class="metric-panel"><h3>核查状态与引用性质</h3><table class="audit-table"><tbody>{rows(counts.items())}</tbody></table>'
+            '<p class="note">背景提及和局限可能与其他状态重叠。背景或负向比较仅按实际内容记录。</p></div></div>'
+            f'<div class="coverage-grid"><div class="metric-panel"><h3>筛选记录</h3><table class="audit-table"><tbody>{screening_rows}</tbody></table>'
+            f'<p class="note">施引目录检索出错的代表作 {failed_retrievals} 篇 · {local_link("catalog.json", "候选与筛选理由")}</p></div>'
+            f'<div class="metric-panel"><h3>技术限制</h3><table class="audit-table"><tbody>'
+            f'{rows((label, f"{len(failures[label])} 对") for label, _ in patterns)}</tbody></table>'
+            '<p class="note">按正文任务中记录过的错误归类，同一配对可能重复计入。重试成功的配对可进入结论；'
+            '未解决的缺口限制本次覆盖。验收通过率反映核查进度。</p></div></div>')
+
+
+def process_section(state, results, pairs, events, name, evidence_file):
+    example = None
+    best = 0
+    for pair in pairs:
+        for role, check in pair['checks'].items():
+            trace = events.get(check.get('task_id'), [])
+            for i, event in enumerate(trace):
+                data = event['data']
+                action = data.get('action')
+                if event['kind'] != 'decision' or action not in {'read_span', 'find_open_version', 'lookup_official', 'stop', 'submit'}:
+                    continue
+                followup = next((e for e in trace[i + 1:] if e['kind'] == 'verdict'), None)
+                score = 4 if action == 'submit' and followup and followup['data'].get('decision') == 'narrow' else (
+                    3 if action in {'read_span', 'find_open_version', 'lookup_official'} and followup else
+                    2 if action == 'stop' and data.get('reason') else 0)
+                if score > best:
+                    best, example = score, (pair, role, trace, i, followup)
+    case = '<p>本轮暂无可展示的证据触发决策。可查阅运行记录。</p>'
+    if example:
+        pair, role, trace, i, followup = example
+        decision = trace[i]
+        nearby = next((e for e in reversed(trace[:i]) if e['kind'] == 'tool_result'), None)
+        prior = f'事件 {nearby["seq"]} · {event_label(nearby["data"].get("tool"))}' if nearby else '此前已获得的取证记录'
+        decision_data = decision['data']
+        approved = pair['approved'].get(role)
+        outcome = (followup['data'].get('text') or followup['data'].get('reason')) if followup else pair['checks'][role].get('reason')
+        evidence_ids = approved['verdict']['ids'] if approved else []
+        steps = [('中间证据', prior), ('系统动作及理由', f'事件 {decision["seq"]} · {event_label(decision_data.get("action"))}。'
+                 + (decision_data.get('reason') or '未登记理由')),
+                 ('裁决结果', f'事件 {followup["seq"]} · {event_label(followup["data"].get("decision"))}。{outcome or ""}'
+                  if followup else outcome or '尚无通过验收的主张')]
+        references = ' '.join(f'<a class="evidence-ref" href="#{h(eid)}">{h(eid)}</a>' for eid in evidence_ids)
+        case = (f'<div class="decision-card"><h3>证据触发的自主决策</h3><p>{pair_link(pair)}</p><ol>'
+                + ''.join(f'<li><strong>{label}</strong><p>{h(text)}</p></li>' for label, text in steps)
+                + f'</ol>{references}</div>')
+    summaries = ''.join(f'<details class="trace-case" id="trace-{h(pair["id"])}"><summary>{h(pair["citing"]["title"])}</summary>'
+                        f'<p>{pair_link(pair, "返回引用及证据")}</p>{events_for(pair, events)}</details>'
+                        for pair in pairs if any(events.get(c.get('task_id')) for c in pair['checks'].values()))
+    full_logs = [(evidence_file, '证据表 JSON'), (companion(name, 'summary'), '结果汇总'), (companion(name, 'coverage'), '覆盖统计'),
+                 (companion(name, 'link-check'), '链接核查'), ('effective-config.json', '运行输入'),
+                 ('catalog.json', '候选清单'), ('events.json', '决策记录'), ('actions.json', '调用记录'),
+                 ('failures.json', '失败记录'), ('verdicts.json', '裁决记录'), ('revisions.json', '修订理由与记录')]
+    if (state.root / 'original' / 'report.html').is_file():
+        full_logs.append(('original/report.html', '原始系统报告'))
+    detail = f'<details class="trace-list"><summary>展开逐篇过程记录</summary>{summaries}</details>' if summaries else ''
+    return case + detail + '<div class="downloads">' + ''.join(local_link(path, label) for path, label in full_logs) + '</div>'
+
 def render_impact_report(state, results, config, table, events, name, evidence_file, editorial, images, checks):
     pairs = table['pairs']
     by_id = {p['id']: p for p in pairs}
@@ -242,6 +458,10 @@ def render_impact_report(state, results, config, table, events, name, evidence_f
     positive = {p['id'] for p in pairs if any(q['polarity'] == 'positive' for q in findings[p['id']])}
     limitations = {p['id'] for p in pairs if any(q['polarity'] == 'limitation' for q in findings[p['id']])}
     direct = [q for q in quotes if q['semantic_kind'] in DIRECT]
+    explicit = {q['pair_id'] for q in direct}
+    explicit.update(p['id'] for p in pairs if not p.get('assessment') and
+                    (p['approved'].get('body') or {}).get('verdict', {}).get('evaluation') == 'positive')
+    substantial = explicit | {pid for pid, use in uses.items() if use in SOLID}
     pending = {p['id'] for p in pairs if attribution_pending(p)}
     summary = dict(teacher=results['identity']['person']['name'], pairs=n, by_use=dict(counts), body_accepted=n-counts['missing'],
                    independent_evaluations=sum((p.get('assessment') or {}).get('status') in {'confirmed','none','uncertain'} for p in pairs),
@@ -260,13 +480,14 @@ def render_impact_report(state, results, config, table, events, name, evidence_f
     overview += f'<p>本轮系统判定 {solid} 对为方法采用、资源复用或研究扩展，{counts["comparison"]} 对为实验比较，{counts["background"]} 对为背景提及。正文验收率 {percent(report["body_accepted"], n, 2)}。</p>'
     selected_works = [g['representative'] for g in results['groups']]
     citing_works = {p['citing']['id']: p['citing'] for p in pairs}
-    distribution = ('<div class="double">' + topics([{'status':'纳入','work':w} for w in selected_works], note='本轮入选代表作')
-                    + topics([{'status':'纳入','work':w} for w in citing_works.values()], impact=True, note='同一施引论文只计一次') + '</div>')
+    distribution = ('<div class="double">'
+                    + topic_chart('topics', '代表作研究主题', selected_works, 'target-topics')
+                    + topic_chart('impact-topics', '施引论文研究主题', list(citing_works.values()), 'citing-topics') + '</div>')
     usage = metrics([(solid, '采用、复用或扩展', percent(solid, n)), (solid+counts['comparison'], '含实验比较的非背景引用', percent(solid+counts['comparison'], n))])
     for use in ORDER:
-        usage += f'<div class="use-row">{filter_link("use14", use, USES[use])}<span class="track"><i style="width:{100*counts[use]/max(1,n):.2f}%"></i></span><strong>{counts[use]} 对 · {percent(counts[use], n)}</strong></div>'
+        usage += f'<div class="use-row">{filter_link("use14", use, USES[use])}<span class="track"><i style="width:{100*counts[use]/max(1,n):.2f}%;background:{COLORS[use]}"></i></span><strong>{counts[use]} 对 · {percent(counts[use], n)}</strong></div>'
     usage += '<p class="note">引用意图与用途按配对统计。引用用途和评价分别判定。</p>'
-    authors = author_section(scholars, pairs, uses, images, checks, report)
+    authors = author_section(scholars, pairs, uses, images, checks, substantial)
     evaluations = metrics([(len(positive), '肯定线索候选', '按引用对计'), (len({q['pair_id'] for q in direct}), '直接／共同肯定或正向比较', '语义复核'),
                            (len(limitations), '含局限评价', '按引用对计'), (len(pending), '评价归因待复核', '保留复核记录')])
     evaluations += '<h3>肯定评价与正向实验比较</h3>'
@@ -279,20 +500,12 @@ def render_impact_report(state, results, config, table, events, name, evidence_f
         if not items:
             evaluations += '<p>本轮无此类评价记录。</p>'
     evaluations += f'<p class="note">{local_link(companion(name,"quotes"),"原句、上下文与快照索引")}</p>'
-    works, cases, network = work_sections(results, pairs, uses, membership, scholars, marks)
-    slots = [a for p in pairs for a in p['citing']['authors']]
-    matched = sum(bool(a.get('id')) for a in slots)
-    coverage = [("纳入核查",n),("正文验收通过",report['body_accepted']),("正文未验收",counts['missing']),
-                ("独立评价流程已判定",report['independent_evaluations']),("因预算或步数中止",report['budget_stops']),
-                ("正文验收率",percent(report['body_accepted'],n,2)),("登记署名记录",len(slots)),("匹配到作者档案",matched),
-                ("缺少作者编号",len(slots)-matched),("作者档案匹配率",percent(matched,len(slots),2)),
-                ("学者外链访问检查通过",f'{report["links_available"]}/{report["links_checked"]}')]
-    coverage_html = '<table class="audit-table"><tbody>' + ''.join(f'<tr><th scope="row">{h(k)}</th><td>{h(v)}</td></tr>' for k,v in coverage) + '</tbody></table>'
-    coverage_html += funnel([('纳入配对',n),('取得全文',sum(bool(p['checks']['body']['versions']) for p in pairs)),('定位到正文引文',sum(bool(p['checks']['body']['located']) for p in pairs)),('正文验收通过',report['body_accepted'])])
-    coverage_html += '<p class="note">覆盖率衡量本轮核查。分类准确率需独立标注评测。</p>'
+    works = work_cards(results, pairs, uses, substantial, findings)
+    network = graph_section(results, pairs, uses, membership, scholars, explicit)
     events_by_task = defaultdict(list)
     for event in events:
         events_by_task[event.get('task')].append(event)
+    coverage_html = coverage_section(results, pairs, uses, substantial, limitations, events_by_task)
     records = [filters(results)]
     for p in pairs:
         pid = p['id']
@@ -308,39 +521,23 @@ def render_impact_report(state, results, config, table, events, name, evidence_f
         records.append('<details><summary>作者档案与署名顺序</summary><ol>' + ''.join(f'<li>{link(author_profile(a),a["name"])} · {h(", ".join(a.get("affiliations") or []))}</li>' for a in p['citing']['authors']) + '</ol></details>')
         for key in sorted(membership[pid]):
             records.append(f'<p><small>已核实学者署名 · {h(scholars[key]["author"]["name"])}</small></p>')
-        records.append(events_for(p, events_by_task))
+        if any(events_by_task.get(c.get('task_id')) for c in p['checks'].values()):
+            records.append(f'<p><a href="#trace-{h(pid)}">查看这对引用的过程记录 ↗</a></p>')
         identity = p['approved'].get('identity')
         external = not identity or not excluded_author(identity['evidence'][0]['author'],results['identity'],config)
         records.append(pair_detail(p,results,table,marks[pid],external_identity=external)+'</details>')
-    methods = (f'<p>数据源 {h(config["source"])}。代表作年份 {h(config["work_years"])}，施引年份 {h(config["citation_years"])}。'
-               f'代表作按 {h(config["representative_rule"])} 排序，后续作品按 {h(config["candidate_rule"])} 排序。'
-               f'已读取 {len(results["publication_rows"])} 条发表记录，扫描上限 {h(config["publication_scan"])} 条。'
-               f'每篇代表作候选扫描上限 {h(config["candidate_scan"])}，核查上限 {h(config["candidates_per_work"])}。'
-               f'</p><p>HTTP、工具、模型调用预算分别为 {h(config["network_budget"])}、{h(config["tool_budget"])}、{h(config["model_budget"])}。'
-               f'正文最多 {h(config.get("body_max_steps",config["max_steps"]))} 步，身份最多 {h(config["max_steps"])} 步。</p>'
-               f'<p>{h(results["identity"].get("rule"))}。'
-               '正文结论以通过两级验收的实际证据为依据，身份核查限于指定人数、公开官方出处及独立署名关联材料。'
-               '合著成果可能跨老师重复。明确肯定与转述分别展示。</p>')
-    if focus := config.get('focus'):
-        methods += f'<p>关注问题：{h(focus)}</p>'
-    if not (config.get('official_search') or config.get('official_directories')):
-        methods += '<p>本轮缺少配置的官方身份搜索来源，未核实的头衔保留为待核验。</p>'
-    if selection := results.get('acceptance_sample'):
-        methods += f'<p>独立正文验收样本：定向选入 {selection["directed"]} 篇。{local_link("sample-design.json","样本设计")}</p>'
-    methods += audit_trace(events, pairs, USES_CN)
-    methods += '<p>' + '　'.join(local_link(path, label) for path,label in [(companion(name,'summary'),'运行覆盖统计'),(companion(name,'coverage'),'逐代表作核查覆盖'),(companion(name,'link-check'),'学者链接核查结果'),(evidence_file,'结构化证据表'),('catalog.json','候选清单'),('events.json','决策记录'),('actions.json','原始调用索引'),('failures.json','失败记录')]) + '</p>'
-    person = results['identity']['person']
-    _, frequent = frequencies(results['publication_rows'])
-    tags = config.get('work_keywords') or [TRANSLATIONS.get(t,t) for t,_ in frequent[:3]]
-    homepage = results['identity'].get('homepage')
-    credits = (link(homepage['url'],'学者主页') + local_link(homepage['snapshot'],'主页快照')) if homepage else ''
-    if 'target' in images: credits += link(images['target'][1],images['target'][2])
-    heading = cover(person['name'],person.get('affiliation') or '机构未提供',results['identity']['author_id'],'论文引用调研',images.get('target'),tags,credits)
-    nav = '<nav class="report-nav" aria-label="报告导航">' + ''.join(f'<a href="#{anchor}">{label}</a>' for anchor,label in SECTIONS) + '</nav>'
-    # Preserve the former topic anchors in the navigation for saved links.
-    nav = nav.replace('</nav>', '<a href="#topics">学者研究方向</a><a href="#impact-topics">施引论文主题</a></nav>')
-    content = [overview,distribution,usage,authors,evaluations,works,cases or '<p>暂无重点案例。</p>',network or '<p>暂无引用关系。</p>',coverage_html,''.join(records),methods]
-    page = ('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="citetrace-report-format" content="impact-v1">'
-            f'<title>{h(person["name"])} · 学术影响力调查</title><style>{CSS}\n{LAYOUT_CSS}</style></head><body>{heading}{nav}<main>'
-            + ''.join(section(anchor,part) for (anchor,_),part in zip(SECTIONS, content)) + f'</main><script>{LAYOUT_JS}</script></body></html>')
+    process = process_section(state, results, pairs, events_by_task, name, evidence_file)
+    title = h(results['identity']['person']['name'])
+    nav = '<nav class="report-nav" aria-label="报告导航">' + ''.join(
+        f'<a href="#{anchor}">{label}</a>' for anchor, label in SECTIONS) + '<a class="topic-shortcut" href="#topics">代表作主题</a></nav>'
+    content = dict(zip((anchor for anchor, _ in SECTIONS), [
+        scope_section(results, config, images.get('target')), overview, distribution, usage, authors,
+        evaluations, works, network, ''.join(records), coverage_html, process
+    ]))
+    sections = ''.join(section(anchor, content[anchor]) for anchor, _ in SECTIONS[1:])
+    page = ('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<meta name="citetrace-report-format" content="impact-v2">'
+            f'<title>{title} · 学术影响力调查</title><style>{CSS}\n{LAYOUT_CSS}</style></head><body><main>'
+            f'{section("scope", content["scope"])}{nav}{sections}</main><script>{LAYOUT_JS}</script></body></html>')
     atomic_write(state.root/name, page.encode('utf-8'))
