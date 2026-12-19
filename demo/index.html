@@ -86,12 +86,10 @@
           <details class="settings" id="service-settings">
             <summary>模型与数据服务</summary>
             <div class="settings-body">
-              <label>模型服务<select name="service"><option value="sjtu">上海交通大学</option><option value="deepseek">DeepSeek</option><option value="openai">OpenAI</option><option value="minimax">MiniMax 中国</option></select></label>
+              <p class="hint" id="service-note">调查使用上海交通大学模型服务。模型与 OpenAlex 由部署管理员配置。</p>
               <label>常规调研模型<input name="model" maxlength="100" placeholder="使用服务默认值"></label>
               <label>深度复核模型<input name="reasoner_model" maxlength="100" placeholder="使用服务默认值"></label>
-              <label>模型 API Key<input type="password" name="model_key" maxlength="1024" autocomplete="off" placeholder="完整调查所需"></label>
               <label id="demo-code" hidden>Demo 访问码<input type="password" name="demo_code" maxlength="128" autocomplete="off"></label>
-              <label>OpenAlex API Key<input type="password" name="openalex_key" maxlength="1024" autocomplete="off" placeholder="可沿用服务端配置"></label>
               <label>Tavily API Key<input type="password" name="tavily_key" maxlength="1024" autocomplete="off" placeholder="可沿用服务端配置"></label>
             </div>
           </details>

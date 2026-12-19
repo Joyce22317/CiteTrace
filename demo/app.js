@@ -15,7 +15,7 @@ const quoteKinds = {direct: '直接肯定', joint: '共同肯定', comparison: '
 const formatNumber = new Intl.NumberFormat('zh-CN');
 const presetData = new Map();
 const sampleCache = new Map();
-let options = {hosted: false, access_code: false};
+let options = null;
 let activePreview;
 let activeCase;
 let graphLimit = 5;
@@ -71,15 +71,13 @@ function message(text = '', info = false) {
 function settingsChanged() {
   const catalog = fields.mode.value === 'catalog';
   const isOpenAlex = fields.source.value === 'openalex';
-  const serverReady = options.hosted && fields.service.value === 'sjtu' && !$('preset').value;
   $('semantic-id').hidden = isOpenAlex;
   $('openalex-id').hidden = !isOpenAlex;
   $('search-authors').hidden = !isOpenAlex;
-  $('demo-code').hidden = catalog || !serverReady || !options.access_code;
-  fields.model_key.placeholder = serverReady ? '留空可使用服务器模型配置' : '完整调查所需';
+  $('demo-code').hidden = catalog || !options?.access_code;
   form.querySelector('button[type="submit"] span').textContent = catalog ? '检索候选论文' : '开始调查';
   $('run-note').textContent = catalog ? '仅检索使用学术索引，无需模型密钥。'
-    : $('preset').value ? '固定样本按线上预设执行，耗时随样本规模增加。'
+    : $('preset').value ? '固定样本按线上预设执行，需要启用服务端访问码。'
     : '标准范围为 1 篇代表作，每篇最多 2 篇施引论文。';
 }
 
@@ -91,7 +89,12 @@ form.addEventListener('invalid', event => {
 
 async function initializeForm() {
   const [service, presets] = await Promise.allSettled([request('/demo/api/options'), request('/api/presets')]);
-  if (service.status === 'fulfilled') options = service.value;
+  if (service.status === 'fulfilled') {
+    options = service.value;
+    const model = options.hosted ? '交大模型已配置' : '交大模型待管理员配置';
+    const openalex = options.openalex ? 'OpenAlex 已配置' : 'OpenAlex 待管理员配置';
+    $('service-note').textContent = `${model} · ${openalex}`;
+  }
   if (presets.status === 'fulfilled') {
     for (const item of presets.value.items) {
       presetData.set(item.key, item);
@@ -146,6 +149,7 @@ async function showAuthors(institution) {
 $('search-authors').addEventListener('click', async () => {
   const button = $('search-authors');
   if (!fields.name.value.trim() || !fields.affiliation.value.trim()) return message('请先填写姓名和所属机构。');
+  if (options && !options.openalex) return message('服务端尚未配置 OpenAlex。请联系部署管理员。');
   button.disabled = true;
   message();
   const area = $('author-results');
@@ -191,9 +195,15 @@ function makePayload() {
   if (data.work_from > data.work_to || data.cite_from > data.cite_to) throw new Error('起始年份不能晚于结束年份。');
   if (data.publication_scan < data.representatives || data.candidate_scan < data.candidates_per_work) throw new Error('扫描上限应大于或等于对应纳入数。');
   if (data.verifier_reserve >= data.model_budget) throw new Error('验收预留必须小于模型预算。');
-  if (!data.catalog_only && !data.model_key && (!options.hosted || preset || data.service !== 'sjtu')) {
+  if (options && data.source === 'openalex' && !options.openalex) {
+    throw new Error('服务端尚未配置 OpenAlex。请联系部署管理员。');
+  }
+  if (!data.catalog_only && options && !options.hosted) {
+    throw new Error('服务端尚未配置交大模型。请联系部署管理员。');
+  }
+  if (!data.catalog_only && options?.access_code && !data.demo_code?.trim()) {
     $('service-settings').open = true;
-    throw new Error('请填写所选服务的模型 API Key。');
+    throw new Error('请输入 Demo 访问码。');
   }
   return data;
 }
@@ -279,7 +289,7 @@ form.addEventListener('submit', async event => {
   message('正在提交任务…', true);
   try {
     const {id} = await request('/demo/api/audits', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
-    for (const name of ['model_key', 'demo_code', 'tavily_key', 'openalex_key']) fields[name].value = '';
+    for (const name of ['demo_code', 'tavily_key']) fields[name].value = '';
     activeRun = id;
     history.replaceState(null, '', `#audit=${id}`);
     message();

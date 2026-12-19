@@ -59,6 +59,7 @@ class DemoHandler(Handler):
             return self.send((ASSETS / name).read_bytes(), kind=kind)
         if url.path == '/demo/api/options':
             return self.send({'hosted': bool(os.getenv('CITETRACE_DEMO_MODEL_KEY')),
+                              'openalex': bool(os.getenv('OPENALEX_API_KEY')),
                               'access_code': bool(os.getenv('CITETRACE_DEMO_ACCESS_CODE'))})
         parts = url.path.split('/')
         try:
@@ -93,7 +94,7 @@ class DemoHandler(Handler):
         return super().do_GET()
 
     def do_POST(self):
-        if self.path != '/demo/api/audits':
+        if self.path not in {'/demo/api/audits', '/api/audits'}:
             return super().do_POST()
         origin = self.headers.get('Origin')
         host = self.headers.get('Host', '')
@@ -108,21 +109,26 @@ class DemoHandler(Handler):
             data = json.loads(self.rfile.read(length))
             if not isinstance(data, dict):
                 raise ValueError('请提交调查配置。')
+            data.pop('model_key', None)
+            data.pop('openalex_key', None)
             code = data.pop('demo_code', '')
-            model_key = os.getenv('CITETRACE_DEMO_MODEL_KEY', '')
-            if data.get('catalog_only') is not True and not data.get('model_key') and model_key:
+            data['service'] = 'sjtu'
+            if data.get('source') == 'openalex' and not os.getenv('OPENALEX_API_KEY'):
+                return self.send({'error': '服务端尚未配置 OpenAlex。请联系部署管理员。'}, 503)
+            if data.get('catalog_only') is not True:
+                model_key = os.getenv('CITETRACE_DEMO_MODEL_KEY', '')
+                if not model_key:
+                    return self.send({'error': '服务端尚未配置交大模型。请联系部署管理员。'}, 503)
                 access = os.getenv('CITETRACE_DEMO_ACCESS_CODE', '')
                 if access and (not isinstance(code, str) or not hmac.compare_digest(access.encode(), code.encode())):
-                    return self.send({'error': '请输入 Demo 访问码，或填写自己的模型 API Key。'}, 403)
-                if data.get('service') != 'sjtu':
-                    raise ValueError('服务器模型凭据适用于上海交通大学模型服务。')
-                if data.get('campus_sample') or data.get('representatives') != 1 or data.get('candidates_per_work') not in (1, 2):
-                    raise ValueError('服务器模型凭据适用于 1 篇代表作、最多 2 篇施引论文。固定样本请使用自己的模型密钥。')
+                    return self.send({'error': '请输入有效的 Demo 访问码。'}, 403)
+                data['model_key'] = model_key
                 limits = {'network_budget': 120, 'tool_budget': 100, 'model_budget': 50, 'max_steps': 16,
-                          'publication_scan': 70, 'candidate_scan': 35}
-                if any(type(data.get(k)) is int and data[k] > value for k, value in limits.items()):
-                    raise ValueError('增加扫描或调用预算时，请填写自己的模型密钥。')
-                data.update(model_key=model_key, model='', reasoner_model='')
+                          'publication_scan': 70, 'candidate_scan': 35, 'representatives': 1,
+                          'candidates_per_work': 2}
+                if not access and (data.get('campus_sample') or any(
+                        type(data.get(k)) is int and data[k] > value for k, value in limits.items())):
+                    raise ValueError('公开 Demo 运行标准小样本。固定样本与扩样需要启用服务端访问码。')
             return self.send({'id': public_audit.start(data)}, 202)
         except (ValueError, UnicodeError) as exc:
             return self.send({'error': str(exc)}, 400)

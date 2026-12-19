@@ -9,7 +9,7 @@ python -m pip install -r requirements.txt
 python -m citation_audit.demo
 ```
 
-本地地址为 `http://127.0.0.1:8766/`。默认界面支持自行提供模型和检索密钥。实时调查有完整模式与仅检索模式，后者只生成候选目录。服务每实例同一时间运行一个调查，结果最多可访问 24 小时。
+本地地址为 `http://127.0.0.1:8766/`。运行实时调查前，在启动服务的环境配置所需的模型和检索密钥。仅检索模式只生成候选目录，使用 OpenAlex 时仅需配置 OpenAlex。服务每实例同一时间运行一个调查，结果最多可访问 24 小时。
 
 ## Render 配置
 
@@ -19,9 +19,9 @@ python -m citation_audit.demo
 
 | 变量 | 用途 |
 | --- | --- |
-| `CITETRACE_DEMO_MODEL_KEY` | 可选。提供服务端交大模型密钥。模型地址为 `https://models.sjtu.edu.cn/api/v1`，默认 `deepseek-chat` 和 `deepseek-reasoner`。服务端凭据用于标准小样本。 |
-| `CITETRACE_DEMO_ACCESS_CODE` | 可选。为服务端模型凭据配置共享访问码。访问码启用后，用户可以输入访问码，或使用自己的模型密钥。 |
-| `OPENALEX_API_KEY` | 供服务端检索及调查。也可在发起单次调查时提交自己的密钥。 |
+| `CITETRACE_DEMO_MODEL_KEY` | 完整调查所需的交大模型密钥。模型地址为 `https://models.sjtu.edu.cn/api/v1`，默认 `deepseek-chat` 和 `deepseek-reasoner`。 |
+| `CITETRACE_DEMO_ACCESS_CODE` | 选填。启用后，完整调查需填写访问码，同时允许扩样和复跑固定样本。公开 Demo 使用标准小样本。 |
+| `OPENALEX_API_KEY` | 使用 OpenAlex 检索作者、候选论文或发起调查时所需的服务端密钥。 |
 | `TAVILY_API_KEY` | 可选，供施引作者的官方身份取证。 |
 
-密钥与访问码填写在 Render 环境配置中。网页在任务提交成功后清空凭据输入框。 [Render 环境变量](https://render.com/docs/configure-environment-variables)
+模型和 OpenAlex 密钥仅从运行环境读取。历史样例和报告下载无需配置密钥。 [Render 环境变量](https://render.com/docs/configure-environment-variables)
