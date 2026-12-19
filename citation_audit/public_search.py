@@ -17,6 +17,8 @@ from .portrait import PRESETS, linked_photo, course_photo, course_profiles
 from .catalog import OA, institution_query, name_keys, name_variants, normalized as compact
 
 ASSETS = Path(__file__).resolve().parents[1] / "scripts"
+PRODUCTION_HOST = "citetrace.onrender.com"
+DEMO_HOME = "https://citetrace-demo.onrender.com/"
 UPSTREAM_SLOTS = BoundedSemaphore(4)
 WORK_FIELDS = "id,display_name,publication_year,cited_by_count,primary_location"
 
@@ -234,7 +236,14 @@ class Handler(BaseHTTPRequestHandler):
             url = urlsplit(self.path)
             if url.path == "/healthz":
                 return self.send({"status": "ok"})
-            if url.path == "/":
+            if url.path == "/" and PRODUCTION_HOST in (self.headers.get("Host"), os.getenv("RENDER_EXTERNAL_HOSTNAME")):
+                self.send_response(302)
+                self.send_header("Location", DEMO_HOME)
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if url.path in {"/", "/legacy"}:
                 return self.send((ASSETS / "public_ui.html").read_bytes(), kind="text/html")
             if url.path == "/samples/lu-chen-95.csv":
                 return self.send((ASSETS.parent / "docs/samples/lu-chen-95.csv").read_bytes(),
