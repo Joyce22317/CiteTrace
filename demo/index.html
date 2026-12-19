@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
   <meta name="description" content="从论文原文、参考文献与作者署名核查学术影响。">
   <title>CiteTrace · 学术影响力证据台</title>
   <link rel="stylesheet" href="/demo/style.css">
@@ -23,20 +24,30 @@
         <h1 id="hero-title">追踪<span>学术影响</span></h1>
         <p class="hero-description">从代表作出发，核查后来者如何采用、扩展和评价研究成果。每项结论都可回到论文原文与出处。</p>
       </div>
-      <div class="hero-samples" aria-label="历史报告样例">
-        <p class="field-heading">查看历史全量报告</p>
-        <div class="sample-buttons">
-          <button type="button" data-sample="lu_chen" aria-pressed="true">陈露 <span aria-hidden="true">↗</span></button>
-          <button type="button" data-sample="rui_wang" aria-pressed="false">王瑞 <span aria-hidden="true">↗</span></button>
-          <button type="button" data-sample="kai_yu" aria-pressed="false">俞凯 <span aria-hidden="true">↗</span></button>
-        </div>
-      </div>
     </section>
 
     <div class="workspace">
       <section class="panel query-panel" id="investigate" aria-labelledby="form-title">
         <div class="panel-heading"><span class="eyebrow">INVESTIGATE</span><h2 id="form-title">发起调查</h2></div>
+        <div class="sample-shortcuts" aria-labelledby="sample-title">
+          <p class="field-heading" id="sample-title">查看历史报告</p>
+          <div class="sample-buttons">
+            <button type="button" data-sample="rui_wang" aria-pressed="false">王瑞 <span aria-hidden="true">↗</span></button>
+            <button type="button" data-sample="lu_chen" aria-pressed="true">陈露 <span aria-hidden="true">↗</span></button>
+            <button type="button" data-sample="kai_yu" aria-pressed="false">俞凯 <span aria-hidden="true">↗</span></button>
+          </div>
+        </div>
         <form id="audit-form">
+          <div>
+            <p class="field-heading" id="preset-title">调查预设</p>
+            <div class="preset-switch" role="group" aria-labelledby="preset-title">
+              <button type="button" data-preset="" aria-pressed="true">自定义</button>
+              <button type="button" data-preset="rui-wang" aria-pressed="false" disabled>王瑞</button>
+              <button type="button" data-preset="lu-chen" aria-pressed="false" disabled>陈露</button>
+              <button type="button" data-preset="kai-yu" aria-pressed="false" disabled>俞凯</button>
+            </div>
+          </div>
+          <p id="preset-note" class="hint" hidden></p>
           <div class="required-fields" aria-label="必填项">
             <fieldset class="input-group">
               <legend>目标学者 <span class="required">*</span></legend>
@@ -101,10 +112,8 @@
               <label class="mode-option"><input type="radio" name="mode" value="full" checked><span>完整调查</span></label>
               <label class="mode-option"><input type="radio" name="mode" value="catalog"><span>仅检索</span></label>
             </fieldset>
-            <label>复跑老师固定样本<select id="preset"><option value="">自定义调查</option></select></label>
             <label id="demo-code" hidden>Demo 访问码<input type="password" name="demo_code" maxlength="128" autocomplete="off"></label>
           </div>
-          <p id="preset-note" class="hint" hidden></p>
           <details class="settings" id="service-settings">
             <summary>模型与数据服务</summary>
             <div class="settings-body">

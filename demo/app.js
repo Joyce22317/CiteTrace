@@ -15,7 +15,9 @@ const uses = {method_adoption: '方法采用', resource_reuse: '资源复用', e
 const quoteKinds = {direct: '直接肯定', joint: '共同肯定', comparison: '正向实验比较'};
 const formatNumber = new Intl.NumberFormat('zh-CN');
 const presetData = new Map();
+const presetButtons = [...form.querySelectorAll('[data-preset]')];
 const sampleCache = new Map();
+let activePreset = '';
 let options = null;
 let activePreview;
 let activeCase;
@@ -78,7 +80,7 @@ function settingsChanged() {
   $('demo-code').hidden = catalog || !options?.access_code;
   form.querySelector('button[type="submit"] span').textContent = catalog ? '检索候选论文' : '开始调查';
   $('run-note').textContent = catalog ? '仅检索使用学术索引，无需模型密钥。'
-    : $('preset').value ? '固定样本按线上预设执行，需要启用服务端访问码。'
+    : activePreset ? '固定样本按线上预设执行，需要启用服务端访问码。'
     : '标准范围为 1 篇代表作，每篇最多 2 篇施引论文。';
 }
 
@@ -99,14 +101,17 @@ async function initializeForm() {
   if (presets.status === 'fulfilled') {
     for (const item of presets.value.items) {
       presetData.set(item.key, item);
-      $('preset').add(new Option(`${item.aliases[0]} · ${item.plan.representatives} 篇代表作`, item.key));
     }
+    for (const button of presetButtons) button.disabled = Boolean(button.dataset.preset && !presetData.has(button.dataset.preset));
   }
   settingsChanged();
 }
 
-function applyPreset() {
-  const preset = presetData.get($('preset').value);
+function applyPreset(key) {
+  const preset = presetData.get(key);
+  if (key && !preset) return;
+  activePreset = key;
+  for (const button of presetButtons) button.setAttribute('aria-pressed', String(button.dataset.preset === key));
   if (preset) {
     fields.name.value = preset.aliases[0];
     fields.affiliation.value = preset.affiliation;
@@ -123,7 +128,7 @@ function applyPreset() {
   for (const field of [...locked, 'source', 'name', 'author_id']) fields[field].disabled = Boolean(preset);
   settingsChanged();
 }
-$('preset').addEventListener('change', applyPreset);
+for (const button of presetButtons) button.addEventListener('click', () => applyPreset(button.dataset.preset));
 
 function query(path, params) { return `${path}?${new URLSearchParams(params)}`; }
 
@@ -175,7 +180,7 @@ $('search-authors').addEventListener('click', async () => {
 });
 
 function makePayload() {
-  const preset = presetData.get($('preset').value);
+  const preset = presetData.get(activePreset);
   const data = Object.fromEntries(new FormData(form));
   delete data.mode;
   for (const input of numbers) data[input.name] = input.valueAsNumber;
