@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="从论文原文、参考文献与作者署名核查学术影响。">
+  <title>CiteTrace · 学术影响力证据台</title>
+  <link rel="stylesheet" href="/demo/style.css">
+  <script defer src="/demo/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/demo" aria-label="CiteTrace 首页"><span class="brand-mark" aria-hidden="true"></span>CiteTrace</a>
+      <nav aria-label="页面导航"><a href="#investigate">发起调查</a><a href="#results">报告预览</a><a class="repo" href="https://github.com/Joyce22317/CiteTrace" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a></nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <p class="eyebrow"><span class="signal"></span> 引用证据工作台</p>
+        <h1 id="hero-title">追踪<span>学术影响</span></h1>
+        <p class="hero-description">从代表作出发，核查后来者如何采用、扩展和评价研究成果。每项结论都可回到论文原文与出处。</p>
+      </div>
+      <div class="hero-samples" aria-label="历史报告样例">
+        <p class="field-heading">查看历史全量报告</p>
+        <div class="sample-buttons">
+          <button type="button" data-sample="lu_chen" aria-pressed="true">陈露 <span aria-hidden="true">↗</span></button>
+          <button type="button" data-sample="rui_wang" aria-pressed="false">王瑞 <span aria-hidden="true">↗</span></button>
+          <button type="button" data-sample="kai_yu" aria-pressed="false">俞凯 <span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <aside class="panel query-panel" id="investigate" aria-labelledby="form-title">
+        <div class="panel-heading"><span class="eyebrow">INVESTIGATE</span><h2 id="form-title">发起调查</h2></div>
+        <form id="audit-form">
+          <label>学者姓名 <span class="required">*</span><input name="name" required maxlength="160" placeholder="例如 陈露" autocomplete="off"></label>
+          <label>所属机构<input name="affiliation" maxlength="160" placeholder="例如 上海交通大学" autocomplete="off"></label>
+          <button type="button" id="search-authors" class="button quiet small">检索作者候选 <span aria-hidden="true">↗</span></button>
+          <div id="author-results" class="author-results" hidden></div>
+          <fieldset class="mode-field"><legend>运行模式</legend>
+            <label class="mode-option"><input type="radio" name="mode" value="full" checked><span>完整调查</span></label>
+            <label class="mode-option"><input type="radio" name="mode" value="catalog"><span>仅检索</span></label>
+          </fieldset>
+          <details class="settings" id="identity-settings">
+            <summary>身份与文献来源</summary>
+            <div class="settings-body">
+              <label>文献来源<select name="source"><option value="openalex">OpenAlex</option><option value="semantic_scholar">Semantic Scholar</option></select></label>
+              <label>论文署名<input name="author_name" maxlength="160" placeholder="选填"></label>
+              <label>个人或学术主页<input type="url" name="homepage" maxlength="400" placeholder="https://"></label>
+              <label>ORCID<input name="orcid" maxlength="45" placeholder="选填"></label>
+              <label id="openalex-id">OpenAlex 作者 ID<input name="author_id" maxlength="45" placeholder="如 A5043098653"></label>
+              <label id="semantic-id" hidden>Semantic Scholar 作者 ID<input name="s2_id" maxlength="20" inputmode="numeric" placeholder="纯数字"></label>
+              <label>复跑老师固定样本<select id="preset"><option value="">自定义调查</option></select></label>
+              <p id="preset-note" class="hint" hidden></p>
+            </div>
+          </details>
+          <details class="settings" id="scope-settings">
+            <summary>筛选范围与运行预算</summary>
+            <div class="settings-body">
+              <label>代表作排序<select name="representative_rule"><option value="most_cited">被引量优先</option><option value="recent">发表时间优先</option></select></label>
+              <label>施引候选排序<select name="candidate_rule"><option value="open_then_cited">开放全文优先，再按被引量</option><option value="most_cited">被引量优先</option><option value="recent">发表时间优先</option></select></label>
+              <div class="field-grid">
+                <label>代表作起年<input type="number" name="work_from" value="2015" min="1800" max="2100" required></label>
+                <label>代表作止年<input type="number" name="work_to" min="1800" max="2100" required></label>
+                <label>引文起年<input type="number" name="cite_from" value="2015" min="1800" max="2100" required></label>
+                <label>引文止年<input type="number" name="cite_to" min="1800" max="2100" required></label>
+                <label>代表作数量<input type="number" name="representatives" value="1" min="1" required></label>
+                <label>每篇纳入数<input type="number" name="candidates_per_work" value="2" min="1" required></label>
+                <label>发表扫描上限<input type="number" name="publication_scan" value="70" min="1" required></label>
+                <label>引文扫描上限<input type="number" name="candidate_scan" value="35" min="1" required></label>
+                <label>HTTP 预算<input type="number" name="network_budget" value="120" min="10" required></label>
+                <label>工具预算<input type="number" name="tool_budget" value="100" min="8" required></label>
+                <label>模型预算<input type="number" name="model_budget" value="50" min="8" required></label>
+                <label>验收预留<input type="number" name="verifier_reserve" value="12" min="1" required></label>
+                <label>补查步数<input type="number" name="max_steps" value="16" min="3" required></label>
+              </div>
+              <label>代表作研究词<input name="work_keywords" maxlength="400" placeholder="逗号分隔"></label>
+              <label>施引候选优先词<input name="candidate_keywords" maxlength="400" placeholder="逗号分隔"></label>
+              <label>关注问题<textarea name="focus" maxlength="800" rows="2" placeholder="例如 后续研究实际使用了哪些数据集？"></textarea></label>
+            </div>
+          </details>
+          <details class="settings" id="service-settings">
+            <summary>模型与数据服务</summary>
+            <div class="settings-body">
+              <label>模型服务<select name="service"><option value="sjtu">上海交通大学</option><option value="deepseek">DeepSeek</option><option value="openai">OpenAI</option><option value="minimax">MiniMax 中国</option></select></label>
+              <label>常规调研模型<input name="model" maxlength="100" placeholder="使用服务默认值"></label>
+              <label>深度复核模型<input name="reasoner_model" maxlength="100" placeholder="使用服务默认值"></label>
+              <label>模型 API Key<input type="password" name="model_key" maxlength="1024" autocomplete="off" placeholder="完整调查所需"></label>
+              <label id="demo-code" hidden>Demo 访问码<input type="password" name="demo_code" maxlength="128" autocomplete="off"></label>
+              <label>OpenAlex API Key<input type="password" name="openalex_key" maxlength="1024" autocomplete="off" placeholder="可沿用服务端配置"></label>
+              <label>Tavily API Key<input type="password" name="tavily_key" maxlength="1024" autocomplete="off" placeholder="可沿用服务端配置"></label>
+            </div>
+          </details>
+          <button type="submit" class="button primary start"><span>开始调查</span><span aria-hidden="true">↗</span></button>
+          <p id="run-note" class="hint">标准范围为 1 篇代表作，每篇最多 2 篇施引论文。</p>
+          <p id="form-message" class="message" aria-live="polite" hidden></p>
+        </form>
+      </aside>
+
+      <div class="results" id="results">
+        <section class="panel run-state" id="run-state" aria-live="polite" hidden></section>
+        <section class="panel overview" id="overview" aria-labelledby="result-title">
+          <div class="overview-head">
+            <div><div class="eyebrow" id="result-mode"><span class="signal"></span> 历史报告</div><h2 id="result-title">正在读取报告</h2><p class="muted" id="result-meta"></p></div>
+            <div class="report-links" id="report-links"></div>
+          </div>
+          <div id="metrics" class="metrics" aria-label="学术影响力总览"></div>
+        </section>
+        <section class="panel catalog" id="catalog" hidden><div class="panel-heading"><h2>代表作与候选论文</h2></div><div id="catalog-items"></div></section>
+        <section class="panel graph-panel" id="graph-panel" hidden>
+          <div class="section-head"><div><p class="eyebrow">CITATION MAP</p><h2>引用关系图谱</h2></div><div id="graph-legend" class="legend"><span><i class="lime"></i>正向评价</span><span><i class="cyan"></i>引用用途</span><span><i class="violet"></i>已核实署名</span></div></div>
+          <div class="graph-filters"><label>代表作<select id="work-filter" aria-label="按代表作过滤"></select></label><label>关系<select id="relation-filter" aria-label="按引用关系过滤"><option value="all">全部关系</option><option value="positive">正向评价</option><option value="scholar">已核实署名</option><option value="method_adoption">方法采用</option><option value="resource_reuse">资源复用</option><option value="extension">研究扩展</option><option value="comparison">实验比较</option></select></label></div>
+          <div class="graph" id="graph"><canvas id="edges" aria-hidden="true"></canvas><div id="graph-nodes" class="graph-nodes"></div></div>
+          <div class="graph-footer"><p class="hint" id="graph-status"></p><button type="button" class="button quiet small" id="graph-more" hidden>展开更多关系 <span aria-hidden="true">↓</span></button></div>
+          <div id="graph-detail" hidden></div>
+        </section>
+        <section class="panel list-panel" id="scholar-panel" hidden><div class="section-head"><div><p class="eyebrow">VERIFIED AUTHORS</p><h2>引用论文中的知名学者</h2></div><span class="count-label" id="scholar-count"></span></div><div id="scholar-list" class="scholar-list"></div></section>
+        <section class="panel list-panel" id="quote-panel" hidden><div class="section-head"><div><p class="eyebrow">SOURCE QUOTATIONS</p><h2>学术评价与论文原声</h2></div><span class="count-label" id="quote-count"></span></div><div id="quote-list" class="quote-list"></div></section>
+      </div>
+    </div>
+  </main>
+  <footer class="container footer"><span>CiteTrace</span><span>本页展示本轮样本的验收与证据覆盖。学术评价归于施引论文团队。</span></footer>
+</body>
+</html>

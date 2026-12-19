@@ -1,0 +1,558 @@
+'use strict';
+
+const $ = id => document.getElementById(id);
+const form = $('audit-form');
+const fields = form.elements;
+const numbers = [...form.querySelectorAll('input[type="number"]')];
+const year = new Date().getFullYear();
+fields.work_to.value = fields.cite_to.value = year;
+const defaults = Object.fromEntries(numbers.map(input => [input.name, input.value]));
+const locked = ['representatives', 'candidates_per_work', 'publication_scan', 'candidate_scan'];
+const editablePlan = ['network_budget', 'tool_budget', 'model_budget', 'verifier_reserve', 'max_steps'];
+const uses = {method_adoption: '方法采用', resource_reuse: '资源复用', extension: '研究扩展',
+  comparison: '实验比较', background: '背景提及', unclear: '用途待核', missing: '未通过正文验收'};
+const quoteKinds = {direct: '直接肯定', joint: '共同肯定', comparison: '正向实验比较'};
+const formatNumber = new Intl.NumberFormat('zh-CN');
+const presetData = new Map();
+const sampleCache = new Map();
+let options = {hosted: false, access_code: false};
+let activePreview;
+let activeCase;
+let graphLimit = 5;
+let reportVersion = 0;
+let activeRun;
+let submitted = false;
+
+function node(tag, text, className) {
+  const element = document.createElement(tag);
+  if (text !== undefined && text !== null) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+
+function link(url, label, className, external = false) {
+  if (!url) return null;
+  let destination;
+  try { destination = new URL(url, location.origin); } catch { return null; }
+  if (!['https:', 'http:'].includes(destination.protocol)) return null;
+  const anchor = node('a', label, className);
+  anchor.href = destination.href;
+  if (external || destination.origin !== location.origin) {
+    anchor.target = '_blank';
+    anchor.rel = 'noopener noreferrer';
+  }
+  return anchor;
+}
+
+function links(items) {
+  const row = node('div', null, 'record-links');
+  row.append(...items.filter(Boolean));
+  return row;
+}
+
+async function request(path, init) {
+  const response = await fetch(path, init);
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = new Error(data?.error || `请求未完成（HTTP ${response.status}）。`);
+    error.status = response.status;
+    throw error;
+  }
+  if (!data) throw new Error('服务未返回可读数据。');
+  return data;
+}
+
+function message(text = '', info = false) {
+  $('form-message').textContent = text;
+  $('form-message').classList.toggle('info', info);
+  $('form-message').hidden = !text;
+}
+
+function settingsChanged() {
+  const catalog = fields.mode.value === 'catalog';
+  const isOpenAlex = fields.source.value === 'openalex';
+  const serverReady = options.hosted && fields.service.value === 'sjtu' && !$('preset').value;
+  $('semantic-id').hidden = isOpenAlex;
+  $('openalex-id').hidden = !isOpenAlex;
+  $('search-authors').hidden = !isOpenAlex;
+  $('demo-code').hidden = catalog || !serverReady || !options.access_code;
+  fields.model_key.placeholder = serverReady ? '留空可使用服务器模型配置' : '完整调查所需';
+  form.querySelector('button[type="submit"] span').textContent = catalog ? '检索候选论文' : '开始调查';
+  $('run-note').textContent = catalog ? '仅检索使用学术索引，无需模型密钥。'
+    : $('preset').value ? '固定样本按线上预设执行，耗时随样本规模增加。'
+    : '标准范围为 1 篇代表作，每篇最多 2 篇施引论文。';
+}
+
+form.addEventListener('change', settingsChanged);
+form.addEventListener('invalid', event => {
+  const panel = event.target.closest('details');
+  if (panel) panel.open = true;
+}, true);
+
+async function initializeForm() {
+  const [service, presets] = await Promise.allSettled([request('/demo/api/options'), request('/api/presets')]);
+  if (service.status === 'fulfilled') options = service.value;
+  if (presets.status === 'fulfilled') {
+    for (const item of presets.value.items) {
+      presetData.set(item.key, item);
+      $('preset').add(new Option(`${item.name} · ${item.plan.representatives} 篇代表作`, item.key));
+    }
+  }
+  settingsChanged();
+}
+
+function applyPreset() {
+  const preset = presetData.get($('preset').value);
+  if (preset) {
+    fields.name.value = preset.name;
+    fields.affiliation.value = preset.affiliation;
+    fields.author_name.value = preset.aliases?.[0] || '';
+    fields.homepage.value = preset.homepage || '';
+    fields.orcid.value = '';
+    fields.source.value = 'openalex';
+    fields.author_id.value = preset.openalex_id;
+    fields.work_keywords.value = Array.isArray(preset.work_keywords) ? preset.work_keywords.join('，') : preset.work_keywords || '';
+    fields.focus.value = preset.focus || '';
+    $('preset-note').textContent = `${preset.plan.representatives} 篇代表作，每篇最多 ${preset.plan.candidates_per_work} 篇施引论文。`;
+  }
+  $('preset-note').hidden = !preset;
+  for (const field of [...locked, ...editablePlan]) fields[field].value = preset?.plan?.[field] ?? defaults[field];
+  for (const field of [...locked, 'source', 'name', 'author_id']) fields[field].disabled = Boolean(preset);
+  settingsChanged();
+}
+$('preset').addEventListener('change', applyPreset);
+
+function query(path, params) { return `${path}?${new URLSearchParams(params)}`; }
+
+async function showAuthors(institution) {
+  const area = $('author-results');
+  const name = fields.name.value.trim();
+  const alias = fields.author_name.value.trim();
+  const response = await request(query('/api/authors', {name, institution: institution.id, ...(alias ? {alias} : {})}));
+  const candidates = response.items.map(author => {
+    const button = node('button', `${author.name} · ${author.id}${author.years?.length ? ` · ${author.years.at(-1)}` : ''}`, 'button quiet small');
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      fields.author_id.value = author.id;
+      fields.author_name.value = author.name;
+      if (author.orcid) fields.orcid.value = author.orcid;
+      area.replaceChildren(node('p', `已选择 ${author.name}（${author.id}）`, 'hint'));
+    });
+    return button;
+  });
+  area.replaceChildren(...(candidates.length ? candidates : [node('p', '未找到匹配的作者，可补充论文署名或作者 ID。', 'hint')]));
+}
+
+$('search-authors').addEventListener('click', async () => {
+  const button = $('search-authors');
+  if (!fields.name.value.trim() || !fields.affiliation.value.trim()) return message('请先填写姓名和所属机构。');
+  button.disabled = true;
+  message();
+  const area = $('author-results');
+  area.hidden = false;
+  area.replaceChildren(node('p', '正在查找机构与作者…', 'hint'));
+  try {
+    const {items} = await request(query('/api/institutions', {name: fields.affiliation.value.trim()}));
+    if (items.length === 1 || items[0]?.exact) {
+      await showAuthors(items[0]);
+    } else {
+      const institutionButtons = items.slice(0, 5).map(entry => {
+        const pick = node('button', entry.name, 'button quiet small');
+        pick.type = 'button';
+        pick.addEventListener('click', async () => {
+          try { await showAuthors(entry); } catch (error) { message(error.message); }
+        });
+        return pick;
+      });
+      area.replaceChildren(node('p', items.length ? '请选择索引中的机构' : '未匹配到机构，可尝试英文全称。', 'hint'), ...institutionButtons);
+    }
+  } catch (error) {
+    area.replaceChildren();
+    message(error.message);
+  } finally { button.disabled = false; }
+});
+
+function makePayload() {
+  const preset = presetData.get($('preset').value);
+  const data = Object.fromEntries(new FormData(form));
+  delete data.mode;
+  for (const input of numbers) data[input.name] = input.valueAsNumber;
+  for (const field of ['name', 'affiliation', 'author_name', 'homepage', 'orcid', 'author_id', 's2_id', 'source']) {
+    data[field] = fields[field].value.trim();
+  }
+  data.catalog_only = fields.mode.value === 'catalog';
+  if (preset) data.campus_sample = 'on';
+  if (data.source === 'openalex') data.author_id = data.author_id.replace(/^https:\/\/openalex\.org\/(?:authors\/)?/i, '');
+  if (!data.name || ![data.affiliation, data.homepage, data.orcid,
+    data.source === 'openalex' ? data.author_id : data.s2_id].some(Boolean)) {
+    throw new Error('请填写姓名，并提供机构、主页、ORCID 或对应索引的作者 ID。');
+  }
+  if (numbers.some(input => !Number.isInteger(data[input.name]))) throw new Error('年份、数量和预算必须为整数。');
+  if (data.work_from > data.work_to || data.cite_from > data.cite_to) throw new Error('起始年份不能晚于结束年份。');
+  if (data.publication_scan < data.representatives || data.candidate_scan < data.candidates_per_work) throw new Error('扫描上限应大于或等于对应纳入数。');
+  if (data.verifier_reserve >= data.model_budget) throw new Error('验收预留必须小于模型预算。');
+  if (!data.catalog_only && !data.model_key && (!options.hosted || preset || data.service !== 'sjtu')) {
+    $('service-settings').open = true;
+    throw new Error('请填写所选服务的模型 API Key。');
+  }
+  return data;
+}
+
+function showRun(title, detail, counts, retry) {
+  const panel = $('run-state');
+  panel.hidden = false;
+  const head = node('div');
+  head.append(node('h3', title));
+  if (retry) {
+    const button = node('button', '重新检查', 'button quiet small');
+    button.type = 'button'; button.addEventListener('click', retry); head.append(button);
+  }
+  panel.replaceChildren(head, node('p', detail, 'hint'));
+  if (counts?.tasks) {
+    const progress = node('progress');
+    progress.max = counts.tasks; progress.value = counts.finished;
+    progress.setAttribute('aria-label', '已完成核查任务');
+    panel.append(progress, node('p', `${counts.finished} / ${counts.tasks} 个任务 · 已定位 ${counts.located || 0} 对 · 正文通过 ${counts.approved || 0} 对`, 'hint'));
+  }
+}
+
+async function pollRun(id, version, failures = 0) {
+  if (activeRun !== id) return;
+  try {
+    const status = await request(`/api/audits/${id}`);
+    if (activeRun !== id) return;
+    if (status.status === 'running') {
+      showRun(status.phase || '正在调查', status.name || '正在准备文献目录。', status.counts);
+      setTimeout(() => pollRun(id, version), 5000);
+      return;
+    }
+    if (status.status === 'failed') {
+      showRun('调查未完成', status.message || '请检查身份线索与服务凭据。');
+      activeRun = undefined;
+      return;
+    }
+    if (status.catalog_only) {
+      const catalog = await request(`/audits/${id}/catalog.json`);
+      showRun('候选检索完成', '已取得作者、代表作和候选论文目录。');
+      if (version === reportVersion) renderCatalog(catalog, id);
+    } else {
+      try {
+        const preview = await request(`/audits/${id}/preview.json`);
+        if (version === reportVersion) {
+          renderPreview(preview);
+          showRun('调查完成', '报告已通过回查。');
+        } else {
+          showRun('调查完成', '本次实时报告已生成。');
+          const button = node('button', '查看实时报告', 'button quiet small');
+          button.addEventListener('click', () => { reportVersion++; renderPreview(preview); });
+          $('run-state').querySelector('div').append(button);
+        }
+      } catch (error) {
+        showRun('调查完成', error.message);
+        $('run-state').append(links([link(`/audits/${id}/report.html?download=1`, '下载 HTML 报告 ↗'),
+          link(`/audits/${id}/report.zip`, '下载证据包 ↗')]));
+      }
+    }
+    activeRun = undefined;
+  } catch (error) {
+    if (error.status !== 404 && failures < 2) {
+      showRun('等待响应', '暂时无法读取任务，正在重试。');
+      setTimeout(() => pollRun(id, version, failures + 1), 6000 * (failures + 1));
+    } else {
+      showRun('无法读取任务', error.status === 404 ? '结果已过期，或服务实例已经重启。' : error.message,
+        null, error.status === 404 ? undefined : () => pollRun(id, version));
+      if (error.status === 404) activeRun = undefined;
+    }
+  }
+}
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (submitted) return;
+  if (activeRun) return message('当前调查仍在运行，请等待完成。');
+  let data;
+  try { data = makePayload(); } catch (error) { return message(error.message); }
+  submitted = true;
+  const submit = form.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  const version = ++reportVersion;
+  message('正在提交任务…', true);
+  try {
+    const {id} = await request('/demo/api/audits', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
+    for (const name of ['model_key', 'demo_code', 'tavily_key', 'openalex_key']) fields[name].value = '';
+    activeRun = id;
+    history.replaceState(null, '', `#audit=${id}`);
+    message();
+    showRun('任务已接收', '正在准备候选论文。');
+    if (matchMedia('(max-width: 850px)').matches) $('run-state').scrollIntoView({block: 'start'});
+    pollRun(id, version);
+  } catch (error) { message(error.message); }
+  finally { submitted = false; submit.disabled = false; }
+});
+
+function reportLink(preview, download = false) {
+  return link(preview.report + (download ? '?download=1' : ''), download ? '下载 HTML ↘' : '完整报告 ↗',
+    `button ${download ? 'primary' : 'quiet'}`, !download);
+}
+
+function metric(number, label, detail) {
+  const card = node('div', null, 'metric');
+  card.append(node('span', label), node('strong', formatNumber.format(number)), node('span', detail));
+  return card;
+}
+
+function panels(show) {
+  for (const id of ['graph-panel', 'scholar-panel', 'quote-panel']) $(id).hidden = !show;
+}
+
+function markMode(text) {
+  $('result-mode').replaceChildren(node('span', null, 'signal'), document.createTextNode(text));
+}
+
+function renderPreview(data) {
+  activePreview = data;
+  activeCase = undefined;
+  graphLimit = 5;
+  $('catalog').hidden = true;
+  panels(true);
+  if (data.mode === 'live') document.querySelectorAll('[data-sample]').forEach(button => button.setAttribute('aria-pressed', 'false'));
+  const s = data.summary;
+  markMode(data.mode === 'sample' ? '历史全量报告' : '实时调查 · 已回查');
+  $('result-title').textContent = `${s.teacher} · 学术影响力总览`;
+  $('result-meta').textContent = [data.affiliation, `${s.representatives} 篇代表作`, `${s.distinct_citing_papers} 篇施引论文`, data.label].filter(Boolean).join(' · ');
+  $('report-links').replaceChildren(reportLink(data), reportLink(data, true));
+  $('metrics').replaceChildren(metric(s.pairs, '纳入核查', '按代表作—施引论文配对'),
+    metric(s.body_accepted, '正文验收通过', `共 ${s.pairs} 对 · ${s.pairs ? (100 * s.body_accepted / s.pairs).toFixed(1) : '0'}%`),
+    metric(s.substantial, '采用、复用或扩展', `${s.by_use.comparison || 0} 对另属实验比较`),
+    metric(s.strict_positive, '正向评价', '直接肯定、共同肯定、正向比较'));
+  const workFilter = $('work-filter');
+  const preferred = data.cases[0]?.target;
+  workFilter.replaceChildren(...data.works.map(w => new Option(w.title, w.id)));
+  if (preferred) workFilter.value = preferred;
+  $('relation-filter').value = 'all';
+  renderGraph();
+  renderScholars();
+  renderQuotes();
+}
+
+async function loadSample(key, jump = true) {
+  const version = ++reportVersion;
+  document.querySelectorAll('[data-sample]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.sample === key)));
+  try {
+    if (!sampleCache.has(key)) sampleCache.set(key, await request(`/demo/samples/${key}/preview.json`));
+    if (version !== reportVersion) return;
+    renderPreview(sampleCache.get(key));
+    if (jump && matchMedia('(max-width: 850px)').matches) $('results').scrollIntoView({block: 'start'});
+  } catch (error) {
+    if (version !== reportVersion) return;
+    $('result-title').textContent = '样例摘要暂不可用';
+    $('result-meta').textContent = error.message;
+    $('metrics').replaceChildren();
+    $('report-links').replaceChildren(...[link(`/demo/samples/${key}/report.html?download=1`, '下载归档 HTML ↘', 'button primary')].filter(Boolean));
+    panels(false);
+  }
+}
+document.querySelectorAll('[data-sample]').forEach(button => button.addEventListener('click', () => loadSample(button.dataset.sample)));
+
+function renderCatalog(data, id) {
+  document.querySelectorAll('[data-sample]').forEach(button => button.setAttribute('aria-pressed', 'false'));
+  panels(false);
+  markMode('仅检索 · 已完成');
+  const person = data.identity?.person || {};
+  $('result-title').textContent = `${person.name || '学者'} · 候选目录`;
+  $('result-meta').textContent = person.affiliation || '文献索引与身份消歧';
+  $('metrics').replaceChildren(metric((data.groups || []).length, '选入代表作', '按当前筛选条件'),
+    metric((data.pairs || []).length, '纳入直接引文', '候选论文配对'));
+  $('report-links').replaceChildren(...[link(`/audits/${id}/catalog.json`, '下载目录 ↘', 'button primary')].filter(Boolean));
+  $('catalog').hidden = false;
+  const rows = (data.groups || []).map(group => {
+    const row = node('details', null, 'record');
+    const list = node('ul');
+    for (const item of group.candidates || []) {
+      const paper = item.work || {};
+      if (!paper.title) continue;
+      const li = node('li');
+      li.append(link(paper.source_url, paper.title) || node('span', paper.title), node('span', ` · ${item.status || ''}`, 'hint'));
+      list.append(li);
+    }
+    row.append(node('summary', group.representative.title), list);
+    return row;
+  });
+  $('catalog-items').replaceChildren(...(rows.length ? rows : [node('p', '当前筛选范围内没有代表作。', 'hint')]));
+}
+
+function graphColumn(title) {
+  const column = node('div', null, 'graph-column');
+  const stack = node('div', null, 'graph-stack');
+  column.append(node('p', title, 'graph-heading'), stack);
+  return [column, stack];
+}
+
+function graphNode(title, detail, style = '', interactive = false) {
+  const block = node(interactive ? 'button' : 'div', null, `graph-node ${style}`);
+  if (interactive) { block.type = 'button'; block.setAttribute('aria-pressed', 'false'); }
+  block.title = title;
+  block.append(node('strong', title), node('span', detail));
+  return block;
+}
+
+let graphEdges = [];
+function drawEdges() {
+  const canvas = $('edges');
+  const frame = $('graph').getBoundingClientRect();
+  if (!frame.width || !frame.height || !canvas.offsetWidth) return;
+  const ratio = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.round(frame.width * ratio);
+  canvas.height = Math.round(frame.height * ratio);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(ratio, ratio);
+  for (const edge of graphEdges) {
+    const from = edge.from.getBoundingClientRect(), to = edge.to.getBoundingClientRect();
+    const a = {x: from.right - frame.left, y: from.top + from.height / 2 - frame.top};
+    const b = {x: to.left - frame.left, y: to.top + to.height / 2 - frame.top};
+    if (b.x <= a.x) continue;
+    const mid = (a.x + b.x) / 2;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.bezierCurveTo(mid, a.y, mid, b.y, b.x - 2, b.y);
+    ctx.strokeStyle = edge.color; ctx.globalAlpha = edge.key === activeCase ? 1 : .57;
+    ctx.lineWidth = edge.key === activeCase ? 2 : 1.1;
+    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(b.x - 5, b.y - 2.5); ctx.lineTo(b.x - 1, b.y); ctx.lineTo(b.x - 5, b.y + 2.5); ctx.stroke();
+  }
+}
+
+function renderGraph() {
+  const data = activePreview;
+  if (!data) return;
+  const work = data.works.find(w => w.id === $('work-filter').value);
+  const kind = $('relation-filter').value;
+  const relevant = data.cases.filter(c => c.target === work?.id && (kind === 'all' ||
+    (kind === 'positive' ? c.quotes.length : kind === 'scholar' ? c.people.length : c.use === kind)));
+  const visible = relevant.slice(0, graphLimit);
+  const area = $('graph-nodes');
+  const detail = $('graph-detail');
+  graphEdges = [];
+  detail.hidden = true;
+  $('graph-status').textContent = relevant.length ? `展示 ${visible.length} / ${relevant.length} 对相关引用 · 点击施引论文回放证据` : '切换代表作或关系类型可继续查看。';
+  $('graph-more').hidden = visible.length === relevant.length;
+  if (!visible.length) {
+    area.replaceChildren(node('p', '此筛选条件下没有可展示的引用关系。', 'graph-empty')); drawEdges(); return;
+  }
+  const [workColumn, works] = graphColumn('代表作');
+  const [paperColumn, papers] = graphColumn('施引论文');
+  const [authorColumn, people] = graphColumn('已核实学者');
+  const from = graphNode(work.title, `${work.pairs} 对 · ${work.year || '年份未标注'}`, 'target');
+  works.append(from);
+  const authorNodes = new Map();
+  const paperNodes = new Map();
+  for (const c of visible) {
+    const personNote = c.people.length ? ` · ${c.people.join('、')}` : '';
+    const paper = graphNode(c.citing.title, `${c.quotes.length ? '正向评价 · ' : ''}${uses[c.use] || c.use}${personNote}`, '', true);
+    paperNodes.set(c.id, paper);
+    paper.addEventListener('click', () => {
+      activeCase = c.id;
+      for (const [key, button] of paperNodes) button.setAttribute('aria-pressed', String(key === activeCase));
+      detail.replaceChildren(caseRecord(c, {open: true})); detail.hidden = false;
+      drawEdges();
+    });
+    papers.append(paper);
+    graphEdges.push({key: c.id, from, to: paper, color: c.quotes.length ? '#ddfa78' : '#78e4db'});
+    for (const name of c.people) {
+      if (!authorNodes.has(name)) {
+        const scholar = data.scholars.find(s => s.name === name);
+        const author = graphNode(name, scholar?.honor || '已核实头衔', 'person');
+        authorNodes.set(name, author); people.append(author);
+      }
+      graphEdges.push({key: c.id, from: paper, to: authorNodes.get(name), color: '#bcaffb'});
+    }
+  }
+  if (!authorNodes.size) people.append(node('p', '当前关系暂无已核实署名。', 'hint'));
+  area.replaceChildren(workColumn, paperColumn, authorColumn);
+  requestAnimationFrame(drawEdges);
+}
+
+for (const id of ['work-filter', 'relation-filter']) $(id).addEventListener('change', () => { graphLimit = 5; activeCase = undefined; renderGraph(); });
+$('graph-more').addEventListener('click', () => { graphLimit += 6; renderGraph(); });
+new ResizeObserver(drawEdges).observe($('graph'));
+
+function disclosure(title) {
+  const details = node('details'); details.append(node('summary', title)); return details;
+}
+
+function quoteBlock(quote, fallbackUrl) {
+  const body = node('div', null, 'record-body');
+  if (quote.text) body.append(node('p', quote.text));
+  body.append(node('blockquote', quote.quote));
+  const page = quote.page ? `PDF 第 ${quote.page} 页` : '原文位置';
+  body.append(links([link(quote.url || quote.source_url || fallbackUrl, `${page} ↗`, null, true),
+    quote.id ? node('span', quote.id, 'hint') : null]));
+  if (quote.context) {
+    const context = disclosure('展开原文上下文');
+    context.append(node('p', quote.context)); body.append(context);
+  }
+  return body;
+}
+
+function replay(caseItem) {
+  const record = disclosure('证据回放');
+  let found = false;
+  for (const [role, label] of [['body', '正文取证与验收'], ['identity', '作者身份核查']]) {
+    const steps = caseItem.events?.[role] || [];
+    if (!steps.length) continue;
+    found = true;
+    const list = node('ol');
+    for (const step of steps) list.append(node('li', `${step.label}${step.detail ? ` · ${step.detail}` : ''}`));
+    record.append(node('p', label, 'record-subheading'), list);
+  }
+  if (!found) record.append(node('p', '当前归档可核对原文和裁决摘要，未收录这条记录的时间线。'));
+  return record;
+}
+
+function caseRecord(item, {open = false, quote = null} = {}) {
+  const record = node('details', null, 'record');
+  record.open = open;
+  const title = node('summary');
+  title.append(node('span', quote ? quoteKinds[quote.kind] : uses[item.use] || item.use, 'badge'),
+    node('strong', item.citing.title, 'record-title'));
+  const body = node('div', null, 'record-body');
+  const target = activePreview.works.find(w => w.id === item.target);
+  body.append(node('p', `引用 ${target?.title || item.target}${item.people.length ? ` · 已核实署名 ${item.people.join('、')}` : ''}`));
+  if (item.claim) body.append(node('p', item.claim, 'muted'));
+  const sources = quote ? [quote] : item.quotes.length ? item.quotes : item.evidence;
+  for (const source of sources) body.append(quoteBlock(source, item.citing.source_url));
+  body.append(replay(item));
+  body.append(links([link(`${activePreview.report}#full-${encodeURIComponent(item.id)}`, '完整报告的逐篇记录 ↗', null, true),
+    node('span', item.id, 'hint')]));
+  record.append(title, body);
+  return record;
+}
+
+function renderScholars() {
+  const data = activePreview;
+  $('scholar-count').textContent = `${data.scholars.length} 位`;
+  const byPair = new Map(data.cases.map(c => [c.id, c]));
+  const records = data.scholars.map(scholar => {
+    const record = node('details', null, 'record');
+    const heading = node('summary');
+    heading.append(node('strong', scholar.name, 'record-title'), node('span', `${scholar.honor} · 共同署名 ${scholar.pairs.length} 对`, 'record-meta'));
+    const body = node('div', null, 'record-body');
+    body.append(links([link(scholar.official, '官方身份来源 ↗', null, true), link(scholar.profile, '作者档案 ↗', null, true)]));
+    if (scholar.evidence?.quote) body.append(node('blockquote', scholar.evidence.quote));
+    for (const key of scholar.pairs) if (byPair.has(key)) body.append(caseRecord(byPair.get(key)));
+    record.append(heading, body);
+    return record;
+  });
+  $('scholar-list').replaceChildren(...(records.length ? records : [node('p', '本轮暂无通过头衔或荣誉核查的施引学者。', 'hint')]));
+}
+
+function renderQuotes() {
+  const items = activePreview.cases.flatMap(c => c.quotes.map(quote => caseRecord(c, {quote})));
+  $('quote-count').textContent = `${activePreview.summary.strict_positive} 对`;
+  $('quote-list').replaceChildren(...(items.length ? items : [node('p', '本轮暂无达到直接肯定、共同肯定或正向实验比较口径的引句。', 'hint')]));
+}
+
+initializeForm();
+const priorRun = location.hash.match(/^#audit=([a-f0-9]{32})$/);
+if (priorRun) {
+  activeRun = priorRun[1];
+  pollRun(activeRun, ++reportVersion);
+} else loadSample('lu_chen', false);
