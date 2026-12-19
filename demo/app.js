@@ -25,6 +25,8 @@ let graphLimit = 5;
 let reportVersion = 0;
 let activeRun;
 let submitted = false;
+let authorSearch;
+let selectedAuthor;
 
 function node(tag, text, className) {
   const element = document.createElement(tag);
@@ -76,7 +78,7 @@ function settingsChanged() {
   const isOpenAlex = fields.source.value === 'openalex';
   $('semantic-id').hidden = isOpenAlex;
   $('openalex-id').hidden = !isOpenAlex;
-  $('search-authors').hidden = !isOpenAlex;
+  $('search-authors').hidden = !isOpenAlex || Boolean(activePreset);
   $('demo-code').hidden = catalog || !options?.access_code;
   form.querySelector('button[type="submit"] span').textContent = catalog ? '检索候选论文' : '开始调查';
   $('run-note').textContent = catalog ? '仅检索使用学术索引，无需模型密钥。'
@@ -110,6 +112,7 @@ async function initializeForm() {
 function applyPreset(key) {
   const preset = presetData.get(key);
   if (key && !preset) return;
+  clearAuthorSearch();
   activePreset = key;
   for (const button of presetButtons) button.setAttribute('aria-pressed', String(button.dataset.preset === key));
   if (preset) {
@@ -132,51 +135,167 @@ for (const button of presetButtons) button.addEventListener('click', () => apply
 
 function query(path, params) { return `${path}?${new URLSearchParams(params)}`; }
 
-async function showAuthors(institution) {
-  const area = $('author-results');
-  const name = fields.name.value.trim();
-  const response = await request(query('/api/authors', {name, institution: institution.id}));
-  const candidates = response.items.map(author => {
-    const button = node('button', `${author.name} · ${author.id}${author.years?.length ? ` · ${author.years.at(-1)}` : ''}`, 'button quiet small');
-    button.type = 'button';
-    button.addEventListener('click', () => {
-      fields.author_id.value = author.id;
-      if (author.orcid) fields.orcid.value = author.orcid;
-      area.replaceChildren(node('p', `已选择 ${author.name}（${author.id}）`, 'hint'));
-    });
-    return button;
+function updateAuthorSelection(author) {
+  selectedAuthor = author;
+  const status = $('selected-author');
+  status.hidden = !author;
+  status.textContent = author ? `已选择 ${author.name}（${author.id}）` : '';
+  for (const button of $('author-results').querySelectorAll('[data-author-id]')) {
+    const selected = author?.id === button.dataset.authorId;
+    button.setAttribute('aria-pressed', String(selected));
+    button.textContent = selected ? '已选为调查对象' : '选为调查对象';
+  }
+}
+
+function clearAuthorSearch() {
+  authorSearch?.abort();
+  $('search-authors').disabled = false;
+  $('author-panel').hidden = true;
+  $('author-results').replaceChildren();
+  if (selectedAuthor && fields.author_id.value === selectedAuthor.id) fields.author_id.value = '';
+  updateAuthorSelection();
+}
+
+fields.name.addEventListener('input', clearAuthorSearch);
+fields.affiliation.addEventListener('input', clearAuthorSearch);
+fields.source.addEventListener('change', clearAuthorSearch);
+fields.author_id.addEventListener('input', () => updateAuthorSelection());
+
+function authorPapers(author, institution, signal) {
+  const details = node('details', null, 'author-papers');
+  const status = node('p', '', 'muted');
+  status.setAttribute('role', 'status');
+  details.append(node('summary', '查看论文署名样例'), status);
+
+  let loading = false;
+  let loaded = false;
+  details.addEventListener('toggle', async () => {
+    if (!details.open || loading || loaded) return;
+    loading = true;
+    status.textContent = '正在读取论文…';
+    try {
+      const result = await request(query('/api/examples', {id: author.id, institution: institution.id}), {signal});
+      if (!result.items) throw new Error();
+      loaded = true;
+      if (!result.items.length) {
+        status.textContent = '索引未返回可核对的样例论文，可打开作者记录查看更多。';
+        return;
+      }
+      const papers = node('ul');
+      for (const work of result.items) {
+        const item = node('li');
+        item.append(link(`https://openalex.org/${work.id}`, `${work.title}${work.year ? `（${work.year}）` : ''}`));
+        papers.append(item);
+      }
+      status.replaceWith(papers);
+    } catch {
+      if (!signal.aborted) status.textContent = '暂时无法读取论文。收起后再展开可重试。';
+    } finally {
+      loading = false;
+    }
   });
-  area.replaceChildren(...(candidates.length ? candidates : [node('p', '未找到匹配的作者，可核对英文论文署名或补充作者 ID。', 'hint')]));
+  return details;
+}
+
+function authorCard(author, institution, signal) {
+  const card = node('article', null, 'author-card');
+  const profile = author.checked_profile;
+  if (profile) card.classList.add('has-checked-profile');
+  const title = node('h3', profile ? `${profile.name} · ${author.name}` : author.name);
+  const facts = node('dl');
+  const rows = [
+    [profile ? '机构' : '机构（索引记录）', profile?.institution || author.recent.join(' · ') || '待核对'],
+    ['院系', profile?.department || '待核对'],
+    ['研究方向', profile?.research || author.topics.join(' · ') || '待核对'],
+  ];
+  for (const [label, value] of rows) {
+    facts.append(node('dt', label), node('dd', value));
+  }
+  card.append(title, facts);
+  if (profile) {
+    const evidence = node('div', null, 'author-evidence');
+    evidence.append(node('p', profile.evidence), links([
+      link(profile.faculty_url, '学院教师主页'), link(profile.publications_url, '个人发表目录'),
+    ]));
+    card.append(evidence);
+  }
+  if (author.shared_orcid) {
+    card.append(node('p', '本组候选有多条记录共享同一 ORCID。请用研究主题和署名论文核对。', 'author-conflict'));
+  }
+  card.append(links([
+    link(`https://openalex.org/${author.id}`, `OpenAlex ${author.id}`),
+    link(author.orcid, `ORCID ${author.orcid?.split('/').filter(Boolean).at(-1) || ''}`),
+  ]), authorPapers(author, institution, signal));
+
+  const confirm = node('button', '选为调查对象', 'button quiet');
+  confirm.type = 'button';
+  confirm.dataset.authorId = author.id;
+  confirm.addEventListener('click', () => {
+    fields.author_id.value = author.id;
+    updateAuthorSelection(author);
+    $('search-authors').focus();
+  });
+  card.append(confirm);
+  return card;
+}
+
+async function showAuthors(name, institution, signal) {
+  const area = $('author-results');
+  const status = $('author-status');
+  status.textContent = `正在查找 ${institution.name} 的作者记录…`;
+  area.replaceChildren();
+  const {items} = await request(query('/api/authors', {name, institution: institution.id}), {signal});
+  if (signal.aborted) return;
+  status.textContent = items.length
+    ? `${institution.name} · ${items.length} 条记录。请对照机构、院系和研究方向后选择。索引机构可能是过往单位。`
+    : '未找到匹配的作者。可核对英文论文署名或填写 OpenAlex 作者 ID。';
+  area.replaceChildren(...items.map(author => authorCard(author, institution, signal)));
+  updateAuthorSelection(selectedAuthor);
 }
 
 $('search-authors').addEventListener('click', async () => {
   const button = $('search-authors');
-  if (!englishName.test(fields.name.value.trim()) || !fields.affiliation.value.trim()) return message('请先填写英文论文署名和所属机构。');
+  const name = fields.name.value.trim();
+  const affiliation = fields.affiliation.value.trim();
+  if (!englishName.test(name) || !affiliation) return message('请先填写英文论文署名和所属机构。');
   if (options && !options.openalex) return message('服务端尚未配置 OpenAlex。请联系部署管理员。');
+  authorSearch?.abort();
+  authorSearch = new AbortController();
+  const {signal} = authorSearch;
   button.disabled = true;
   message();
   const area = $('author-results');
-  area.hidden = false;
-  area.replaceChildren(node('p', '正在查找机构与作者…', 'hint'));
+  const status = $('author-status');
+  $('author-panel').hidden = false;
+  $('author-results-title').focus();
+  status.textContent = '正在查找机构与作者…';
+  area.replaceChildren();
   try {
-    const {items} = await request(query('/api/institutions', {name: fields.affiliation.value.trim()}));
-    if (items.length === 1 || items[0]?.exact) {
-      await showAuthors(items[0]);
+    const {items} = await request(query('/api/institutions', {name: affiliation}), {signal});
+    if (signal.aborted) return;
+    const exact = items.filter(entry => entry.exact);
+    if (items.length === 1 || exact.length === 1) {
+      await showAuthors(name, exact[0] || items[0], signal);
     } else {
-      const institutionButtons = items.slice(0, 5).map(entry => {
-        const pick = node('button', entry.name, 'button quiet small');
+      const institutionButtons = (exact.length ? exact : items).map(entry => {
+        const pick = node('button', [entry.name, entry.location].filter(Boolean).join(' · '), 'button quiet');
         pick.type = 'button';
         pick.addEventListener('click', async () => {
-          try { await showAuthors(entry); } catch (error) { message(error.message); }
+          $('author-results-title').focus({preventScroll: true});
+          try { await showAuthors(name, entry, signal); } catch (error) {
+            if (!signal.aborted) status.textContent = error.message;
+          }
         });
         return pick;
       });
-      area.replaceChildren(node('p', items.length ? '请选择索引中的机构' : '未匹配到机构，可尝试英文全称。', 'hint'), ...institutionButtons);
+      status.textContent = items.length ? '请选择索引中的机构。' : '未匹配到机构，可尝试学校英文全称。';
+      area.replaceChildren(...institutionButtons);
     }
   } catch (error) {
-    area.replaceChildren();
-    message(error.message);
-  } finally { button.disabled = false; }
+    if (!signal.aborted) status.textContent = error.message;
+  } finally {
+    if (!signal.aborted) button.disabled = false;
+  }
 });
 
 function makePayload() {

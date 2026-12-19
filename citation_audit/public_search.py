@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import re
+from collections import Counter
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -19,6 +20,17 @@ from .catalog import OA, institution_query, name_keys, name_variants, normalized
 ASSETS = Path(__file__).resolve().parents[1] / "scripts"
 UPSTREAM_SLOTS = BoundedSemaphore(4)
 WORK_FIELDS = "id,display_name,publication_year,cited_by_count,primary_location"
+CHECKED_AUTHOR_PROFILES = {
+    ("I183067930", "A5100329117"): {
+        "name": "陈谐",
+        "institution": "上海交通大学",
+        "department": "计算机学院",
+        "research": "智能语音与音频",
+        "evidence": "个人发表目录与该记录的交大署名论文 F5-TTS、emotion2vec 一致。",
+        "faculty_url": "https://www.cs.sjtu.edu.cn/jiaoshiml/chenxie.html",
+        "publications_url": "https://chenxie95.github.io/zh/publication",
+    },
+}
 
 
 class SearchUnavailable(Exception):
@@ -105,7 +117,15 @@ def authors(name, institution, alias):
         if any(row["exact"] for row in candidates.values()):
             break
     exact = [row for row in candidates.values() if row["exact"]]
-    return {"items": exact or list(candidates.values())[:8]}
+    items = exact or list(candidates.values())[:8]
+    orcid_ids = {row["id"]: row["orcid"].rstrip("/").rsplit("/", 1)[-1].upper()
+                 for row in items if row["orcid"]}
+    orcid_counts = Counter(orcid_ids.values())
+    for row in items:
+        row["shared_orcid"] = orcid_counts[orcid_ids.get(row["id"])] > 1
+        if profile := CHECKED_AUTHOR_PROFILES.get((institution, row["id"])):
+            row["checked_profile"] = profile
+    return {"items": sorted(items, key=lambda row: "checked_profile" not in row)}
 
 
 def publications(filter_value, page):

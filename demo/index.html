@@ -53,8 +53,8 @@
               <legend>目标学者 <span class="required">*</span></legend>
               <label>学者姓名（英文论文署名）<input name="name" required maxlength="160" placeholder="例如 Lu Chen" autocomplete="off" lang="en" aria-describedby="author-hint"></label>
               <p class="hint" id="author-hint">请按论文中的英文署名填写。</p>
-              <button type="button" id="search-authors" class="button quiet small">检索作者候选 <span aria-hidden="true">↗</span></button>
-              <div id="author-results" class="author-results" hidden></div>
+              <button type="button" id="search-authors" class="button quiet small" aria-controls="author-panel">检索作者候选 <span aria-hidden="true">↗</span></button>
+              <p id="selected-author" class="hint" aria-live="polite" hidden></p>
             </fieldset>
             <fieldset class="input-group">
               <legend>身份消歧线索 <span class="required">至少一项</span></legend>
@@ -133,6 +133,13 @@
       </section>
 
       <div class="results" id="results">
+        <section class="panel author-panel" id="author-panel" aria-labelledby="author-results-title" hidden>
+          <div class="panel-heading">
+            <h2 id="author-results-title" tabindex="-1">核对作者身份</h2>
+            <p id="author-status" class="muted" role="status"></p>
+          </div>
+          <div id="author-results" class="author-results"></div>
+        </section>
         <section class="panel run-state" id="run-state" aria-live="polite" hidden></section>
         <section class="panel overview" id="overview" aria-labelledby="result-title">
           <div class="overview-head">

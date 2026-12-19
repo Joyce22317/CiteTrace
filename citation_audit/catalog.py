@@ -23,6 +23,9 @@ INSTITUTION_ALIASES = {
     "加州大学伯克利分校": "University of California, Berkeley",
     "普林斯顿大学": "Princeton University",
     "多伦多大学": "University of Toronto",
+    "上海交通大学": "Shanghai Jiao Tong University",
+    "上海交通大学计算机学院": "Shanghai Jiao Tong University",
+    "上海交通大学计算机科学与工程系": "Shanghai Jiao Tong University",
 }
 
 
