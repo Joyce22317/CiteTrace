@@ -1,0 +1,111 @@
+{
+  "experiment": "System Ablation - cumulative initial and extension",
+  "planned_pairs": 48,
+  "paired_judged": 48,
+  "groups": {
+    "A": {
+      "judge_completed": 48,
+      "Overall Quality": 9.567708333333334,
+      "dimensions": {
+        "use": {
+          "mean": 1.9166666666666667,
+          "n": 48
+        },
+        "support": {
+          "mean": 1.875,
+          "n": 48
+        },
+        "attribution": {
+          "mean": 1.9583333333333333,
+          "n": 48
+        },
+        "evaluation": {
+          "mean": 1.9,
+          "n": 40
+        },
+        "restraint": {
+          "mean": 1.9166666666666667,
+          "n": 48
+        }
+      }
+    },
+    "B": {
+      "judge_completed": 48,
+      "Overall Quality": 9.140625,
+      "dimensions": {
+        "use": {
+          "mean": 1.9166666666666667,
+          "n": 48
+        },
+        "support": {
+          "mean": 1.8125,
+          "n": 48
+        },
+        "attribution": {
+          "mean": 1.8333333333333333,
+          "n": 48
+        },
+        "evaluation": {
+          "mean": 1.775,
+          "n": 40
+        },
+        "restraint": {
+          "mean": 1.7916666666666667,
+          "n": 48
+        }
+      }
+    },
+    "C": {
+      "judge_completed": 48,
+      "Overall Quality": 9.588541666666666,
+      "dimensions": {
+        "use": {
+          "mean": 1.9583333333333333,
+          "n": 48
+        },
+        "support": {
+          "mean": 1.875,
+          "n": 48
+        },
+        "attribution": {
+          "mean": 1.9583333333333333,
+          "n": 48
+        },
+        "evaluation": {
+          "mean": 1.925,
+          "n": 40
+        },
+        "restraint": {
+          "mean": 1.875,
+          "n": 48
+        }
+      }
+    },
+    "D": {
+      "judge_completed": 48,
+      "Overall Quality": 8.484375,
+      "dimensions": {
+        "use": {
+          "mean": 1.7708333333333333,
+          "n": 48
+        },
+        "support": {
+          "mean": 1.7083333333333333,
+          "n": 48
+        },
+        "attribution": {
+          "mean": 1.875,
+          "n": 48
+        },
+        "evaluation": {
+          "mean": 1.65,
+          "n": 40
+        },
+        "restraint": {
+          "mean": 1.5208333333333333,
+          "n": 48
+        }
+      }
+    }
+  }
+}
