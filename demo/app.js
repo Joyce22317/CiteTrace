@@ -422,6 +422,7 @@ function drawEdges() {
   canvas.width = Math.round(frame.width * ratio);
   canvas.height = Math.round(frame.height * ratio);
   const ctx = canvas.getContext('2d');
+  const palette = getComputedStyle(document.documentElement);
   ctx.scale(ratio, ratio);
   for (const edge of graphEdges) {
     const from = edge.from.getBoundingClientRect(), to = edge.to.getBoundingClientRect();
@@ -430,7 +431,7 @@ function drawEdges() {
     if (b.x <= a.x) continue;
     const mid = (a.x + b.x) / 2;
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.bezierCurveTo(mid, a.y, mid, b.y, b.x - 2, b.y);
-    ctx.strokeStyle = edge.color; ctx.globalAlpha = edge.key === activeCase ? 1 : .57;
+    ctx.strokeStyle = palette.getPropertyValue(edge.color).trim(); ctx.globalAlpha = edge.key === activeCase ? 1 : .57;
     ctx.lineWidth = edge.key === activeCase ? 2 : 1.1;
     ctx.stroke();
     ctx.beginPath(); ctx.moveTo(b.x - 5, b.y - 2.5); ctx.lineTo(b.x - 1, b.y); ctx.lineTo(b.x - 5, b.y + 2.5); ctx.stroke();
@@ -472,14 +473,14 @@ function renderGraph() {
       drawEdges();
     });
     papers.append(paper);
-    graphEdges.push({key: c.id, from, to: paper, color: c.quotes.length ? '#ddfa78' : '#78e4db'});
+    graphEdges.push({key: c.id, from, to: paper, color: c.quotes.length ? '--accent' : '--cyan'});
     for (const name of c.people) {
       if (!authorNodes.has(name)) {
         const scholar = data.scholars.find(s => s.name === name);
         const author = graphNode(name, scholar?.honor || '已核实头衔', 'person');
         authorNodes.set(name, author); people.append(author);
       }
-      graphEdges.push({key: c.id, from: paper, to: authorNodes.get(name), color: '#bcaffb'});
+      graphEdges.push({key: c.id, from: paper, to: authorNodes.get(name), color: '--violet'});
     }
   }
   if (!authorNodes.size) people.append(node('p', '当前关系暂无已核实署名。', 'hint'));
