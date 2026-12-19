@@ -7,6 +7,7 @@ const numbers = [...form.querySelectorAll('input[type="number"]')];
 const year = new Date().getFullYear();
 fields.work_to.value = fields.cite_to.value = year;
 const defaults = Object.fromEntries(numbers.map(input => [input.name, input.value]));
+const englishName = /^(?=.*\p{Script=Latin})[\p{Script=Latin}\p{Mark} .,'’‐‑-]+$/u;
 const locked = ['representatives', 'candidates_per_work', 'publication_scan', 'candidate_scan'];
 const editablePlan = ['network_budget', 'tool_budget', 'model_budget', 'verifier_reserve', 'max_steps'];
 const uses = {method_adoption: '方法采用', resource_reuse: '资源复用', extension: '研究扩展',
@@ -98,7 +99,7 @@ async function initializeForm() {
   if (presets.status === 'fulfilled') {
     for (const item of presets.value.items) {
       presetData.set(item.key, item);
-      $('preset').add(new Option(`${item.name} · ${item.plan.representatives} 篇代表作`, item.key));
+      $('preset').add(new Option(`${item.aliases[0]} · ${item.plan.representatives} 篇代表作`, item.key));
     }
   }
   settingsChanged();
@@ -107,9 +108,8 @@ async function initializeForm() {
 function applyPreset() {
   const preset = presetData.get($('preset').value);
   if (preset) {
-    fields.name.value = preset.name;
+    fields.name.value = preset.aliases[0];
     fields.affiliation.value = preset.affiliation;
-    fields.author_name.value = preset.aliases?.[0] || '';
     fields.homepage.value = preset.homepage || '';
     fields.orcid.value = '';
     fields.source.value = 'openalex';
@@ -130,25 +130,23 @@ function query(path, params) { return `${path}?${new URLSearchParams(params)}`; 
 async function showAuthors(institution) {
   const area = $('author-results');
   const name = fields.name.value.trim();
-  const alias = fields.author_name.value.trim();
-  const response = await request(query('/api/authors', {name, institution: institution.id, ...(alias ? {alias} : {})}));
+  const response = await request(query('/api/authors', {name, institution: institution.id}));
   const candidates = response.items.map(author => {
     const button = node('button', `${author.name} · ${author.id}${author.years?.length ? ` · ${author.years.at(-1)}` : ''}`, 'button quiet small');
     button.type = 'button';
     button.addEventListener('click', () => {
       fields.author_id.value = author.id;
-      fields.author_name.value = author.name;
       if (author.orcid) fields.orcid.value = author.orcid;
       area.replaceChildren(node('p', `已选择 ${author.name}（${author.id}）`, 'hint'));
     });
     return button;
   });
-  area.replaceChildren(...(candidates.length ? candidates : [node('p', '未找到匹配的作者，可补充论文署名或作者 ID。', 'hint')]));
+  area.replaceChildren(...(candidates.length ? candidates : [node('p', '未找到匹配的作者，可核对英文论文署名或补充作者 ID。', 'hint')]));
 }
 
 $('search-authors').addEventListener('click', async () => {
   const button = $('search-authors');
-  if (!fields.name.value.trim() || !fields.affiliation.value.trim()) return message('请先填写姓名和所属机构。');
+  if (!englishName.test(fields.name.value.trim()) || !fields.affiliation.value.trim()) return message('请先填写英文论文署名和所属机构。');
   if (options && !options.openalex) return message('服务端尚未配置 OpenAlex。请联系部署管理员。');
   button.disabled = true;
   message();
@@ -181,15 +179,19 @@ function makePayload() {
   const data = Object.fromEntries(new FormData(form));
   delete data.mode;
   for (const input of numbers) data[input.name] = input.valueAsNumber;
-  for (const field of ['name', 'affiliation', 'author_name', 'homepage', 'orcid', 'author_id', 's2_id', 'source']) {
+  for (const field of ['name', 'affiliation', 'homepage', 'orcid', 'author_id', 's2_id', 'source']) {
     data[field] = fields[field].value.trim();
   }
   data.catalog_only = fields.mode.value === 'catalog';
   if (preset) data.campus_sample = 'on';
   if (data.source === 'openalex') data.author_id = data.author_id.replace(/^https:\/\/openalex\.org\/(?:authors\/)?/i, '');
-  if (!data.name || ![data.affiliation, data.homepage, data.orcid,
-    data.source === 'openalex' ? data.author_id : data.s2_id].some(Boolean)) {
-    throw new Error('请填写姓名，并提供机构、主页、ORCID 或对应索引的作者 ID。');
+  if (!englishName.test(data.name)) {
+    fields.name.focus();
+    throw new Error('学者姓名须使用英文论文署名，例如 Lu Chen。');
+  }
+  if (![data.affiliation, data.homepage, data.orcid].some(Boolean)) {
+    fields.affiliation.focus();
+    throw new Error('请至少填写所属机构、个人或学术主页、ORCID 中的一项。');
   }
   if (numbers.some(input => !Number.isInteger(data[input.name]))) throw new Error('年份、数量和预算必须为整数。');
   if (data.work_from > data.work_to || data.cite_from > data.cite_to) throw new Error('起始年份不能晚于结束年份。');
@@ -202,7 +204,7 @@ function makePayload() {
     throw new Error('服务端尚未配置交大模型。请联系部署管理员。');
   }
   if (!data.catalog_only && options?.access_code && !data.demo_code?.trim()) {
-    $('service-settings').open = true;
+    fields.demo_code.focus();
     throw new Error('请输入 Demo 访问码。');
   }
   return data;
@@ -294,7 +296,7 @@ form.addEventListener('submit', async event => {
     history.replaceState(null, '', `#audit=${id}`);
     message();
     showRun('任务已接收', '正在准备候选论文。');
-    if (matchMedia('(max-width: 850px)').matches) $('run-state').scrollIntoView({block: 'start'});
+    $('run-state').scrollIntoView({block: 'start'});
     pollRun(id, version);
   } catch (error) { message(error.message); }
   finally { submitted = false; submit.disabled = false; }
@@ -352,7 +354,7 @@ async function loadSample(key, jump = true) {
     if (!sampleCache.has(key)) sampleCache.set(key, await request(`/demo/samples/${key}/preview.json`));
     if (version !== reportVersion) return;
     renderPreview(sampleCache.get(key));
-    if (jump && matchMedia('(max-width: 850px)').matches) $('results').scrollIntoView({block: 'start'});
+    if (jump) $('results').scrollIntoView({block: 'start'});
   } catch (error) {
     if (version !== reportVersion) return;
     $('result-title').textContent = '样例摘要暂不可用';

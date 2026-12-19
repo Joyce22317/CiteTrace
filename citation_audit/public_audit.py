@@ -107,6 +107,7 @@ def submission(data):
     model_key = credential("model_key", required=not catalog_only)
     tavily_key = credential("tavily_key", required=False) or os.getenv("TAVILY_API_KEY", "")
     model_budget = number("model_budget", 8, 2147483647)
+    token_limit = {"token_budget": number("token_budget", 1, 2147483647)} if "token_budget" in data else {}
     representatives = number("representatives", 1, 2147483647)
     publication_scan = number("publication_scan", 1, 2147483647)
     candidates_per_work = number("candidates_per_work", 1, 2147483647)
@@ -123,7 +124,7 @@ def submission(data):
         "representative_rule": string("representative_rule", 30), "candidate_rule": string("candidate_rule", 30),
         "representatives": representatives, "publication_scan": publication_scan,
         "candidates_per_work": candidates_per_work, "candidate_scan": candidate_scan, **keywords,
-        "model_budget": model_budget, "verifier_reserve": number("verifier_reserve", 1, 2147483647),
+        "model_budget": model_budget, "verifier_reserve": number("verifier_reserve", 1, 2147483647), **token_limit,
         "tool_budget": number("tool_budget", 8, 2147483647), "network_budget": number("network_budget", 10, 2147483647),
         "max_steps": max_steps, "body_max_steps": max_steps,
         "identity_candidates": 8, "identity_min_authors": 6, "official_search": bool(tavily_key),

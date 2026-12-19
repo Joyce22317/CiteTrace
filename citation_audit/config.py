@@ -99,6 +99,8 @@ def effective(value):
             raise ValueError(f"{field} must be an integer greater than or equal to {minimum}")
     if config["verifier_reserve"] >= config["model_budget"]:
         raise ValueError("verifier_reserve must be smaller than model_budget")
+    if "token_budget" in config and (type(config["token_budget"]) is not int or config["token_budget"] < 1):
+        raise ValueError("token_budget must be a positive integer")
     for layer in config.get("models", {}).values():
         if "api_key" in layer or "key" in layer:
             raise ValueError("put credentials in environment variables, configure only key_env")

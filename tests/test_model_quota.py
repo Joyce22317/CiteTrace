@@ -4,6 +4,41 @@ from citation_audit.quota import Quota
 from citation_audit.state import State
 
 
+def test_run_token_budget_reserves_pending_calls_and_settles_actual_usage(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    import pytest
+
+    from citation_audit.config import Model
+    from citation_audit.net import Unavailable
+    from citation_audit.state import json_text
+
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    model = Model("compatible", "https://example.edu/v1", "fixture", "TEST_KEY", max_tokens=64)
+    prompt, context = "Return JSON", {"passage": "citation"}
+    messages = [{"role": "system", "content": prompt}, {"role": "user", "content": json_text(context)}]
+    estimate = len(json_text(messages).encode("utf-8")) + model.max_tokens + 64
+    response = Mock(status_code=200, headers={})
+    response.json.return_value = {"usage": {"total_tokens": 31}, "choices": [{"message": {"content": '{"ok":true}'}}]}
+    request = Mock(return_value=response)
+    monkeypatch.setattr("citation_audit.llm.requests.post", request)
+    cfg = effective({"scholar": {"name": "Test"}, "token_budget": estimate + 31})
+    state = State(tmp_path / "run")
+    pending = state.begin("body-pair", "agent_model", "pending", {"estimated_tokens": estimate})
+    engine = LLM(state, {"verifier": model}, cfg)
+
+    with pytest.raises(Unavailable, match="Token 预算"):
+        engine.call("verifier", "evaluation", prompt, context, dict)
+    request.assert_not_called()
+    state.end(pending, "ok", {"usage": {"total_tokens": 31}})
+    assert engine.call("verifier", "evaluation", prompt, context, dict) == {"ok": True}
+    assert engine.call("verifier", "evaluation", prompt, context, dict) == {"ok": True}
+    assert state.model_tokens_spent() == 62
+    with pytest.raises(Unavailable, match="Token 预算"):
+        engine.call("verifier", "another-pair", prompt, context, dict)
+    request.assert_called_once()
+
+
 def test_campus_environment_and_shared_role_quota(tmp_path, monkeypatch):
     for key in ("LLM_PROVIDER", "LLM_MODEL", "LLM_BASE_URL", "LLM_KEY_ENV", "LLM_API_KEY"):
         monkeypatch.delenv(key, raising=False)

@@ -8,16 +8,41 @@ import json
 import os
 from pathlib import Path
 import re
+import unicodedata
 from urllib.parse import parse_qs, urlsplit
 from zipfile import ZipFile
 
 from . import demo_preview, public_audit
-from .public_search import Handler, ThreadingHTTPServer
+from .public_search import Handler, ThreadingHTTPServer, search
 
 ASSETS = Path(__file__).resolve().parents[1] / 'demo'
 FILES = {'/': ('index.html', 'text/html'), '/demo': ('index.html', 'text/html'),
          '/demo/': ('index.html', 'text/html'), '/demo/style.css': ('style.css', 'text/css'),
          '/demo/app.js': ('app.js', 'text/javascript')}
+
+
+def validate_scholar_input(data):
+    raw = data.get('name')
+    if not isinstance(raw, str) or len(raw) > 160:
+        raise ValueError('学者姓名须使用英文论文署名，例如 Lu Chen。')
+    name = unicodedata.normalize('NFC', ' '.join(raw.split()))
+    latin_letters = {ch for ch in name if ch.isalpha() and unicodedata.name(ch, '').startswith('LATIN ')}
+    if not latin_letters or any(ch not in latin_letters and ch not in " .,'’‐‑-"
+                                and not unicodedata.category(ch).startswith('M') for ch in name):
+        raise ValueError('学者姓名须使用英文论文署名，例如 Lu Chen。')
+    if not any(isinstance(value, str) and value.strip() for value in
+               (data.get('affiliation'), data.get('homepage'), data.get('orcid'))):
+        raise ValueError('请至少填写所属机构、个人或学术主页、ORCID 中的一项。')
+    if data.get('campus_sample') == 'on':
+        author_id = str(data.get('author_id', '')).removeprefix('https://openalex.org/').upper()
+        preset = next((item for item in search('/api/presets', {})['items']
+                       if item['openalex_id'] == author_id and name.casefold() in
+                       {alias.casefold() for alias in item['aliases']}), None)
+        if not preset:
+            raise ValueError('固定样本的英文署名和 OpenAlex 作者编号须与预设一致。')
+        data.update(name=preset['name'], author_name=name)
+    else:
+        data.update(name=name, author_name='')
 
 
 class DemoHandler(Handler):
@@ -109,6 +134,9 @@ class DemoHandler(Handler):
             data = json.loads(self.rfile.read(length))
             if not isinstance(data, dict):
                 raise ValueError('请提交调查配置。')
+            validate_scholar_input(data)
+            if type(data.get('token_budget')) is not int or data['token_budget'] < 1:
+                raise ValueError('请输入正整数 Token 预算。')
             data.pop('model_key', None)
             data.pop('openalex_key', None)
             code = data.pop('demo_code', '')
@@ -123,7 +151,7 @@ class DemoHandler(Handler):
                 if access and (not isinstance(code, str) or not hmac.compare_digest(access.encode(), code.encode())):
                     return self.send({'error': '请输入有效的 Demo 访问码。'}, 403)
                 data['model_key'] = model_key
-                limits = {'network_budget': 120, 'tool_budget': 100, 'model_budget': 50, 'max_steps': 16,
+                limits = {'network_budget': 120, 'tool_budget': 100, 'model_budget': 50, 'token_budget': 300000, 'max_steps': 16,
                           'publication_scan': 70, 'candidate_scan': 35, 'representatives': 1,
                           'candidates_per_work': 2}
                 if not access and (data.get('campus_sample') or any(

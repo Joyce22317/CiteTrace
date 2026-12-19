@@ -92,6 +92,18 @@ class State:
             self.db.execute("UPDATE action SET status=?,result=? WHERE id=?",
                             (status, json_text(result), action))
 
+    def model_tokens_spent(self):
+        with self.lock:
+            return self.db.execute("""
+                SELECT COALESCE(SUM(CASE
+                    WHEN json_type(result, '$.usage.total_tokens') = 'integer'
+                         AND json_extract(result, '$.usage.total_tokens') >= 0
+                    THEN json_extract(result, '$.usage.total_tokens')
+                    ELSE COALESCE(json_extract(result, '$.estimated_tokens'),
+                                  json_extract(data, '$.estimated_tokens'), 0)
+                END), 0) FROM action WHERE kind IN ('agent_model', 'verifier_model')
+            """).fetchone()[0]
+
     def records(self, table):
         assert table in {"event", "action"}
         with self.lock:

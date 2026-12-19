@@ -51,14 +51,22 @@ h1, h2, h3, p { margin: 0; }
 .sample-buttons button { border-radius: 5px; background: var(--panel); border: 1px solid var(--line); color: var(--text); padding: 8px 10px; min-width: 65px; white-space: nowrap; font-size: 13px; }
 .sample-buttons button span { margin-left: 3px; color: var(--accent); }
 .sample-buttons button:hover, .sample-buttons button[aria-pressed='true'] { border-color: #9db44e; color: var(--accent); background: #1c2311; }
-.workspace { display: grid; grid-template-columns: 285px minmax(0, 1fr); gap: 17px; align-items: start; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 17px; }
 .results { min-width: 0; display: grid; gap: 14px; }
 .panel { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; }
-.query-panel { padding: 21px; position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow: auto; scrollbar-width: thin; }
+.query-panel { padding: 21px; }
 .panel-heading { display: grid; gap: 6px; margin-bottom: 17px; }
 .panel h2 { font-size: 21px; line-height: 1.38; letter-spacing: -.03em; }
 .panel h3 { font-size: 15px; line-height: 1.5; }
 #audit-form { display: grid; gap: 12px; }
+.required-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.input-group { display: grid; align-content: start; gap: 9px; min-width: 0; margin: 0; padding: 11px 12px 13px; border: 1px solid var(--line); border-radius: 7px; background: #131615; }
+.input-group legend { padding-inline: 4px; font-size: 13px; }
+.input-group legend .required { font-size: 11px; }
+.budget-group { grid-column: span 2; }
+.form-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
+.form-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.form-actions .start { min-width: 146px; }
 label, legend { font-size: 12px; font-weight: 650; color: var(--text); line-height: 1.5; }
 label { display: block; min-width: 0; }
 .required { margin-left: 2px; color: var(--accent); }
@@ -84,6 +92,7 @@ textarea { resize: vertical; }
 .settings[open] summary { color: var(--accent); }
 .settings-body { display: grid; gap: 9px; padding-top: 9px; }
 .field-grid { display: grid; gap: 7px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.budget-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .hint { color: var(--muted); font-size: 12px; line-height: 1.6; }
 .message { border: 1px solid #845651; border-radius: 5px; background: #261915; color: var(--error); padding: 8px; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .message.info { color: var(--accent); background: #1c2312; border-color: #586037; }
@@ -154,17 +163,15 @@ textarea { resize: vertical; }
 
 @media (max-width: 1130px) {
   .container { width: calc(100% - 54px); }
-  .workspace { grid-template-columns: 248px minmax(0, 1fr); }
+  .required-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .query-panel { padding: 16px; }
   .legend { justify-content: flex-start; }
 }
 @media (max-width: 850px) {
   .container { width: calc(100% - 32px); }
-  .workspace { grid-template-columns: minmax(0, 1fr); }
-  .query-panel { position: static; max-height: none; overflow: visible; }
   .hero { gap: 14px; min-height: 0; padding-block: 27px; }
   .hero h1 { font-size: clamp(36px, 8vw, 60px); }
-  .settings-body .field-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .form-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .overview, .graph-panel, .list-panel { padding: 14px; }
 }
 @media (max-width: 560px) {
@@ -175,6 +182,9 @@ textarea { resize: vertical; }
   .header-inner nav { gap: 9px; }
   .header-inner nav a { font-size: 11px; }
   .hero, .overview-head { align-items: flex-start; flex-direction: column; }
+  .required-fields, .form-controls { grid-template-columns: minmax(0, 1fr); }
+  .budget-group { grid-column: auto; }
+  .budget-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero-samples { margin-block: 2px 0; }
   .graph-nodes { grid-template-columns: 1fr; gap: 9px; }

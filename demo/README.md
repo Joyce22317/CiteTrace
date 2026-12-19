@@ -11,6 +11,8 @@ python -m citation_audit.demo
 
 本地地址为 `http://127.0.0.1:8766/`。运行实时调查前，在启动服务的环境配置所需的模型和检索密钥。仅检索模式只生成候选目录，使用 OpenAlex 时仅需配置 OpenAlex。服务每实例同一时间运行一个调查，结果最多可访问 24 小时。
 
+调查表单的必填区常驻显示七类输入。学者姓名用论文中的英文署名，身份线索至少填写机构、主页或 ORCID 中的一项。Token 预算适用于本次完整调查的所有模型角色，下次请求的估算消耗先占用预算，再根据服务返回的用量结算。响应缺少用量时保留调用前的估算。
+
 ## Render 配置
 
 独立 Python Web Service 使用 `demo/research-console` 分支。构建命令为 `pip install -r requirements.txt`，启动命令为 `python -m citation_audit.demo`，健康检查为 `/healthz`。

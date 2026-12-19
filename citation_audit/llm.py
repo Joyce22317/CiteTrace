@@ -93,13 +93,23 @@ class LLM:
                 self.state.event(task, "model_cache_invalid", call=signature)
         invalid_outputs = set()
         correction = ""
+        token_limit = self.run_config.get("token_budget")
         for attempt in range(model.max_retries+1):
+            messages = [{"role": "system", "content": prompt},
+                        {"role": "user", "content": json_text(context)}]
+            if attempt:
+                messages.append({"role": "user", "content": "重新返回一个符合契约的 JSON 对象。不要写代码围栏或额外文本。" + correction})
+            estimate = len(json_text(messages).encode("utf-8")) + model.max_tokens + 64
             limit = self.run_config["model_budget"]
             kinds = ("agent_model", "verifier_model")
             if kind == "agent_model":
                 limit -= self.run_config["verifier_reserve"]
                 kinds = ("agent_model",)
-            with self.state.lock:
+            with self.state.lock, self.state.db:
+                if token_limit is not None:
+                    self.state.db.execute("BEGIN IMMEDIATE")
+                    if self.state.model_tokens_spent() + estimate > token_limit:
+                        raise Unavailable("本次调查的 Token 预算不足以发起下一次模型请求")
                 if kind == "agent_model":
                     used = self.state.db.execute(
                         "SELECT count(*) FROM action WHERE kind IN ('agent_model','verifier_model')").fetchone()[0]
@@ -107,14 +117,11 @@ class LLM:
                         raise Unavailable("模型全局预算耗尽")
                 info = {"role": role, "model_role": model_role, "routing_reason": context.get("routing_reason"),
                         "model": model.public(), "prompt_id": prompt_id,
-                        "context_id": context_id, "context": context, "attempt": attempt+1}
+                        "context_id": context_id, "context": context, "attempt": attempt+1,
+                        "estimated_tokens": estimate}
                 action = self.state.begin(task, kind, signature, info, (kinds, limit))
             if not action:
                 raise Unavailable("该模型分阶段预算耗尽")
-            messages = [{"role": "system", "content": prompt},
-                        {"role": "user", "content": json_text(context)}]
-            if attempt:
-                messages.append({"role": "user", "content": "重新返回一个符合契约的 JSON 对象。不要写代码围栏或额外文本。" + correction})
             data = {"model": model.model, "messages": messages, "temperature": model.temperature,
                     "max_tokens": model.max_tokens}
             if model.json_mode:
@@ -122,7 +129,7 @@ class LLM:
             if model.thinking in {"enabled", "disabled"}:
                 data["thinking"] = {"type": model.thinking}
             headers = {"Authorization": f"Bearer {model.key}"} if model.key else {}
-            result = {}
+            result = {"estimated_tokens": 0}
             content = None
             status = None
             delay = 0
@@ -133,8 +140,8 @@ class LLM:
                 with self.semaphores[model_role]:
                     if quota.scope in self.auth_failed:
                         raise Unavailable("模型 HTTP 401，当前进程已暂停使用此凭据")
-                    estimate = len(json_text(messages).encode("utf-8")) + model.max_tokens + 64
                     reservation = quota.reserve(estimate)
+                    result["estimated_tokens"] = estimate
                     response = requests.post(model.base_url + "/chat/completions", headers=headers,
                                              json=data, timeout=model.timeout, allow_redirects=False)
                     if response.status_code == 401:
@@ -151,7 +158,6 @@ class LLM:
                     backoff = max(delay, min(60, 6 * 2**attempt))
                     self.quotas[role].settle(reservation, delay=backoff)
                 result["http_status"] = status
-                result["estimated_tokens"] = estimate
                 if status != 200:
                     raise Unavailable(f"模型 HTTP {status}")
                 response_data = public_completion(response.json())
