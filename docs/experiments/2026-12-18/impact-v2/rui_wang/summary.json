@@ -1,0 +1,22 @@
+{
+  "teacher": "王瑞",
+  "pairs": 301,
+  "by_use": {
+    "background": 258,
+    "comparison": 28,
+    "method_adoption": 10,
+    "extension": 3,
+    "missing": 2
+  },
+  "body_accepted": 299,
+  "independent_evaluations": 301,
+  "positive_signals": 6,
+  "limitation_pairs": 4,
+  "pending_attribution": 2,
+  "scholar_count": 5,
+  "distinct_citing_papers": 255,
+  "positive_with_scholar_excluding_shared": 0,
+  "budget_stops": 0,
+  "links_checked": 33,
+  "links_available": 32
+}

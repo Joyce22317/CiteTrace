@@ -1,0 +1,21 @@
+{
+  "teacher": "陈露",
+  "pairs": 316,
+  "by_use": {
+    "resource_reuse": 27,
+    "background": 243,
+    "comparison": 38,
+    "method_adoption": 8
+  },
+  "body_accepted": 316,
+  "independent_evaluations": 316,
+  "positive_signals": 8,
+  "limitation_pairs": 2,
+  "pending_attribution": 1,
+  "scholar_count": 6,
+  "distinct_citing_papers": 232,
+  "positive_with_scholar_excluding_shared": 1,
+  "budget_stops": 0,
+  "links_checked": 33,
+  "links_available": 32
+}

@@ -1,0 +1,200 @@
+{
+  "https://2026.aclweb.org/program/keynotes/": {
+    "status": 200,
+    "url": "https://2026.aclweb.org/program/keynotes/",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:37+00:00"
+  },
+  "https://air.tsinghua.edu.cn/en/info/1046/1981.htm": {
+    "status": 200,
+    "url": "https://air.tsinghua.edu.cn/en/info/1046/1981.htm",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:36+00:00"
+  },
+  "https://calendars.illinois.edu/detail/2568?eventId=33560491": {
+    "status": 200,
+    "url": "https://calendars.illinois.edu/detail/2568?eventId=33560491",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:37+00:00"
+  },
+  "https://coai.cs.tsinghua.edu.cn/hml": {
+    "status": 200,
+    "url": "https://coai.cs.tsinghua.edu.cn/hml",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:36+00:00"
+  },
+  "https://cs.uic.edu/news-stories/philip-s-yu-receives-test-of-time-award/": {
+    "status": 200,
+    "url": "https://cs.uic.edu/news-stories/philip-s-yu-receives-test-of-time-award/",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:37+00:00"
+  },
+  "https://cs.uic.edu/profiles/philip-yu/": {
+    "status": 200,
+    "url": "https://cs.uic.edu/profiles/philip-yu/",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:37+00:00"
+  },
+  "https://ece.ucsd.edu/awards/faculty/2017-ieee-fellow-professor-nuno-vasconcelos": {
+    "status": 200,
+    "url": "https://ece.ucsd.edu/awards/faculty/2017-ieee-fellow-professor-nuno-vasconcelos",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:37+00:00"
+  },
+  "https://hml.coai.cs.tsinghua.edu.cn/hml": {
+    "status": 200,
+    "url": "https://hml.coai.cs.tsinghua.edu.cn/hml",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:36+00:00"
+  },
+  "https://home.ttic.edu/~mbansal/": {
+    "status": 200,
+    "url": "https://home.ttic.edu/~mbansal/",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:37+00:00"
+  },
+  "https://jacobsschool.ucsd.edu/faculty/profile?id=189": {
+    "status": 200,
+    "url": "https://jacobsschool.ucsd.edu/faculty/profile?id=189",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:37+00:00"
+  },
+  "https://keg.cs.tsinghua.edu.cn/jietang/index.html": {
+    "status": 500,
+    "url": "https://keg.cs.tsinghua.edu.cn/jietang/index.html",
+    "ok": false,
+    "checked_at": "2026-12-19T13:06:36+00:00"
+  },
+  "https://msande.stanford.edu/news/amin-saberi-receives-acm-sigecom-test-time-award": {
+    "status": 200,
+    "url": "https://msande.stanford.edu/news/amin-saberi-receives-acm-sigecom-test-time-award",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:37+00:00"
+  },
+  "https://openalex.org/authors/A5001035442": {
+    "status": 200,
+    "url": "https://openalex.org/authors/A5001035442",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:38+00:00"
+  },
+  "https://openalex.org/authors/A5001987532": {
+    "status": 200,
+    "url": "https://openalex.org/authors/A5001987532",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:38+00:00"
+  },
+  "https://openalex.org/authors/A5002971435": {
+    "status": 200,
+    "url": "https://openalex.org/authors/A5002971435",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:38+00:00"
+  },
+  "https://openalex.org/authors/A5030580652": {
+    "status": 200,
+    "url": "https://openalex.org/authors/A5030580652",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:38+00:00"
+  },
+  "https://openalex.org/authors/A5036357902": {
+    "status": 200,
+    "url": "https://openalex.org/authors/A5036357902",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:40+00:00"
+  },
+  "https://openalex.org/authors/A5043325212": {
+    "status": 200,
+    "url": "https://openalex.org/authors/A5043325212",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:38+00:00"
+  },
+  "https://openalex.org/authors/A5057380866": {
+    "status": 200,
+    "url": "https://openalex.org/authors/A5057380866",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:37+00:00"
+  },
+  "https://openalex.org/authors/A5058504936": {
+    "status": 200,
+    "url": "https://openalex.org/authors/A5058504936",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:39+00:00"
+  },
+  "https://openalex.org/authors/A5059946729": {
+    "status": 200,
+    "url": "https://openalex.org/authors/A5059946729",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:40+00:00"
+  },
+  "https://openalex.org/authors/A5100455112": {
+    "status": 200,
+    "url": "https://openalex.org/authors/A5100455112",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:38+00:00"
+  },
+  "https://openalex.org/authors/A5165945433": {
+    "status": 200,
+    "url": "https://openalex.org/authors/A5165945433",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:39+00:00"
+  },
+  "https://orcid.org/0000-0003-0656-0562": {
+    "status": 200,
+    "url": "https://orcid.org/0000-0003-0656-0562",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:38+00:00"
+  },
+  "https://web.stanford.edu/~saberi/": {
+    "status": 200,
+    "url": "https://web.stanford.edu/~saberi/",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:38+00:00"
+  },
+  "https://www.aleksandrafaust.com/": {
+    "status": 200,
+    "url": "https://www.afaust.info",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:39+00:00"
+  },
+  "https://www.bristol.ac.uk/people/person/Dimitra-Simeonidou-07b8a105-17ca-485c-b146-66b681606a3d/": {
+    "status": 200,
+    "url": "https://www.bristol.ac.uk/people/person/Dimitra-Simeonidou-07b8a105-17ca-485c-b146-66b681606a3d/",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:39+00:00"
+  },
+  "https://www.bristol.ac.uk/person/Dimitra-Simeonidou-07b8a105-17ca-485c-b146-66b681606a3d/": {
+    "status": 200,
+    "url": "https://www.bristol.ac.uk/person/Dimitra-Simeonidou-07b8a105-17ca-485c-b146-66b681606a3d/",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:39+00:00"
+  },
+  "https://www.cs.tsinghua.edu.cn/info/1111/3486.htm": {
+    "status": 200,
+    "url": "https://www.cs.tsinghua.edu.cn/info/1111/3486.htm",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:38+00:00"
+  },
+  "https://www.cs.umd.edu/people/resnik": {
+    "status": 200,
+    "url": "https://www.cs.umd.edu/people/resnik",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:39+00:00"
+  },
+  "https://www.cs.unc.edu/~mbansal/?tactic=1052620": {
+    "status": 200,
+    "url": "https://www.cs.unc.edu/~mbansal/?tactic=1052620",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:40+00:00"
+  },
+  "https://www.stevens.edu/news/stevens-names-dr-yehia-massoud-dean-school-systems-and-enterprises": {
+    "status": 200,
+    "url": "https://www.stevens.edu/news/stevens-names-dr-yehia-massoud-dean-school-systems-and-enterprises",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:39+00:00"
+  },
+  "https://wzy.ece.iastate.edu/": {
+    "status": 200,
+    "url": "https://wzy.ece.iastate.edu/",
+    "ok": true,
+    "checked_at": "2026-12-19T13:06:39+00:00"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "teacher": "俞凯",
+  "pairs": 396,
+  "by_use": {
+    "resource_reuse": 33,
+    "background": 247,
+    "comparison": 68,
+    "method_adoption": 46,
+    "extension": 2
+  },
+  "body_accepted": 396,
+  "independent_evaluations": 396,
+  "positive_signals": 11,
+  "limitation_pairs": 2,
+  "pending_attribution": 3,
+  "scholar_count": 7,
+  "distinct_citing_papers": 354,
+  "positive_with_scholar_excluding_shared": 0,
+  "budget_stops": 0,
+  "links_checked": 33,
+  "links_available": 32
+}
