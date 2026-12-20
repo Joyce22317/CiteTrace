@@ -16,15 +16,16 @@ const quoteKinds = {direct: '直接肯定', joint: '共同肯定', comparison: '
 const formatNumber = new Intl.NumberFormat('zh-CN');
 const presetData = new Map();
 const presetButtons = [...form.querySelectorAll('[data-preset]')];
-const sampleCache = new Map();
+const submit = form.querySelector('button[type="submit"]');
+const cancelButton = $('cancel-run');
+const presetInputs = ['name', 'affiliation', 'homepage', 'orcid', 'source', 'author_id', 'work_keywords', 'focus', 'mode'];
 let activePreset = '';
+let customInputs;
 let options = null;
 let activePreview;
 let activeCase;
 let graphLimit = 5;
-let reportVersion = 0;
 let activeRun;
-let submitted = false;
 let authorSearch;
 let selectedAuthor;
 
@@ -74,7 +75,7 @@ function message(text = '', info = false) {
 }
 
 function expandedRun() {
-  return Boolean(activePreset) || Object.entries(options?.standard_limits || {})
+  return Object.entries(options?.standard_limits || {})
     .some(([field, limit]) => fields[field].valueAsNumber > limit);
 }
 
@@ -83,15 +84,16 @@ function settingsChanged() {
   const isOpenAlex = fields.source.value === 'openalex';
   $('semantic-id').hidden = isOpenAlex;
   $('openalex-id').hidden = !isOpenAlex;
-  $('search-authors').hidden = !isOpenAlex || Boolean(activePreset);
-  const expanded = expandedRun();
+  $('search-authors').hidden = !isOpenAlex;
+  $('run-mode').disabled = Boolean(activePreset);
+  const expanded = !activePreset && expandedRun();
   $('demo-code').hidden = catalog || !expanded || !options?.access_code;
-  form.querySelector('button[type="submit"] span').textContent = catalog ? '检索候选论文' : '开始调查';
+  submit.querySelector('span').textContent = catalog ? '检索候选论文' : '开始调查';
   const pairs = fields.representatives.valueAsNumber * fields.candidates_per_work.valueAsNumber;
   const scope = Number.isInteger(pairs) && pairs > 0 ? `最多 ${formatNumber.format(pairs)} 对引用。` : '';
   const modeNote = catalog ? '仅检索候选论文。' : expanded
     ? '扩样完整调查需要 Demo 访问码。可保留此页或刷新查看进度。' : '完成后自动展示报告预览。';
-  $('run-note').textContent = scope + modeNote;
+  $('run-note').textContent = (activePreset ? '' : scope) + modeNote;
 }
 
 form.addEventListener('change', settingsChanged);
@@ -120,7 +122,8 @@ async function initializeForm() {
 
 function applyPreset(key) {
   const preset = presetData.get(key);
-  if (key && !preset) return;
+  if ((!key && !activePreset) || (key && !preset)) return;
+  if (!activePreset) customInputs = Object.fromEntries(presetInputs.map(field => [field, fields[field].value]));
   clearAuthorSearch();
   activePreset = key;
   for (const button of presetButtons) button.setAttribute('aria-pressed', String(button.dataset.preset === key));
@@ -130,10 +133,13 @@ function applyPreset(key) {
     fields.homepage.value = preset.homepage || '';
     fields.orcid.value = '';
     fields.source.value = 'openalex';
+    fields.mode.value = 'full';
     fields.author_id.value = preset.openalex_id;
     fields.work_keywords.value = Array.isArray(preset.work_keywords) ? preset.work_keywords.join('，') : preset.work_keywords || '';
     fields.focus.value = preset.focus || '';
     $('preset-note').textContent = `${preset.plan.representatives} 篇代表作，每篇最多 ${preset.plan.candidates_per_work} 篇施引论文。`;
+  } else {
+    for (const field of presetInputs) fields[field].value = customInputs[field];
   }
   $('preset-note').hidden = !preset;
   for (const field of [...locked, ...editablePlan]) fields[field].value = preset?.plan?.[field] ?? defaults[field];
@@ -156,11 +162,15 @@ function updateAuthorSelection(author) {
   }
 }
 
-function clearAuthorSearch() {
+function closeAuthorPanel() {
   authorSearch?.abort();
   $('search-authors').disabled = false;
   $('author-panel').hidden = true;
   $('author-results').replaceChildren();
+}
+
+function clearAuthorSearch() {
+  closeAuthorPanel();
   if (selectedAuthor && fields.author_id.value === selectedAuthor.id) fields.author_id.value = '';
   updateAuthorSelection();
 }
@@ -228,6 +238,11 @@ function authorCard(author, institution, signal) {
     ]));
     card.append(evidence);
   }
+  if (author.preset) {
+    const evidence = node('div', null, 'author-evidence');
+    evidence.append(node('p', '与当前调查预设匹配。'), links([link(author.preset.homepage, '学术主页')]));
+    card.append(evidence);
+  }
   if (author.shared_orcid) {
     card.append(node('p', '本组候选有多条记录共享同一 ORCID。请用研究主题和署名论文核对。', 'author-conflict'));
   }
@@ -255,10 +270,19 @@ async function showAuthors(name, institution, signal) {
   area.replaceChildren();
   const {items} = await request(query('/api/authors', {name, institution: institution.id}), {signal});
   if (signal.aborted) return;
-  status.textContent = items.length
-    ? `${institution.name} · ${items.length} 条记录。请对照机构、院系和研究方向后选择。索引机构可能是过往单位。`
+  const preset = presetData.get(activePreset);
+  const rows = [...items];
+  if (preset && institution.name.toLowerCase() === preset.affiliation.toLowerCase()) {
+    const index = rows.findIndex(author => author.id === preset.openalex_id);
+    const known = index >= 0 ? rows.splice(index, 1)[0] : {
+      id: preset.openalex_id, name: preset.aliases[0], recent: [preset.affiliation], topics: [],
+    };
+    rows.unshift({...known, preset});
+  }
+  status.textContent = rows.length
+    ? `${institution.name} · ${rows.length} 条记录。请对照机构、院系和研究方向后选择。索引机构可能是过往单位。`
     : '未找到匹配的作者。可核对英文论文署名或填写 OpenAlex 作者 ID。';
-  area.replaceChildren(...items.map(author => authorCard(author, institution, signal)));
+  area.replaceChildren(...rows.map(author => authorCard(author, institution, signal)));
   updateAuthorSelection(selectedAuthor);
 }
 
@@ -308,7 +332,6 @@ $('search-authors').addEventListener('click', async () => {
 });
 
 function makePayload() {
-  const preset = presetData.get(activePreset);
   const data = Object.fromEntries(new FormData(form));
   delete data.mode;
   for (const input of numbers) data[input.name] = input.valueAsNumber;
@@ -316,7 +339,6 @@ function makePayload() {
     data[field] = fields[field].value.trim();
   }
   data.catalog_only = fields.mode.value === 'catalog';
-  if (preset) data.campus_sample = 'on';
   if (data.source === 'openalex') data.author_id = data.author_id.replace(/^https:\/\/openalex\.org\/(?:authors\/)?/i, '');
   if (!englishName.test(data.name)) {
     fields.name.focus();
@@ -356,6 +378,13 @@ function showRun(title, detail, counts, retry) {
     const button = node('button', '重新检查', 'button quiet small');
     button.type = 'button'; button.addEventListener('click', retry); head.append(button);
   }
+  if (activeRun) {
+    const stop = node('button', cancelButton.textContent, 'button quiet small');
+    stop.type = 'button';
+    stop.disabled = cancelButton.disabled;
+    stop.addEventListener('click', cancelRun);
+    head.append(stop);
+  }
   panel.replaceChildren(head, node('p', detail, 'hint'));
   if (counts?.tasks) {
     const progress = node('progress');
@@ -365,80 +394,183 @@ function showRun(title, detail, counts, retry) {
   }
 }
 
-async function pollRun(id, version, failures = 0) {
-  if (activeRun !== id) return;
+function setRun(run) {
+  activeRun = run;
+  submit.hidden = Boolean(run);
+  cancelButton.hidden = !run;
+  cancelButton.disabled = Boolean(run?.stopping);
+  cancelButton.textContent = run?.stopping ? '正在终止…' : '终止运行';
+}
+
+function clearResults() {
+  activePreview = undefined;
+  activeCase = undefined;
+  graphEdges = [];
+  closeAuthorPanel();
+  $('overview').hidden = $('catalog').hidden = $('graph-detail').hidden = true;
+  panels(false);
+  for (const id of ['result-title', 'result-meta', 'report-links', 'metrics', 'catalog-items', 'graph-nodes',
+    'graph-detail', 'graph-status', 'work-filter', 'scholar-list', 'scholar-count', 'quote-list', 'quote-count']) {
+    $(id).replaceChildren();
+  }
+}
+
+function finishRun(run, title, detail) {
+  clearTimeout(run.pollTimer);
+  setRun();
+  showRun(title, detail);
+}
+
+function finishCancelled(run) {
+  if (location.hash === `#audit=${run.id}`) history.replaceState(null, '', location.pathname + location.search);
+  finishRun(run, '运行已终止', '可以开始新的调查。');
+}
+
+function schedulePoll(run, delay, failures = 0) {
+  run.pollTimer = setTimeout(() => pollRun(run, failures), delay);
+}
+
+async function pollRun(run, failures = 0) {
+  if (activeRun !== run) return;
+  const id = run.id;
+  const version = ++run.pollVersion;
+  const current = () => activeRun === run && version === run.pollVersion;
   try {
     const status = await request(`/api/audits/${id}`, {signal: AbortSignal.timeout(20000)});
-    if (activeRun !== id) return;
-    if (status.status === 'running') {
-      showRun(status.phase || '正在调查', status.name || '正在准备文献目录。', status.counts);
-      setTimeout(() => pollRun(id, version), 5000);
+    if (!current()) return;
+    if (status.status === 'cancelled') {
+      finishCancelled(run);
+      return;
+    }
+    if (status.status === 'running' || status.status === 'cancelling') {
+      if (status.status === 'cancelling') {
+        run.stopping = true;
+        setRun(run);
+      }
+      if (run.stopping) showRun('正在终止运行', '正在等待后台任务退出。');
+      else showRun(status.phase || '正在调查', status.name || '正在准备文献目录。', status.counts);
+      schedulePoll(run, run.stopping ? 750 : 5000);
       return;
     }
     if (status.status === 'failed') {
-      showRun('调查未完成', status.message || '请检查身份线索与服务凭据。');
-      activeRun = undefined;
+      finishRun(run, '调查未完成', status.message || '请检查身份线索与服务凭据。');
       return;
     }
+    run.loadingResult = true;
+    showRun('正在加载调查结果', '正在读取调查输出。');
     if (status.catalog_only) {
       const catalog = await request(`/audits/${id}/catalog.json`);
-      showRun('候选检索完成', '已取得作者、代表作和候选论文目录。');
-      if (version === reportVersion) renderCatalog(catalog, id);
+      if (!current()) return;
+      renderCatalog(catalog, id);
+      finishRun(run, '候选检索完成', '已取得作者、代表作和候选论文目录。');
     } else {
       try {
         const preview = await request(`/audits/${id}/preview.json`);
+        if (!current()) return;
         const stopped = preview.summary.budget_stops || 0;
-        const detail = stopped ? `报告已生成。有 ${stopped} 对引用的核查受预算或步数限制。` : '本次实时报告已生成。';
-        if (version === reportVersion) {
-          renderPreview(preview);
-          showRun('调查完成', detail);
-        } else {
-          showRun('调查完成', detail);
-          const button = node('button', '查看实时报告', 'button quiet small');
-          button.addEventListener('click', () => { reportVersion++; renderPreview(preview); });
-          $('run-state').querySelector('div').append(button);
-        }
+        renderPreview(preview);
+        finishRun(run, '调查完成', stopped ? `有 ${stopped} 对引用的核查受预算或步数限制。` : '调查结果已就绪。');
       } catch (error) {
-        showRun('调查完成', error.message);
+        if (!current()) return;
+        finishRun(run, '调查完成', error.message);
         $('run-state').append(links([link(`/audits/${id}/report.html?download=1`, '下载 HTML 报告 ↗'),
           link(`/audits/${id}/report.zip`, '下载证据包 ↗')]));
       }
     }
-    activeRun = undefined;
   } catch (error) {
+    if (!current()) return;
     if (error.status !== 404 && failures < 2) {
       showRun('等待响应', '暂时无法读取任务，正在重试。');
-      setTimeout(() => pollRun(id, version, failures + 1), 6000 * (failures + 1));
+      schedulePoll(run, 6000 * (failures + 1), failures + 1);
+    } else if (error.status === 404) {
+      finishRun(run, '无法读取任务', '结果已过期，或服务实例已经重启。');
     } else {
-      showRun('无法读取任务', error.status === 404 ? '结果已过期，或服务实例已经重启。' : error.message,
-        null, error.status === 404 ? undefined : () => pollRun(id, version));
-      if (error.status === 404) activeRun = undefined;
+      showRun('无法读取任务', error.message, null, () => pollRun(run));
     }
+  }
+}
+
+async function stopLiveRun(run) {
+  clearTimeout(run.pollTimer);
+  run.pollVersion++;
+  try {
+    const result = await request(`/demo/api/audits/${run.id}/cancel`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}', signal: AbortSignal.timeout(15000),
+    });
+    if (activeRun !== run) return;
+    if (result.status === 'cancelled') finishCancelled(run);
+    else pollRun(run);
+  } catch (error) {
+    if (activeRun !== run) return;
+    if (error.status === 404) return finishRun(run, '任务已结束', error.message);
+    run.stopping = false;
+    setRun(run);
+    showRun('暂时无法终止', '可再次点击终止运行。');
+    schedulePoll(run, 5000);
+  }
+}
+
+function cancelRun() {
+  const run = activeRun;
+  if (!run || run.stopping) return;
+  if (run.preset || run.loadingResult) {
+    run.controller?.abort();
+    finishCancelled(run);
+    return;
+  }
+  run.stopping = true;
+  setRun(run);
+  showRun('正在终止运行', '正在等待后台任务退出。');
+  if (run.id) stopLiveRun(run);
+}
+cancelButton.addEventListener('click', cancelRun);
+
+async function displayPreset(run) {
+  const key = run.preset.replaceAll('-', '_');
+  try {
+    const [preview] = await Promise.all([
+      request(`/demo/samples/${key}/preview.json`, {signal: run.controller.signal}),
+      new Promise(resolve => setTimeout(resolve, 5000)),
+    ]);
+    if (activeRun !== run) return;
+    renderPreview(preview);
+    finishRun(run, '调查完成', '调查结果已就绪。');
+  } catch (error) {
+    if (activeRun !== run) return;
+    finishRun(run, '无法读取调查结果', error.message);
+    $('run-state').append(links([link(`/demo/samples/${key}/report.html?download=1`, '下载 HTML 报告 ↗')]));
   }
 }
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  if (submitted) return;
-  if (activeRun) return message('当前调查仍在运行，请等待完成。');
+  if (activeRun) return;
+  const preset = presetData.get(activePreset);
   let data;
-  try { data = makePayload(); } catch (error) { return message(error.message); }
-  submitted = true;
-  const submit = form.querySelector('button[type="submit"]');
-  submit.disabled = true;
-  const version = ++reportVersion;
-  message('正在提交任务…', true);
+  try {
+    if (!preset) data = makePayload();
+    else if (fields.author_id.value !== preset.openalex_id) {
+      throw new Error('所选作者与调查预设不一致。请选择预设对应的作者，或切换到自定义。');
+    }
+  } catch (error) { return message(error.message); }
+  const run = {preset: activePreset, pollVersion: 0, controller: new AbortController()};
+  setRun(run);
+  clearResults();
+  if (location.hash.startsWith('#audit=')) history.replaceState(null, '', location.pathname + location.search);
+  message();
+  showRun(preset ? '正在加载调查结果' : '正在提交调查', preset ? '正在读取本次调查结果。' : '正在准备候选论文。');
+  $('run-state').scrollIntoView({block: 'start'});
+  if (preset) return displayPreset(run);
   try {
     const {id} = await request('/demo/api/audits', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
     for (const name of ['demo_code', 'tavily_key']) fields[name].value = '';
-    activeRun = id;
+    run.id = id;
     history.replaceState(null, '', `#audit=${id}`);
-    message();
-    showRun('任务已接收', '正在准备候选论文。');
-    $('run-state').scrollIntoView({block: 'start'});
-    pollRun(id, version);
-  } catch (error) { message(error.message); }
-  finally { submitted = false; submit.disabled = false; }
+    if (run.stopping) stopLiveRun(run);
+    else pollRun(run);
+  } catch (error) {
+    finishRun(run, '调查未开始', error.message);
+  }
 });
 
 function reportLink(preview, download = false) {
@@ -472,13 +604,13 @@ function renderPreview(data) {
   activeCase = undefined;
   graphLimit = 5;
   $('catalog').hidden = true;
+  $('overview').hidden = false;
   panels(true);
-  if (data.mode === 'live') document.querySelectorAll('[data-sample]').forEach(button => button.setAttribute('aria-pressed', 'false'));
   const s = data.summary;
-  markMode(data.mode === 'sample' ? '历史全量报告' : '实时调查 · 已回查');
+  markMode('调查结果');
   $('result-title').textContent = `${s.teacher} · 学术影响力总览`;
   if (data.portrait) $('result-title').prepend(previewPortrait(data.portrait, s.teacher));
-  $('result-meta').textContent = [data.affiliation, `${s.representatives} 篇代表作`, `${s.distinct_citing_papers} 篇施引论文`, data.label].filter(Boolean).join(' · ');
+  $('result-meta').textContent = [data.affiliation, `${s.representatives} 篇代表作`, `${s.distinct_citing_papers} 篇施引论文`].filter(Boolean).join(' · ');
   $('report-links').replaceChildren(reportLink(data), reportLink(data, true));
   $('metrics').replaceChildren(metric(s.pairs, '纳入核查', '按代表作—施引论文配对'),
     metric(s.body_accepted, '正文验收通过', `共 ${s.pairs} 对 · ${s.pairs ? (100 * s.body_accepted / s.pairs).toFixed(1) : '0'}%`),
@@ -494,27 +626,8 @@ function renderPreview(data) {
   renderQuotes();
 }
 
-async function loadSample(key, jump = true) {
-  const version = ++reportVersion;
-  document.querySelectorAll('[data-sample]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.sample === key)));
-  try {
-    if (!sampleCache.has(key)) sampleCache.set(key, await request(`/demo/samples/${key}/preview.json`));
-    if (version !== reportVersion) return;
-    renderPreview(sampleCache.get(key));
-    if (jump) $('results').scrollIntoView({block: 'start'});
-  } catch (error) {
-    if (version !== reportVersion) return;
-    $('result-title').textContent = '样例摘要暂不可用';
-    $('result-meta').textContent = error.message;
-    $('metrics').replaceChildren();
-    $('report-links').replaceChildren(...[link(`/demo/samples/${key}/report.html?download=1`, '下载归档 HTML ↘', 'button primary')].filter(Boolean));
-    panels(false);
-  }
-}
-document.querySelectorAll('[data-sample]').forEach(button => button.addEventListener('click', () => loadSample(button.dataset.sample)));
-
 function renderCatalog(data, id) {
-  document.querySelectorAll('[data-sample]').forEach(button => button.setAttribute('aria-pressed', 'false'));
+  $('overview').hidden = false;
   panels(false);
   markMode('仅检索 · 已完成');
   const person = data.identity?.person || {};
@@ -592,7 +705,7 @@ function renderGraph() {
   const detail = $('graph-detail');
   graphEdges = [];
   detail.hidden = true;
-  $('graph-status').textContent = relevant.length ? `展示 ${visible.length} / ${relevant.length} 对相关引用 · 点击施引论文回放证据` : '切换代表作或关系类型可继续查看。';
+  $('graph-status').textContent = relevant.length ? `展示 ${visible.length} / ${relevant.length} 对相关引用 · 点击施引论文查看证据` : '切换代表作或关系类型可继续查看。';
   $('graph-more').hidden = visible.length === relevant.length;
   if (!visible.length) {
     area.replaceChildren(node('p', '此筛选条件下没有可展示的引用关系。', 'graph-empty')); drawEdges(); return;
@@ -652,8 +765,8 @@ function quoteBlock(quote, fallbackUrl) {
   return body;
 }
 
-function replay(caseItem) {
-  const record = disclosure('证据回放');
+function evidenceTimeline(caseItem) {
+  const record = disclosure('证据核查过程');
   let found = false;
   for (const [role, label] of [['body', '正文取证与验收'], ['identity', '作者身份核查']]) {
     const steps = caseItem.events?.[role] || [];
@@ -663,7 +776,7 @@ function replay(caseItem) {
     for (const step of steps) list.append(node('li', `${step.label}${step.detail ? ` · ${step.detail}` : ''}`));
     record.append(node('p', label, 'record-subheading'), list);
   }
-  if (!found) record.append(node('p', '当前归档可核对原文和裁决摘要，未收录这条记录的时间线。'));
+  if (!found) record.append(node('p', '可核对原文和裁决摘要。此条核查过程暂无明细。'));
   return record;
 }
 
@@ -679,7 +792,7 @@ function caseRecord(item, {open = false, quote = null} = {}) {
   if (item.claim) body.append(node('p', item.claim, 'muted'));
   const sources = quote ? [quote] : item.quotes.length ? item.quotes : item.evidence;
   for (const source of sources) body.append(quoteBlock(source, item.citing.source_url));
-  body.append(replay(item));
+  body.append(evidenceTimeline(item));
   body.append(links([link(`${activePreview.report}#full-${encodeURIComponent(item.id)}`, '完整报告的逐篇记录 ↗', null, true),
     node('span', item.id, 'hint')]));
   record.append(title, body);
@@ -714,6 +827,8 @@ function renderQuotes() {
 initializeForm();
 const priorRun = location.hash.match(/^#audit=([a-f0-9]{32})$/);
 if (priorRun) {
-  activeRun = priorRun[1];
-  pollRun(activeRun, ++reportVersion);
-} else loadSample('lu_chen', false);
+  const run = {id: priorRun[1], pollVersion: 0};
+  setRun(run);
+  clearResults();
+  pollRun(run);
+}

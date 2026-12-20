@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+from dataclasses import dataclass
 from pathlib import Path
 from time import time
 from urllib.parse import urlsplit
@@ -44,6 +45,15 @@ def campus_plan(name):
 
 class AuditBusy(Exception):
     pass
+
+
+@dataclass
+class AuditWorker:
+    process: subprocess.Popen
+    stopping: bool = False
+
+
+WORKERS = {}
 
 
 def submission(data):
@@ -159,44 +169,53 @@ def submission(data):
     return settings, env, catalog_only
 
 
-def execute(directory, env, catalog_only):
-    state = directory / "status.json"
-    try:
-        command = [sys.executable, "-m", "citation_audit", "run", "--config", "input.json", "--output", "result"]
-        if catalog_only:
-            command.append("--catalog-only")
-        result = subprocess.run(
-            command,
-            env=env, cwd=directory, stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            check=False,
-        )
-        expected = ("catalog.json",) if catalog_only else ("report.html", "report-check.json", "summary.json", "quotes.json")
-        if result.returncode == 0 and all((directory / "result" / name).is_file() for name in expected):
+def finish(directory, worker, catalog_only):
+    returncode = worker.process.wait()
+    expected = ("catalog.json",) if catalog_only else ("report.html", "report-check.json", "summary.json", "quotes.json")
+    with LOCK:
+        if worker.stopping:
+            status = {"status": "cancelled"}
+        elif returncode == 0 and all((directory / "result" / name).is_file() for name in expected):
             status = {"status": "complete", "catalog_only": catalog_only}
         else:
             status = {"status": "failed", "message": "调查中止。请检查身份线索、服务凭据及已生成的过程记录。"}
-    except OSError:
-        status = {"status": "failed", "message": "服务暂时无法启动调研任务。"}
-    pending = directory / "status.tmp"
-    pending.write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")
-    pending.replace(state)
+        WORKERS.pop(directory.name, None)
+        pending = directory / "status.tmp"
+        pending.write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")
+        pending.replace(directory / "status.json")
 
 
 def start(data):
     config, env, catalog_only = submission(data)
     with LOCK:
+        if WORKERS:
+            raise AuditBusy("当前已有调查正在运行，请稍后提交。")
         for directory in JOBS.iterdir():
             marker = directory / "status.json"
-            if not marker.exists():
-                raise AuditBusy("当前已有调查正在运行，请稍后提交。")
-            if time() - marker.stat().st_mtime > RETENTION:
+            if marker.is_file() and time() - marker.stat().st_mtime > RETENTION:
                 shutil.rmtree(directory)
         id_ = uuid4().hex
         directory = JOBS / id_
         directory.mkdir()
-        (directory / "input.json").write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
-        threading.Thread(target=execute, args=(directory, env, catalog_only), daemon=True).start()
+        command = [sys.executable, "-m", "citation_audit", "run", "--config", "input.json", "--output", "result"]
+        if catalog_only:
+            command.append("--catalog-only")
+        try:
+            (directory / "input.json").write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
+            process = subprocess.Popen(command, env=env, cwd=directory, stdin=subprocess.DEVNULL,
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError as exc:
+            shutil.rmtree(directory, ignore_errors=True)
+            raise AuditBusy("服务暂时无法启动调研任务。") from exc
+        worker = WORKERS[id_] = AuditWorker(process)
+        try:
+            threading.Thread(target=finish, args=(directory, worker, catalog_only), daemon=True).start()
+        except RuntimeError as exc:
+            process.kill()
+            process.wait()
+            WORKERS.pop(id_, None)
+            shutil.rmtree(directory, ignore_errors=True)
+            raise AuditBusy("服务暂时无法启动调研任务。") from exc
         return id_
 
 
@@ -212,10 +231,34 @@ def audit_path(token):
     return directory
 
 
+def cancel(token):
+    directory = audit_path(token)
+    marker = directory / "status.json"
+    with LOCK:
+        if marker.is_file():
+            return {"status": json.loads(marker.read_bytes())["status"]}
+        worker = WORKERS.get(token)
+        if worker is None:
+            raise FileNotFoundError
+        if not worker.stopping and worker.process.poll() is None:
+            worker.process.kill()
+            worker.stopping = True
+        return {"status": "cancelling" if worker.stopping else "running"}
+
+
 def status(token):
     directory = audit_path(token)
     marker = directory / "status.json"
     result = directory / "result"
+    with LOCK:
+        worker = WORKERS.get(token)
+        if worker and worker.stopping:
+            return {"status": "cancelling"}
+        finished = json.loads(marker.read_bytes()) if marker.is_file() else None
+        if not worker and finished is None:
+            raise FileNotFoundError
+    if finished and finished["status"] == "cancelled":
+        return finished
     progress = {}
     phase = "分析引用语境与身份" if (result / "catalog.json").is_file() else "核对作者与筛选文献"
     try:
@@ -225,8 +268,8 @@ def status(token):
             phase = "正在生成并核查报告"
     except (OSError, ValueError, sqlite3.Error):
         pass
-    if marker.is_file():
-        state = json.loads(marker.read_text(encoding="utf-8"))
+    if finished:
+        state = finished
         state["files"] = [name for name in sorted(EXPORTS) if (result / name).is_file()]
         if (result / "original" / "report.html").is_file():
             state["files"].append("original/report.html")
@@ -240,7 +283,14 @@ def status(token):
 
 
 def artifact(token, name):
-    root = audit_path(token) / "result"
+    directory = audit_path(token)
+    marker = directory / "status.json"
+    with LOCK:
+        worker = WORKERS.get(token)
+        if ((worker and worker.stopping) or
+                (marker.is_file() and json.loads(marker.read_bytes())["status"] == "cancelled")):
+            raise FileNotFoundError
+    root = directory / "result"
     if name.startswith("original/"):
         root = root / "original"
         name = name.removeprefix("original/")

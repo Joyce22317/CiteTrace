@@ -29,14 +29,6 @@
     <div class="workspace">
       <section class="panel query-panel" id="investigate" aria-labelledby="form-title">
         <div class="panel-heading"><span class="eyebrow">INVESTIGATE</span><h2 id="form-title">发起调查</h2></div>
-        <div class="sample-shortcuts" aria-labelledby="sample-title">
-          <p class="field-heading" id="sample-title">查看历史报告</p>
-          <div class="sample-buttons">
-            <button type="button" data-sample="rui_wang" aria-pressed="false">王瑞 <span aria-hidden="true">↗</span></button>
-            <button type="button" data-sample="lu_chen" aria-pressed="true">陈露 <span aria-hidden="true">↗</span></button>
-            <button type="button" data-sample="kai_yu" aria-pressed="false">俞凯 <span aria-hidden="true">↗</span></button>
-          </div>
-        </div>
         <form id="audit-form">
           <div>
             <p class="field-heading" id="preset-title">调查预设</p>
@@ -108,7 +100,7 @@
             </fieldset>
           </div>
           <div class="form-controls">
-            <fieldset class="mode-field"><legend>运行模式</legend>
+            <fieldset class="mode-field" id="run-mode"><legend>运行模式</legend>
               <label class="mode-option"><input type="radio" name="mode" value="full" checked><span>完整调查</span></label>
               <label class="mode-option"><input type="radio" name="mode" value="catalog"><span>仅检索</span></label>
             </fieldset>
@@ -126,6 +118,7 @@
           </details>
           <div class="form-actions">
             <button type="submit" class="button primary start"><span>开始调查</span><span aria-hidden="true">↗</span></button>
+            <button type="button" id="cancel-run" class="button quiet start" hidden>终止运行</button>
             <p id="run-note" class="hint">标准范围为 1 篇代表作，每篇最多 2 篇施引论文。</p>
           </div>
           <p id="form-message" class="message" aria-live="polite" hidden></p>
@@ -143,7 +136,7 @@
         <section class="panel run-state" id="run-state" aria-live="polite" hidden></section>
         <section class="panel overview" id="overview" aria-labelledby="result-title">
           <div class="overview-head">
-            <div><div class="eyebrow" id="result-mode"><span class="signal"></span> 历史报告</div><h2 id="result-title">正在读取报告</h2><p class="muted" id="result-meta"></p></div>
+            <div><div class="eyebrow" id="result-mode"><span class="signal"></span> 调查结果</div><h2 id="result-title">报告预览</h2><p class="muted" id="result-meta">提交调查后在此查看结果。</p></div>
             <div class="report-links" id="report-links"></div>
           </div>
           <div id="metrics" class="metrics" aria-label="学术影响力总览"></div>

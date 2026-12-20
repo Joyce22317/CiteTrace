@@ -49,11 +49,6 @@ h1, h2, h3, p { margin: 0; }
 .hero h1 span { color: var(--accent); margin-left: .11em; }
 .hero-description { color: var(--muted); font-size: clamp(13px, 1.35vw, 16px); line-height: 1.7; }
 .field-heading { font-size: 12px; color: var(--muted); margin-bottom: 9px; }
-.sample-shortcuts { margin-bottom: 15px; }
-.sample-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.sample-buttons button { border-radius: 7px; background: var(--raised); border: 1px solid #3d502e; color: var(--text); padding: 8px 3px; min-height: 38px; white-space: nowrap; font-size: 13px; }
-.sample-buttons button span { margin-left: 3px; color: var(--accent); }
-.sample-buttons button:hover, .sample-buttons button[aria-pressed='true'] { border-color: var(--accent-border); color: var(--accent); background: var(--accent-tint); }
 .preset-switch { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 4px; border: 1px solid #35442b; border-radius: 9px; background: #171e13; }
 .preset-switch button { min-height: 38px; padding: 5px 2px; border: 0; border-radius: 6px; color: var(--text); background: transparent; font-size: 13px; font-weight: 650; white-space: nowrap; }
 .preset-switch button[aria-pressed='false']:not(:disabled):hover { background: #293720; }

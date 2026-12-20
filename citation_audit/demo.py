@@ -128,7 +128,8 @@ class DemoHandler(Handler):
         return super().do_GET()
 
     def do_POST(self):
-        if self.path not in {'/demo/api/audits', '/api/audits'}:
+        cancellation = re.fullmatch(r'/demo/api/audits/([a-f0-9]{32})/cancel', self.path)
+        if not cancellation and self.path not in {'/demo/api/audits', '/api/audits'}:
             return super().do_POST()
         origin = self.headers.get('Origin')
         host = self.headers.get('Host', '')
@@ -143,6 +144,9 @@ class DemoHandler(Handler):
             data = json.loads(self.rfile.read(length))
             if not isinstance(data, dict):
                 raise ValueError('请提交调查配置。')
+            if cancellation:
+                result = public_audit.cancel(cancellation[1])
+                return self.send(result, 202 if result['status'] == 'cancelling' else 200)
             validate_scholar_input(data)
             if type(data.get('token_budget')) is not int or data['token_budget'] < 1:
                 raise ValueError('请输入正整数 Token 预算。')
@@ -166,6 +170,8 @@ class DemoHandler(Handler):
             return self.send({'id': public_audit.start(data)}, 202)
         except (ValueError, UnicodeError) as exc:
             return self.send({'error': str(exc)}, 400)
+        except FileNotFoundError:
+            return self.send({'error': '任务不存在或已过期。'}, 404)
         except public_audit.AuditBusy as exc:
             return self.send({'error': str(exc)}, 429)
 
