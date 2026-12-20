@@ -171,8 +171,8 @@ def execute(directory, env, catalog_only):
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             check=False,
         )
-        expected = "catalog.json" if catalog_only else "report-check.json"
-        if result.returncode == 0 and (directory / "result" / expected).is_file():
+        expected = ("catalog.json",) if catalog_only else ("report.html", "report-check.json", "summary.json", "quotes.json")
+        if result.returncode == 0 and all((directory / "result" / name).is_file() for name in expected):
             status = {"status": "complete", "catalog_only": catalog_only}
         else:
             status = {"status": "failed", "message": "调查中止。请检查身份线索、服务凭据及已生成的过程记录。"}
@@ -217,9 +217,12 @@ def status(token):
     marker = directory / "status.json"
     result = directory / "result"
     progress = {}
+    phase = "分析引用语境与身份" if (result / "catalog.json").is_file() else "核对作者与筛选文献"
     try:
         snapshot = read_progress(result)
         progress = {key: snapshot[key] for key in ("name", "affiliation", "counts", "activity")}
+        if snapshot["status"] in {"processing", "complete"}:
+            phase = "正在生成并核查报告"
     except (OSError, ValueError, sqlite3.Error):
         pass
     if marker.is_file():
@@ -233,8 +236,7 @@ def status(token):
             if blocked:
                 state["message"] = blocked["data"]["reason"]
         return state | progress
-    return {"status": "running", **progress,
-            "phase": "分析引用语境与身份" if (result / "catalog.json").is_file() else "核对作者与筛选文献"}
+    return {"status": "running", **progress, "phase": phase}
 
 
 def artifact(token, name):

@@ -22,7 +22,7 @@ python -m citation_audit.demo
 | 变量 | 用途 |
 | --- | --- |
 | `CITETRACE_DEMO_MODEL_KEY` | 完整调查所需的交大模型密钥。模型地址为 `https://models.sjtu.edu.cn/api/v1`，默认 `deepseek-chat` 和 `deepseek-reasoner`。 |
-| `CITETRACE_DEMO_ACCESS_CODE` | 选填。启用后，完整调查需填写访问码，同时允许扩样和复跑固定样本。公开 Demo 使用标准小样本。 |
+| `CITETRACE_DEMO_ACCESS_CODE` | 选填。扩样完整调查与复跑固定样本使用此访问码。公开小样本和仅检索无需访问码。 |
 | `OPENALEX_API_KEY` | 使用 OpenAlex 检索作者、候选论文或发起调查时所需的服务端密钥。 |
 | `TAVILY_API_KEY` | 可选，供施引作者的官方身份取证。 |
 

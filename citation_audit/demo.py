@@ -19,6 +19,14 @@ ASSETS = Path(__file__).resolve().parents[1] / 'demo'
 FILES = {'/': ('index.html', 'text/html'), '/demo': ('index.html', 'text/html'),
          '/demo/': ('index.html', 'text/html'), '/demo/style.css': ('style.css', 'text/css'),
          '/demo/app.js': ('app.js', 'text/javascript')}
+STANDARD_LIMITS = {'network_budget': 120, 'tool_budget': 100, 'model_budget': 50, 'token_budget': 300000,
+                   'max_steps': 16, 'publication_scan': 70, 'candidate_scan': 35,
+                   'representatives': 1, 'candidates_per_work': 2}
+
+
+def needs_access_code(data):
+    return bool(data.get('campus_sample')) or any(
+        type(data.get(field)) is int and data[field] > limit for field, limit in STANDARD_LIMITS.items())
 
 
 def validate_scholar_input(data):
@@ -85,7 +93,8 @@ class DemoHandler(Handler):
         if url.path == '/demo/api/options':
             return self.send({'hosted': bool(os.getenv('CITETRACE_DEMO_MODEL_KEY')),
                               'openalex': bool(os.getenv('OPENALEX_API_KEY')),
-                              'access_code': bool(os.getenv('CITETRACE_DEMO_ACCESS_CODE'))})
+                              'access_code': bool(os.getenv('CITETRACE_DEMO_ACCESS_CODE')),
+                              'standard_limits': STANDARD_LIMITS})
         parts = url.path.split('/')
         try:
             if url.path == '/demo/samples/reports.zip':
@@ -147,16 +156,13 @@ class DemoHandler(Handler):
                 model_key = os.getenv('CITETRACE_DEMO_MODEL_KEY', '')
                 if not model_key:
                     return self.send({'error': '服务端尚未配置交大模型。请联系部署管理员。'}, 503)
-                access = os.getenv('CITETRACE_DEMO_ACCESS_CODE', '')
-                if access and (not isinstance(code, str) or not hmac.compare_digest(access.encode(), code.encode())):
-                    return self.send({'error': '请输入有效的 Demo 访问码。'}, 403)
+                if needs_access_code(data):
+                    access = os.getenv('CITETRACE_DEMO_ACCESS_CODE', '')
+                    if not access:
+                        return self.send({'error': '扩样完整调查尚未开放。可选仅检索，或请管理员配置 Demo 访问码。'}, 403)
+                    if not isinstance(code, str) or not hmac.compare_digest(access.encode(), code.encode()):
+                        return self.send({'error': '扩样完整调查需要有效的 Demo 访问码。'}, 403)
                 data['model_key'] = model_key
-                limits = {'network_budget': 120, 'tool_budget': 100, 'model_budget': 50, 'token_budget': 300000, 'max_steps': 16,
-                          'publication_scan': 70, 'candidate_scan': 35, 'representatives': 1,
-                          'candidates_per_work': 2}
-                if not access and (data.get('campus_sample') or any(
-                        type(data.get(k)) is int and data[k] > value for k, value in limits.items())):
-                    raise ValueError('公开 Demo 运行标准小样本。固定样本与扩样需要启用服务端访问码。')
             return self.send({'id': public_audit.start(data)}, 202)
         except (ValueError, UnicodeError) as exc:
             return self.send({'error': str(exc)}, 400)

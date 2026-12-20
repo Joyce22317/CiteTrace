@@ -73,20 +73,29 @@ function message(text = '', info = false) {
   $('form-message').hidden = !text;
 }
 
+function expandedRun() {
+  return Boolean(activePreset) || Object.entries(options?.standard_limits || {})
+    .some(([field, limit]) => fields[field].valueAsNumber > limit);
+}
+
 function settingsChanged() {
   const catalog = fields.mode.value === 'catalog';
   const isOpenAlex = fields.source.value === 'openalex';
   $('semantic-id').hidden = isOpenAlex;
   $('openalex-id').hidden = !isOpenAlex;
   $('search-authors').hidden = !isOpenAlex || Boolean(activePreset);
-  $('demo-code').hidden = catalog || !options?.access_code;
+  const expanded = expandedRun();
+  $('demo-code').hidden = catalog || !expanded || !options?.access_code;
   form.querySelector('button[type="submit"] span').textContent = catalog ? '检索候选论文' : '开始调查';
-  $('run-note').textContent = catalog ? '仅检索使用学术索引，无需模型密钥。'
-    : activePreset ? '固定样本按线上预设执行，需要启用服务端访问码。'
-    : '标准范围为 1 篇代表作，每篇最多 2 篇施引论文。';
+  const pairs = fields.representatives.valueAsNumber * fields.candidates_per_work.valueAsNumber;
+  const scope = Number.isInteger(pairs) && pairs > 0 ? `最多 ${formatNumber.format(pairs)} 对引用。` : '';
+  const modeNote = catalog ? '仅检索候选论文。' : expanded
+    ? '扩样完整调查需要 Demo 访问码。可保留此页或刷新查看进度。' : '完成后自动展示报告预览。';
+  $('run-note').textContent = scope + modeNote;
 }
 
 form.addEventListener('change', settingsChanged);
+for (const input of numbers) input.addEventListener('input', settingsChanged);
 form.addEventListener('invalid', event => {
   const panel = event.target.closest('details');
   if (panel) panel.open = true;
@@ -327,9 +336,13 @@ function makePayload() {
   if (!data.catalog_only && options && !options.hosted) {
     throw new Error('服务端尚未配置交大模型。请联系部署管理员。');
   }
-  if (!data.catalog_only && options?.access_code && !data.demo_code?.trim()) {
-    fields.demo_code.focus();
-    throw new Error('请输入 Demo 访问码。');
+  if (!data.catalog_only && expandedRun() && options) {
+    if (!options.access_code) throw new Error('扩样完整调查尚未开放。可选仅检索，或请管理员配置 Demo 访问码。');
+    data.demo_code = data.demo_code?.trim();
+    if (!data.demo_code) {
+      fields.demo_code.focus();
+      throw new Error('请输入扩样调查的 Demo 访问码。');
+    }
   }
   return data;
 }
@@ -355,7 +368,7 @@ function showRun(title, detail, counts, retry) {
 async function pollRun(id, version, failures = 0) {
   if (activeRun !== id) return;
   try {
-    const status = await request(`/api/audits/${id}`);
+    const status = await request(`/api/audits/${id}`, {signal: AbortSignal.timeout(20000)});
     if (activeRun !== id) return;
     if (status.status === 'running') {
       showRun(status.phase || '正在调查', status.name || '正在准备文献目录。', status.counts);
@@ -374,11 +387,13 @@ async function pollRun(id, version, failures = 0) {
     } else {
       try {
         const preview = await request(`/audits/${id}/preview.json`);
+        const stopped = preview.summary.budget_stops || 0;
+        const detail = stopped ? `报告已生成。有 ${stopped} 对引用的核查受预算或步数限制。` : '本次实时报告已生成。';
         if (version === reportVersion) {
           renderPreview(preview);
-          showRun('调查完成', '报告已通过回查。');
+          showRun('调查完成', detail);
         } else {
-          showRun('调查完成', '本次实时报告已生成。');
+          showRun('调查完成', detail);
           const button = node('button', '查看实时报告', 'button quiet small');
           button.addEventListener('click', () => { reportVersion++; renderPreview(preview); });
           $('run-state').querySelector('div').append(button);
