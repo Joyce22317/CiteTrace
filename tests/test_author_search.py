@@ -1,3 +1,5 @@
+import pytest
+
 from citation_audit import public_search
 
 
@@ -31,6 +33,26 @@ def test_shared_orcid_does_not_share_checked_department(monkeypatch):
     assert first["shared_orcid"] and duplicate["shared_orcid"]
     assert "checked_profile" not in duplicate
     assert "checked_profile" not in other and not other["shared_orcid"]
+
+
+@pytest.mark.parametrize("name,author_id,page", [
+    ("Lu Chen", "A5100605093", "chenlu.html"),
+    ("Kai Yu", "A5043098653", "yukai.html"),
+])
+@pytest.mark.parametrize("in_index", [True, False])
+def test_course_author_department_uses_verified_profile(monkeypatch, name, author_id, page, in_index):
+    other = {"id": "https://openalex.org/A123", "display_name": name, "works_count": 15, "cited_by_count": 40}
+    rows = [other]
+    if in_index:
+        rows.append(dict(other, id=f"https://openalex.org/{author_id}"))
+    monkeypatch.setattr(public_search, "lookup", lambda *args, **kwargs: (rows, len(rows)))
+
+    selected, homonym = public_search.authors(name, "I183067930", "")["items"]
+    assert selected["id"] == author_id
+    assert selected["checked_profile"]["department"] == "计算机学院"
+    assert selected["checked_profile"]["faculty_url"].endswith(page)
+    assert "checked_profile" not in homonym
+    assert public_search.authors(name, "I234", "")["items"][0].get("checked_profile") is None
 
 
 def test_paper_example_checks_institution_on_the_same_author(monkeypatch):

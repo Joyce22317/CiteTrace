@@ -30,6 +30,25 @@ CHECKED_AUTHOR_PROFILES = {
         "faculty_url": "https://www.cs.sjtu.edu.cn/jiaoshiml/chenxie.html",
         "publications_url": "https://chenxie95.github.io/zh/publication",
     },
+    ("I183067930", "A5100605093"): {
+        "name": "陈露",
+        "paper_name": "Lu Chen",
+        "institution": "上海交通大学",
+        "department": "计算机学院",
+        "research": "自然语言处理、对话系统与 Text-to-SQL",
+        "evidence": "院系依据上海交通大学计算机学院教师主页。OpenAlex ID 与陈露的调查预设一致。",
+        "faculty_url": "https://www.cs.sjtu.edu.cn/jiaoshiml/chenlu.html",
+        "publications_url": "https://coai-sjtu.github.io/",
+    },
+    ("I183067930", "A5043098653"): {
+        "name": "俞凯",
+        "paper_name": "Kai Yu",
+        "institution": "上海交通大学",
+        "department": "计算机学院",
+        "research": "语音与语言处理、对话系统",
+        "evidence": "院系依据上海交通大学计算机学院教师主页。OpenAlex ID 与俞凯的调查预设一致。",
+        "faculty_url": "https://www.cs.sjtu.edu.cn/jiaoshiml/yukai.html",
+    },
 }
 
 
@@ -116,6 +135,17 @@ def authors(name, institution, alias):
             }
         if any(row["exact"] for row in candidates.values()):
             break
+    # A verified course profile can still be shown when the index omits that ID.
+    for (profile_institution, author_id), profile in CHECKED_AUTHOR_PROFILES.items():
+        if profile_institution != institution or not (paper_name := profile.get("paper_name")):
+            continue
+        if not (keys & (name_keys(paper_name) | name_keys(profile["name"]))):
+            continue
+        row = candidates.setdefault(author_id, {
+            "id": author_id, "name": paper_name, "years": [], "works": None, "citations": None,
+            "orcid": None, "topics": [], "recent": [],
+        })
+        row["exact"] = True
     exact = [row for row in candidates.values() if row["exact"]]
     items = exact or list(candidates.values())[:8]
     orcid_ids = {row["id"]: row["orcid"].rstrip("/").rsplit("/", 1)[-1].upper()
