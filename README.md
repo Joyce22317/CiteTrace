@@ -60,7 +60,7 @@ python -m venv .venv
 | 关注问题 | 可选。填希望优先核查的问题，例如 `后续论文是否实际使用了 ImageNet 数据集？`。 |
 | 仅验证身份并检索候选论文 | 勾选后输出作者与候选目录，省去正文核查和引用作者身份核验，也无需模型或 Tavily 密钥。 |
 
-综合排序先按被引量选定去重记录，再对可能达到入选线的论文核查辅助证据。其默认总加分上限为 20%，GitHub、Hugging Face 和论文级荣誉权重分别为 8%、6% 和 6%。CLI 使用 `representative_rule: "citation_impact"`，统计阈值及已复核证据的配置见[代表作筛选试算](docs/experiments/2026-12-18/representative-impact.md)。
+综合排序先按被引量选定去重记录，再对可能达到入选线的论文核查辅助证据。其默认总加分上限为 20%，GitHub、Hugging Face 和论文级荣誉权重分别为 8%、6% 和 6%。CLI 使用 `representative_rule: "citation_impact"`，统计阈值及证据配置见[代表作检索与筛选方案](docs/representative-selection.md)。
 
 #### 调用预算
 

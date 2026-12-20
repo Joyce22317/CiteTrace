@@ -1,13 +1,12 @@
+import json
+from pathlib import Path
 from unittest.mock import Mock
-
-import pytest
 
 from citation_audit.catalog import Catalog
 from citation_audit.config import effective
 from citation_audit.net import Unavailable
 from citation_audit.representative import DIMENSIONS, ReviewedEvidence, impact_settings, rank_representatives
 from citation_audit.state import State
-from scripts.validate_representative_impact import validate
 
 
 def evidence(tier):
@@ -106,19 +105,26 @@ def test_paper_project_page_discovery_checks_title():
     assert work["representative_impact"]["dimensions"]["github"]["tier"] == 0.5
 
 
-def test_real_experiment_candidate_frozen_regression():
-    net = Mock()
-    net.json.return_value = {"stargazers_count": 200, "downloads": 2000}
-    result = validate(net, {"github": 220, "huggingface": 165, "award": 165})
-    assert all(row["same_members"] and row["same_under_worst_case"] for row in result["scholars"].values())
-    assert [row["worst_margin"] for row in result["scholars"].values()] == pytest.approx([2.085, 1.305, 0.17])
-
-
 def test_confirmed_default_weights_regression():
+    fixtures = Path(__file__).parent / "fixtures"
+    candidates = json.loads((fixtures / "representative_candidates.json").read_text(encoding="utf-8"))
+    claims = json.loads((fixtures / "representative_evidence.json").read_text(encoding="utf-8"))
+    experiment = fixtures.parent.parent / "docs" / "experiments" / "2026-12-18" / "plan.json"
+    plan = json.loads(experiment.read_text(encoding="utf-8"))
+    settings = impact_settings({"discover_paper_links": False})
+    assert settings["weights_bp"] == {"github": 800, "huggingface": 600, "award": 600}
+    stars = {"cooelf/SG-Net": 82, "cooelf/UVR-NMT": 91, "X-LANCE/text2sql-lgesql": 157,
+             "renll/StateNet": 41, "X-LANCE/text2sql-GPT": 22, "X-LANCE/WebSRC-Baseline": 52,
+             "X-LANCE/META-GUI-baseline": 16, "WowCZ/shadowgnn": 4, "SWivid/F5-TTS": 15781,
+             "ddlBoJack/MMAR": 228, "X-LANCE/VoiceFlow-TTS": 377}
+    metrics = {"https://api.github.com/repos/" + key: {"stargazers_count": value} for key, value in stars.items()}
+    metrics.update({"https://huggingface.co/api/models/SWivid/F5-TTS": {"downloads": 1053106},
+                    "https://huggingface.co/api/datasets/BoJack/MMAR": {"downloads": 2104}})
     net = Mock()
-    # The historical pilot observed a qualifying VoiceFlow repository but no
-    # qualifying auxiliary evidence for the remaining challengers.
-    net.json.return_value = {"stargazers_count": 200, "downloads": 2000}
-    result = validate(net)
-    assert result["settings"]["weights_bp"] == {"github": 800, "huggingface": 600, "award": 600}
-    assert all(row["same_members"] for row in result["scholars"].values())
+    net.json.side_effect = lambda url, task: metrics[url]
+    for name, batches in zip(("王瑞", "陈露", "俞凯"), plan):
+        expected_ids = {pair["t"] for batch in batches for pair in batch}
+        selected = rank_representatives(candidates[name]["candidates"], 12, settings,
+                                        ReviewedEvidence(net, settings, claims))
+        assert len(expected_ids) == len(selected) == 12
+        assert {w["id"] for w in selected} == expected_ids
