@@ -361,11 +361,11 @@ def check_report(state, results, config, fulltext, report="report.html", evidenc
     report_format = soup.select_one('meta[name="citetrace-report-format"]')
     version = report_format.get("content") if report_format else None
     if version in {"impact-v1", "impact-v2"}:
-        from .impact_report import SECTIONS
+        from .impact_report import report_sections
         ids = [node["id"] for node in soup.select("[id]")]
         if len(ids) != len(set(ids)) or any(a["href"][1:] not in ids for a in soup.select('a[href^="#"]')):
             raise ValueError("报告内部证据链接失效或锚点重复")
-        expected_sections = [anchor for anchor, _ in SECTIONS] if version == "impact-v2" else [
+        expected_sections = [anchor for anchor, _ in report_sections(results)] if version == "impact-v2" else [
             "overview", "distribution", "uses", "authors", "edition", "works",
             "cases", "network", "coverage", "all14", "decisions",
         ]

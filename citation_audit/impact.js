@@ -1,5 +1,21 @@
 (() => {
   const el = id => document.getElementById(id);
+  const selection = el('selection');
+  if (selection) {
+    const selectionRows = [...selection.querySelectorAll('.selection-row')];
+    const selector = el('selection-filter');
+    function displaySelection() {
+      let visible = 0;
+      for (const row of selectionRows) {
+        row.hidden = (selector.value === 'bonus' && Number(row.dataset.bonus) === 0) ||
+          (selector.value === 'changed' && row.dataset.changed !== '1');
+        if (!row.hidden) visible++;
+      }
+      el('selection-count').textContent = `显示 ${visible} / ${selectionRows.length} 篇`;
+    }
+    selector.addEventListener('change', displaySelection);
+    displaySelection();
+  }
   const rows = [...document.querySelectorAll('.row14')];
   const fields = ['work14', 'use14', 'eval14', 'author14', 'query14'];
   function filter() {

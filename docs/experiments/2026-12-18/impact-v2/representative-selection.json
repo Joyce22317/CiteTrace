@@ -1,0 +1,4575 @@
+{
+  "settings": {
+    "weights_bp": {
+      "github": 800,
+      "huggingface": 600,
+      "award": 600
+    },
+    "github_stars": 100,
+    "huggingface_downloads": 1000,
+    "huggingface_window_days": 30,
+    "discover_paper_links": false
+  },
+  "scholars": {
+    "王瑞": {
+      "scanned": 43,
+      "eligible": 24,
+      "selected_ids": [
+        "https://openalex.org/W4392616472",
+        "https://openalex.org/W2998665041",
+        "https://openalex.org/W3049491733",
+        "https://openalex.org/W2756978580",
+        "https://openalex.org/W2995558462",
+        "https://openalex.org/W2740743644",
+        "https://openalex.org/W2768763386",
+        "https://openalex.org/W3024566755",
+        "https://openalex.org/W2995460523",
+        "https://openalex.org/W2758137671",
+        "https://openalex.org/W2768231593",
+        "https://openalex.org/W2969696767"
+      ],
+      "candidates": [
+        {
+          "id": "https://openalex.org/W4392616472",
+          "title": "Exploring Human-Like Translation Strategy with Large Language Models",
+          "cited": 295,
+          "available": 71,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 1,
+            "citation_count": 295,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 5920000,
+            "scale": 20000,
+            "score": 296.0,
+            "maximum_score": 355.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 1,
+            "selected": true
+          },
+          "selection_reason": "被引 295 次，初榜第 1 名，辅助加分 0%，筛选分 296，最终第 1 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2998665041",
+          "title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+          "cited": 221,
+          "available": 80,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 2,
+            "citation_count": 221,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未达门槛",
+                "evidence": [
+                  {
+                    "url": "https://github.com/cooelf/SG-Net",
+                    "association_url": "https://github.com/cooelf/SG-Net",
+                    "api_url": "https://api.github.com/repos/cooelf/SG-Net",
+                    "status": "未达门槛",
+                    "minimum": 100,
+                    "metric": "stargazers_count",
+                    "value": 82
+                  }
+                ]
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 4440000,
+            "scale": 20000,
+            "score": 222.0,
+            "maximum_score": 266.4,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 2,
+            "selected": true
+          },
+          "selection_reason": "被引 221 次，初榜第 2 名，辅助加分 0%，筛选分 222，最终第 2 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W3049491733",
+          "title": "A Survey of Domain Adaptation for Machine Translation",
+          "cited": 184,
+          "available": 34,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 3,
+            "citation_count": 184,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 3700000,
+            "scale": 20000,
+            "score": 185.0,
+            "maximum_score": 222.0,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 3,
+            "selected": true
+          },
+          "selection_reason": "被引 184 次，初榜第 3 名，辅助加分 0%，筛选分 185，最终第 3 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2756978580",
+          "title": "Instance Weighting for Neural Machine Translation Domain Adaptation",
+          "cited": 160,
+          "available": 80,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 4,
+            "citation_count": 160,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 3220000,
+            "scale": 20000,
+            "score": 161.0,
+            "maximum_score": 193.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 4,
+            "selected": true
+          },
+          "selection_reason": "被引 160 次，初榜第 4 名，辅助加分 0%，筛选分 161，最终第 4 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2995558462",
+          "title": "Neural Machine Translation with Universal Visual Representation",
+          "cited": 151,
+          "available": 80,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 5,
+            "citation_count": 151,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未达门槛",
+                "evidence": [
+                  {
+                    "url": "https://github.com/cooelf/UVR-NMT",
+                    "association_url": "https://github.com/cooelf/UVR-NMT",
+                    "api_url": "https://api.github.com/repos/cooelf/UVR-NMT",
+                    "status": "未达门槛",
+                    "minimum": 100,
+                    "metric": "stargazers_count",
+                    "value": 91
+                  }
+                ]
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 3040000,
+            "scale": 20000,
+            "score": 152.0,
+            "maximum_score": 182.4,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 5,
+            "selected": true
+          },
+          "selection_reason": "被引 151 次，初榜第 5 名，辅助加分 0%，筛选分 152，最终第 5 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2740743644",
+          "title": "Sentence Embedding for Neural Machine Translation Domain Adaptation",
+          "cited": 113,
+          "available": 26,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 6,
+            "citation_count": 113,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 2280000,
+            "scale": 20000,
+            "score": 114.0,
+            "maximum_score": 136.8,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 6,
+            "selected": true
+          },
+          "selection_reason": "被引 113 次，初榜第 6 名，辅助加分 0%，筛选分 114，最终第 6 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2768763386",
+          "title": "Syntax-Directed Attention for Neural Machine Translation",
+          "cited": 95,
+          "available": 17,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 7,
+            "citation_count": 95,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1920000,
+            "scale": 20000,
+            "score": 96.0,
+            "maximum_score": 115.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 7,
+            "selected": true
+          },
+          "selection_reason": "被引 95 次，初榜第 7 名，辅助加分 0%，筛选分 96，最终第 7 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W3024566755",
+          "title": "Machine Reading Comprehension: The Role of Contextualized Language Models and Beyond",
+          "cited": 80,
+          "available": 6,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 8,
+            "citation_count": 80,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1620000,
+            "scale": 20000,
+            "score": 81.0,
+            "maximum_score": 97.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 8,
+            "selected": true
+          },
+          "selection_reason": "被引 80 次，初榜第 8 名，辅助加分 0%，筛选分 81，最终第 8 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2995460523",
+          "title": "Data-dependent Gaussian Prior Objective for Language Generation",
+          "cited": 76,
+          "available": 10,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 9,
+            "citation_count": 76,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1540000,
+            "scale": 20000,
+            "score": 77.0,
+            "maximum_score": 92.4,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 9,
+            "selected": true
+          },
+          "selection_reason": "被引 76 次，初榜第 9 名，辅助加分 0%，筛选分 77，最终第 9 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2758137671",
+          "title": "Neural Machine Translation with Source Dependency Representation",
+          "cited": 71,
+          "available": 13,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 10,
+            "citation_count": 71,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1440000,
+            "scale": 20000,
+            "score": 72.0,
+            "maximum_score": 86.4,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 10,
+            "selected": true
+          },
+          "selection_reason": "被引 71 次，初榜第 10 名，辅助加分 0%，筛选分 72，最终第 10 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2768231593",
+          "title": "A Neural Approach to Source Dependence Based Context Model for Statistical Machine Translation",
+          "cited": 70,
+          "available": 6,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 11,
+            "citation_count": 70,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1420000,
+            "scale": 20000,
+            "score": 71.0,
+            "maximum_score": 85.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 11,
+            "selected": true
+          },
+          "selection_reason": "被引 70 次，初榜第 11 名，辅助加分 0%，筛选分 71，最终第 11 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2969696767",
+          "title": "Neural Machine Translation With Sentence-Level Topic Context",
+          "cited": 57,
+          "available": 6,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 12,
+            "citation_count": 57,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1160000,
+            "scale": 20000,
+            "score": 58.0,
+            "maximum_score": 69.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 12,
+            "selected": true
+          },
+          "selection_reason": "被引 57 次，初榜第 12 名，辅助加分 0%，筛选分 58，最终第 12 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2803739890",
+          "title": "Sentence Selection and Weighting for Neural Machine Translation Domain Adaptation",
+          "cited": 52,
+          "available": 11,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 13,
+            "citation_count": 52,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1060000,
+            "scale": 20000,
+            "score": 53.0,
+            "maximum_score": 63.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 13,
+            "selected": false
+          },
+          "selection_reason": "被引 52 次，初榜第 13 名，辅助加分 0%，筛选分 53，最终第 13 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2950037171",
+          "title": "Lattice-Based Transformer Encoder for Neural Machine Translation",
+          "cited": 52,
+          "available": 9,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 14,
+            "citation_count": 52,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1060000,
+            "scale": 20000,
+            "score": 53.0,
+            "maximum_score": 63.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 14,
+            "selected": false
+          },
+          "selection_reason": "被引 52 次，初榜第 14 名，辅助加分 0%，筛选分 53，最终第 14 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2950428495",
+          "title": "Unsupervised Bilingual Word Embedding Agreement for Unsupervised Neural Machine Translation",
+          "cited": 40,
+          "available": 5,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 15,
+            "citation_count": 40,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 820000,
+            "scale": 20000,
+            "score": 41.0,
+            "maximum_score": 49.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 15,
+            "selected": false
+          },
+          "selection_reason": "被引 40 次，初榜第 15 名，辅助加分 0%，筛选分 41，最终第 15 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2998335012",
+          "title": "Explicit Sentence Compression for Neural Machine Translation",
+          "cited": 38,
+          "available": 11,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 16,
+            "citation_count": 38,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 780000,
+            "scale": 20000,
+            "score": 39.0,
+            "maximum_score": 46.8,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 16,
+            "selected": false
+          },
+          "selection_reason": "被引 38 次，初榜第 16 名，辅助加分 0%，筛选分 39，最终第 16 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2888196092",
+          "title": "Exploring Recombination for Efficient Decoding of Neural Machine Translation",
+          "cited": 35,
+          "available": 5,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 17,
+            "citation_count": 35,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 720000,
+            "scale": 20000,
+            "score": 36.0,
+            "maximum_score": 43.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 17,
+            "selected": false
+          },
+          "selection_reason": "被引 35 次，初榜第 17 名，辅助加分 0%，筛选分 36，最终第 17 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2155173537",
+          "title": "Bilingual Continuous-Space Language Model Growing for Statistical Machine Translation",
+          "cited": 33,
+          "available": 6,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 18,
+            "citation_count": 33,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 680000,
+            "scale": 20000,
+            "score": 34.0,
+            "maximum_score": 40.8,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 18,
+            "selected": false
+          },
+          "selection_reason": "被引 33 次，初榜第 18 名，辅助加分 0%，筛选分 34，最终第 18 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W3011573365",
+          "title": "Syntax-aware Transformer Encoder for Neural Machine Translation",
+          "cited": 30,
+          "available": 3,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 19,
+            "citation_count": 30,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 620000,
+            "scale": 20000,
+            "score": 31.0,
+            "maximum_score": 37.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 19,
+            "selected": false
+          },
+          "selection_reason": "被引 30 次，初榜第 19 名，辅助加分 0%，筛选分 31，最终第 19 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W3103544486",
+          "title": "Reference Language based Unsupervised Neural Machine Translation",
+          "cited": 28,
+          "available": 3,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 20,
+            "citation_count": 28,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 580000,
+            "scale": 20000,
+            "score": 29.0,
+            "maximum_score": 34.8,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 20,
+            "selected": false
+          },
+          "selection_reason": "被引 28 次，初榜第 20 名，辅助加分 0%，筛选分 29，最终第 20 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2963949210",
+          "title": "Dynamic Sentence Sampling for Efficient Training of Neural Machine Translation",
+          "cited": 27,
+          "available": 7,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 21,
+            "citation_count": 27,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 560000,
+            "scale": 20000,
+            "score": 28.0,
+            "maximum_score": 33.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 21,
+            "selected": false
+          },
+          "selection_reason": "被引 27 次，初榜第 21 名，辅助加分 0%，筛选分 28，最终第 21 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2971254483",
+          "title": "NICT’s Unsupervised Neural and Statistical Machine Translation Systems for the WMT19 News Translation Task",
+          "cited": 27,
+          "available": 3,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 22,
+            "citation_count": 27,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 560000,
+            "scale": 20000,
+            "score": 28.0,
+            "maximum_score": 33.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 22,
+            "selected": false
+          },
+          "selection_reason": "被引 27 次，初榜第 22 名，辅助加分 0%，筛选分 28，最终第 22 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W3122073869",
+          "title": "Modeling Future Cost for Neural Machine Translation",
+          "cited": 25,
+          "available": 3,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 23,
+            "citation_count": 25,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 520000,
+            "scale": 20000,
+            "score": 26.0,
+            "maximum_score": 31.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 23,
+            "selected": false
+          },
+          "selection_reason": "被引 25 次，初榜第 23 名，辅助加分 0%，筛选分 26，最终第 23 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2963329925",
+          "title": "NICT’s Neural and Statistical Machine Translation Systems for the WMT18 News Translation Task",
+          "cited": 23,
+          "available": 7,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 24,
+            "citation_count": 23,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 480000,
+            "scale": 20000,
+            "score": 24.0,
+            "maximum_score": 28.8,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.592687+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 24,
+            "selected": false
+          },
+          "selection_reason": "被引 23 次，初榜第 24 名，辅助加分 0%，筛选分 24，最终第 24 名；未纳入"
+        }
+      ]
+    },
+    "陈露": {
+      "scanned": 38,
+      "eligible": 16,
+      "selected_ids": [
+        "https://openalex.org/W3175488485",
+        "https://openalex.org/W2998228050",
+        "https://openalex.org/W2963641152",
+        "https://openalex.org/W4389519829",
+        "https://openalex.org/W3121976951",
+        "https://openalex.org/W4385574370",
+        "https://openalex.org/W3170698273",
+        "https://openalex.org/W3106495716",
+        "https://openalex.org/W3035490055",
+        "https://openalex.org/W3132831312",
+        "https://openalex.org/W2946824041",
+        "https://openalex.org/W3034475786"
+      ],
+      "candidates": [
+        {
+          "id": "https://openalex.org/W3175488485",
+          "title": "LGESQL: Line Graph Enhanced Text-to-SQL Model with Mixed Local and Non-Local Relations",
+          "cited": 275,
+          "available": 80,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 1,
+            "citation_count": 275,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.5,
+                "status": "半档",
+                "evidence": [
+                  {
+                    "url": "https://github.com/X-LANCE/text2sql-lgesql",
+                    "association_url": "https://github.com/X-LANCE/text2sql-lgesql",
+                    "api_url": "https://api.github.com/repos/X-LANCE/text2sql-lgesql",
+                    "status": "半档",
+                    "minimum": 100,
+                    "metric": "stargazers_count",
+                    "value": 157
+                  }
+                ]
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 5740800,
+            "scale": 20000,
+            "score": 287.04,
+            "maximum_score": 331.2,
+            "bonus_percent": 4.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.607646+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 1,
+            "selected": true
+          },
+          "selection_reason": "被引 275 次，初榜第 1 名，辅助加分 4%，筛选分 287.04，最终第 1 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2998228050",
+          "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+          "cited": 175,
+          "available": 80,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 2,
+            "citation_count": 175,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 3520000,
+            "scale": 20000,
+            "score": 176.0,
+            "maximum_score": 211.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.607646+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 2,
+            "selected": true
+          },
+          "selection_reason": "被引 175 次，初榜第 2 名，辅助加分 0%，筛选分 176，最终第 2 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2963641152",
+          "title": "Towards Universal Dialogue State Tracking",
+          "cited": 170,
+          "available": 26,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 3,
+            "citation_count": 170,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未达门槛",
+                "evidence": [
+                  {
+                    "url": "https://github.com/renll/StateNet",
+                    "association_url": "https://github.com/renll/StateNet",
+                    "api_url": "https://api.github.com/repos/renll/StateNet",
+                    "status": "未达门槛",
+                    "minimum": 100,
+                    "metric": "stargazers_count",
+                    "value": 41
+                  }
+                ]
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 3420000,
+            "scale": 20000,
+            "score": 171.0,
+            "maximum_score": 205.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.607646+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 3,
+            "selected": true
+          },
+          "selection_reason": "被引 170 次，初榜第 3 名，辅助加分 0%，筛选分 171，最终第 3 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W4389519829",
+          "title": "ACT-SQL: In-Context Learning for Text-to-SQL with Automatically-Generated Chain-of-Thought",
+          "cited": 148,
+          "available": 13,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 4,
+            "citation_count": 148,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未达门槛",
+                "evidence": [
+                  {
+                    "url": "https://github.com/X-LANCE/text2sql-GPT",
+                    "association_url": "https://github.com/X-LANCE/text2sql-GPT",
+                    "api_url": "https://api.github.com/repos/X-LANCE/text2sql-GPT",
+                    "status": "未达门槛",
+                    "minimum": 100,
+                    "metric": "stargazers_count",
+                    "value": 22
+                  }
+                ]
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 2980000,
+            "scale": 20000,
+            "score": 149.0,
+            "maximum_score": 178.8,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.607646+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 4,
+            "selected": true
+          },
+          "selection_reason": "被引 148 次，初榜第 4 名，辅助加分 0%，筛选分 149，最终第 4 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W3121976951",
+          "title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+          "cited": 146,
+          "available": 80,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 5,
+            "citation_count": 146,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未达门槛",
+                "evidence": [
+                  {
+                    "url": "https://github.com/X-LANCE/WebSRC-Baseline",
+                    "association_url": "https://github.com/X-LANCE/WebSRC-Baseline",
+                    "api_url": "https://api.github.com/repos/X-LANCE/WebSRC-Baseline",
+                    "status": "未达门槛",
+                    "minimum": 100,
+                    "metric": "stargazers_count",
+                    "value": 52
+                  }
+                ]
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 2940000,
+            "scale": 20000,
+            "score": 147.0,
+            "maximum_score": 176.4,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.607646+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 5,
+            "selected": true
+          },
+          "selection_reason": "被引 146 次，初榜第 5 名，辅助加分 0%，筛选分 147，最终第 5 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W4385574370",
+          "title": "META-GUI: Towards Multi-modal Conversational Agents on Mobile GUI",
+          "cited": 128,
+          "available": 9,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 6,
+            "citation_count": 128,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未达门槛",
+                "evidence": [
+                  {
+                    "url": "https://github.com/X-LANCE/META-GUI-baseline",
+                    "association_url": "https://github.com/X-LANCE/META-GUI-baseline",
+                    "api_url": "https://api.github.com/repos/X-LANCE/META-GUI-baseline",
+                    "status": "未达门槛",
+                    "minimum": 100,
+                    "metric": "stargazers_count",
+                    "value": 16
+                  }
+                ]
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 2580000,
+            "scale": 20000,
+            "score": 129.0,
+            "maximum_score": 154.8,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.607646+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 6,
+            "selected": true
+          },
+          "selection_reason": "被引 128 次，初榜第 6 名，辅助加分 0%，筛选分 129，最终第 6 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W3170698273",
+          "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+          "cited": 79,
+          "available": 77,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 7,
+            "citation_count": 79,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未达门槛",
+                "evidence": [
+                  {
+                    "url": "https://github.com/WowCZ/shadowgnn",
+                    "association_url": "https://github.com/WowCZ/shadowgnn",
+                    "api_url": "https://api.github.com/repos/WowCZ/shadowgnn",
+                    "status": "未达门槛",
+                    "minimum": 100,
+                    "metric": "stargazers_count",
+                    "value": 4
+                  }
+                ]
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1600000,
+            "scale": 20000,
+            "score": 80.0,
+            "maximum_score": 96.0,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.607646+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 7,
+            "selected": true
+          },
+          "selection_reason": "被引 79 次，初榜第 7 名，辅助加分 0%，筛选分 80，最终第 7 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W3106495716",
+          "title": "Efficient Context and Schema Fusion Networks for Multi-Domain Dialogue State Tracking",
+          "cited": 72,
+          "available": 30,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 8,
+            "citation_count": 72,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1460000,
+            "scale": 20000,
+            "score": 73.0,
+            "maximum_score": 87.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.607646+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 8,
+            "selected": true
+          },
+          "selection_reason": "被引 72 次，初榜第 8 名，辅助加分 0%，筛选分 73，最终第 8 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W3035490055",
+          "title": "Neural Graph Matching Networks for Chinese Short Text Matching",
+          "cited": 65,
+          "available": 8,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 9,
+            "citation_count": 65,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1320000,
+            "scale": 20000,
+            "score": 66.0,
+            "maximum_score": 79.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.607646+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 9,
+            "selected": true
+          },
+          "selection_reason": "被引 65 次，初榜第 9 名，辅助加分 0%，筛选分 66，最终第 9 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W3132831312",
+          "title": "LET: Linguistic Knowledge Enhanced Graph Transformer for Chinese Short Text Matching",
+          "cited": 59,
+          "available": 3,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 10,
+            "citation_count": 59,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1200000,
+            "scale": 20000,
+            "score": 60.0,
+            "maximum_score": 72.0,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.607646+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 10,
+            "selected": true
+          },
+          "selection_reason": "被引 59 次，初榜第 10 名，辅助加分 0%，筛选分 60，最终第 10 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2946824041",
+          "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+          "cited": 52,
+          "available": 50,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 11,
+            "citation_count": 52,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1060000,
+            "scale": 20000,
+            "score": 53.0,
+            "maximum_score": 63.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.607646+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 11,
+            "selected": true
+          },
+          "selection_reason": "被引 52 次，初榜第 11 名，辅助加分 0%，筛选分 53，最终第 11 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W3034475786",
+          "title": "Unsupervised Dual Paraphrasing for Two-stage Semantic Parsing",
+          "cited": 52,
+          "available": 3,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 12,
+            "citation_count": 52,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1060000,
+            "scale": 20000,
+            "score": 53.0,
+            "maximum_score": 63.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.607646+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 12,
+            "selected": true
+          },
+          "selection_reason": "被引 52 次，初榜第 12 名，辅助加分 0%，筛选分 53，最终第 12 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2759104452",
+          "title": "Agent-Aware Dropout DQN for Safe and Efficient On-line Dialogue Policy Learning",
+          "cited": 48,
+          "available": 4,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 13,
+            "citation_count": 48,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 980000,
+            "scale": 20000,
+            "score": 49.0,
+            "maximum_score": 58.8,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.607646+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 13,
+            "selected": false
+          },
+          "selection_reason": "被引 48 次，初榜第 13 名，辅助加分 0%，筛选分 49，最终第 13 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2882101086",
+          "title": "Structured Dialogue Policy with Graph Neural Networks",
+          "cited": 36,
+          "available": 15,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 14,
+            "citation_count": 36,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 740000,
+            "scale": 20000,
+            "score": 37.0,
+            "maximum_score": 44.4,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.607646+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 14,
+            "selected": false
+          },
+          "selection_reason": "被引 36 次，初榜第 14 名，辅助加分 0%，筛选分 37，最终第 14 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W3174921180",
+          "title": "Decoupled Dialogue Modeling and Semantic Parsing for Multi-Turn Text-to-SQL",
+          "cited": 27,
+          "available": 10,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 15,
+            "citation_count": 27,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 560000,
+            "scale": 20000,
+            "score": 28.0,
+            "maximum_score": 33.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.607646+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 15,
+            "selected": false
+          },
+          "selection_reason": "被引 27 次，初榜第 15 名，辅助加分 0%，筛选分 28，最终第 15 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W4319982568",
+          "title": "DIR: A Large-Scale Dialogue Rewrite Dataset for Cross-Domain Conversational Text-to-SQL",
+          "cited": 11,
+          "available": 4,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 16,
+            "citation_count": 11,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 240000,
+            "scale": 20000,
+            "score": 12.0,
+            "maximum_score": 14.4,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.607646+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 16,
+            "selected": false
+          },
+          "selection_reason": "被引 11 次，初榜第 16 名，辅助加分 0%，筛选分 12，最终第 16 名；未纳入"
+        }
+      ]
+    },
+    "俞凯": {
+      "scanned": 100,
+      "eligible": 46,
+      "selected_ids": [
+        "https://openalex.org/W4412945617",
+        "https://openalex.org/W2515753980",
+        "https://openalex.org/W3175488485",
+        "https://openalex.org/W4417287138",
+        "https://openalex.org/W3010925296",
+        "https://openalex.org/W1006777433",
+        "https://openalex.org/W2998228050",
+        "https://openalex.org/W2963641152",
+        "https://openalex.org/W4389519829",
+        "https://openalex.org/W3121976951",
+        "https://openalex.org/W4385574370",
+        "https://openalex.org/W2888968865"
+      ],
+      "candidates": [
+        {
+          "id": "https://openalex.org/W4412945617",
+          "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+          "cited": 764,
+          "available": 75,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 1,
+            "citation_count": 764,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 1.0,
+                "status": "满档",
+                "evidence": [
+                  {
+                    "url": "https://github.com/SWivid/F5-TTS",
+                    "association_url": "https://github.com/SWivid/F5-TTS",
+                    "api_url": "https://api.github.com/repos/SWivid/F5-TTS",
+                    "status": "满档",
+                    "minimum": 100,
+                    "metric": "stargazers_count",
+                    "value": 15781,
+                    "downstream": {
+                      "url": "https://github.com/niknah/ComfyUI-F5-TTS/blob/main/README.md",
+                      "key": "niknah/comfyui-f5-tts",
+                      "verified": true,
+                      "independent": true
+                    }
+                  }
+                ]
+              },
+              "huggingface": {
+                "tier": 1.0,
+                "status": "满档",
+                "evidence": [
+                  {
+                    "url": "https://huggingface.co/SWivid/F5-TTS",
+                    "association_url": "https://huggingface.co/SWivid/F5-TTS/blob/main/README.md",
+                    "api_url": "https://huggingface.co/api/models/SWivid/F5-TTS",
+                    "status": "满档",
+                    "minimum": 1000,
+                    "metric": "downloads",
+                    "value": 1053106,
+                    "downstream": {
+                      "url": "https://huggingface.co/benjamin-paine/fairytaler/blob/main/README.md",
+                      "key": "benjamin-paine/fairytaler",
+                      "verified": true,
+                      "independent": true
+                    }
+                  }
+                ]
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 17442000,
+            "scale": 20000,
+            "score": 872.1,
+            "maximum_score": 918.0,
+            "bonus_percent": 14.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 1,
+            "selected": true
+          },
+          "selection_reason": "被引 764 次，初榜第 1 名，辅助加分 14%，筛选分 872.1，最终第 1 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2515753980",
+          "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+          "cited": 377,
+          "available": 79,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 2,
+            "citation_count": 377,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 7560000,
+            "scale": 20000,
+            "score": 378.0,
+            "maximum_score": 453.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 2,
+            "selected": true
+          },
+          "selection_reason": "被引 377 次，初榜第 2 名，辅助加分 0%，筛选分 378，最终第 2 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W3175488485",
+          "title": "LGESQL: Line Graph Enhanced Text-to-SQL Model with Mixed Local and Non-Local Relations",
+          "cited": 275,
+          "available": 80,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 3,
+            "citation_count": 275,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.5,
+                "status": "半档",
+                "evidence": [
+                  {
+                    "url": "https://github.com/X-LANCE/text2sql-lgesql",
+                    "association_url": "https://github.com/X-LANCE/text2sql-lgesql",
+                    "api_url": "https://api.github.com/repos/X-LANCE/text2sql-lgesql",
+                    "status": "半档",
+                    "minimum": 100,
+                    "metric": "stargazers_count",
+                    "value": 157
+                  }
+                ]
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 5740800,
+            "scale": 20000,
+            "score": 287.04,
+            "maximum_score": 331.2,
+            "bonus_percent": 4.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 3,
+            "selected": true
+          },
+          "selection_reason": "被引 275 次，初榜第 3 名，辅助加分 4%，筛选分 287.04，最终第 3 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W4417287138",
+          "title": "MMAR: A Challenging Benchmark for Deep Reasoning in Speech, Audio, Music, and Their Mix",
+          "cited": 249,
+          "available": 3,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 4,
+            "citation_count": 249,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.5,
+                "status": "半档",
+                "evidence": [
+                  {
+                    "url": "https://github.com/ddlBoJack/MMAR",
+                    "association_url": "https://github.com/ddlBoJack/MMAR",
+                    "api_url": "https://api.github.com/repos/ddlBoJack/MMAR",
+                    "status": "半档",
+                    "minimum": 100,
+                    "metric": "stargazers_count",
+                    "value": 228
+                  }
+                ]
+              },
+              "huggingface": {
+                "tier": 0.5,
+                "status": "半档",
+                "evidence": [
+                  {
+                    "url": "https://huggingface.co/datasets/BoJack/MMAR",
+                    "association_url": "https://github.com/ddlBoJack/MMAR/blob/main/README.md",
+                    "api_url": "https://huggingface.co/api/datasets/BoJack/MMAR",
+                    "status": "半档",
+                    "minimum": 1000,
+                    "metric": "downloads",
+                    "value": 2104
+                  }
+                ]
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 5350000,
+            "scale": 20000,
+            "score": 267.5,
+            "maximum_score": 300.0,
+            "bonus_percent": 7.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 4,
+            "selected": true
+          },
+          "selection_reason": "被引 249 次，初榜第 4 名，辅助加分 7%，筛选分 267.5，最终第 4 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W3010925296",
+          "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+          "cited": 198,
+          "available": 80,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 5,
+            "citation_count": 198,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 3980000,
+            "scale": 20000,
+            "score": 199.0,
+            "maximum_score": 238.8,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 5,
+            "selected": true
+          },
+          "selection_reason": "被引 198 次，初榜第 5 名，辅助加分 0%，筛选分 199，最终第 5 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W1006777433",
+          "title": "Deep feature for text-dependent speaker verification",
+          "cited": 174,
+          "available": 19,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 7,
+            "citation_count": 174,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 1,
+                "status": "满档",
+                "evidence": [
+                  {
+                    "url": "https://www.isca-speech.org/ISCA-Awards",
+                    "name": "ISCA Award for Best Paper published in Speech Communication (2014–2018)",
+                    "level": "full",
+                    "verified": true,
+                    "paper_specific": true
+                  }
+                ]
+              }
+            },
+            "score_scaled": 3710000,
+            "scale": 20000,
+            "score": 185.5,
+            "maximum_score": 210.0,
+            "bonus_percent": 6.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 6,
+            "selected": true
+          },
+          "selection_reason": "被引 174 次，初榜第 7 名，辅助加分 6%，筛选分 185.5，最终第 6 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2998228050",
+          "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+          "cited": 175,
+          "available": 80,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 6,
+            "citation_count": 175,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 3520000,
+            "scale": 20000,
+            "score": 176.0,
+            "maximum_score": 211.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 7,
+            "selected": true
+          },
+          "selection_reason": "被引 175 次，初榜第 6 名，辅助加分 0%，筛选分 176，最终第 7 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2963641152",
+          "title": "Towards Universal Dialogue State Tracking",
+          "cited": 170,
+          "available": 26,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 8,
+            "citation_count": 170,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未达门槛",
+                "evidence": [
+                  {
+                    "url": "https://github.com/renll/StateNet",
+                    "association_url": "https://github.com/renll/StateNet",
+                    "api_url": "https://api.github.com/repos/renll/StateNet",
+                    "status": "未达门槛",
+                    "minimum": 100,
+                    "metric": "stargazers_count",
+                    "value": 41
+                  }
+                ]
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 3420000,
+            "scale": 20000,
+            "score": 171.0,
+            "maximum_score": 205.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 8,
+            "selected": true
+          },
+          "selection_reason": "被引 170 次，初榜第 8 名，辅助加分 0%，筛选分 171，最终第 8 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W4389519829",
+          "title": "ACT-SQL: In-Context Learning for Text-to-SQL with Automatically-Generated Chain-of-Thought",
+          "cited": 148,
+          "available": 13,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 9,
+            "citation_count": 148,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未达门槛",
+                "evidence": [
+                  {
+                    "url": "https://github.com/X-LANCE/text2sql-GPT",
+                    "association_url": "https://github.com/X-LANCE/text2sql-GPT",
+                    "api_url": "https://api.github.com/repos/X-LANCE/text2sql-GPT",
+                    "status": "未达门槛",
+                    "minimum": 100,
+                    "metric": "stargazers_count",
+                    "value": 22
+                  }
+                ]
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 2980000,
+            "scale": 20000,
+            "score": 149.0,
+            "maximum_score": 178.8,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 9,
+            "selected": true
+          },
+          "selection_reason": "被引 148 次，初榜第 9 名，辅助加分 0%，筛选分 149，最终第 9 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W3121976951",
+          "title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+          "cited": 146,
+          "available": 80,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 10,
+            "citation_count": 146,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未达门槛",
+                "evidence": [
+                  {
+                    "url": "https://github.com/X-LANCE/WebSRC-Baseline",
+                    "association_url": "https://github.com/X-LANCE/WebSRC-Baseline",
+                    "api_url": "https://api.github.com/repos/X-LANCE/WebSRC-Baseline",
+                    "status": "未达门槛",
+                    "minimum": 100,
+                    "metric": "stargazers_count",
+                    "value": 52
+                  }
+                ]
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 2940000,
+            "scale": 20000,
+            "score": 147.0,
+            "maximum_score": 176.4,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 10,
+            "selected": true
+          },
+          "selection_reason": "被引 146 次，初榜第 10 名，辅助加分 0%，筛选分 147，最终第 10 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W4385574370",
+          "title": "META-GUI: Towards Multi-modal Conversational Agents on Mobile GUI",
+          "cited": 128,
+          "available": 9,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 11,
+            "citation_count": 128,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未达门槛",
+                "evidence": [
+                  {
+                    "url": "https://github.com/X-LANCE/META-GUI-baseline",
+                    "association_url": "https://github.com/X-LANCE/META-GUI-baseline",
+                    "api_url": "https://api.github.com/repos/X-LANCE/META-GUI-baseline",
+                    "status": "未达门槛",
+                    "minimum": 100,
+                    "metric": "stargazers_count",
+                    "value": 16
+                  }
+                ]
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 2580000,
+            "scale": 20000,
+            "score": 129.0,
+            "maximum_score": 154.8,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 11,
+            "selected": true
+          },
+          "selection_reason": "被引 128 次，初榜第 11 名，辅助加分 0%，筛选分 129，最终第 11 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2888968865",
+          "title": "Angular Softmax for Short-Duration Text-independent Speaker Verification",
+          "cited": 111,
+          "available": 19,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 12,
+            "citation_count": 111,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 2240000,
+            "scale": 20000,
+            "score": 112.0,
+            "maximum_score": 134.4,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 12,
+            "selected": true
+          },
+          "selection_reason": "被引 111 次，初榜第 12 名，辅助加分 0%，筛选分 112，最终第 12 名；纳入"
+        },
+        {
+          "id": "https://openalex.org/W2406778302",
+          "title": "Multi-task learning for text-dependent speaker verification",
+          "cited": 105,
+          "available": 9,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 13,
+            "citation_count": 105,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 2120000,
+            "scale": 20000,
+            "score": 106.0,
+            "maximum_score": 127.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 13,
+            "selected": false
+          },
+          "selection_reason": "被引 105 次，初榜第 13 名，辅助加分 0%，筛选分 106，最终第 13 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W4392904491",
+          "title": "VoiceFlow: Efficient Text-To-Speech with Rectified Flow Matching",
+          "cited": 100,
+          "available": 6,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 14,
+            "citation_count": 100,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0.5,
+                "status": "半档",
+                "evidence": [
+                  {
+                    "url": "https://github.com/X-LANCE/VoiceFlow-TTS",
+                    "association_url": "https://github.com/X-LANCE/VoiceFlow-TTS",
+                    "api_url": "https://api.github.com/repos/X-LANCE/VoiceFlow-TTS",
+                    "status": "半档",
+                    "minimum": 100,
+                    "metric": "stargazers_count",
+                    "value": 377
+                  }
+                ]
+              },
+              "huggingface": {
+                "tier": 0.0,
+                "status": "未核实",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "未核实",
+                "evidence": []
+              }
+            },
+            "score_scaled": 2100800,
+            "scale": 20000,
+            "score": 105.04,
+            "maximum_score": 121.2,
+            "bonus_percent": 4.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 14,
+            "selected": false
+          },
+          "selection_reason": "被引 100 次，初榜第 14 名，辅助加分 4%，筛选分 105.04，最终第 14 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W4412888872",
+          "title": "SLAM-Omni: Timbre-Controllable Voice Interaction System with Single-Stage Training",
+          "cited": 90,
+          "available": 4,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 15,
+            "citation_count": 90,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1820000,
+            "scale": 20000,
+            "score": 91.0,
+            "maximum_score": 109.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 15,
+            "selected": false
+          },
+          "selection_reason": "被引 90 次，初榜第 15 名，辅助加分 0%，筛选分 91，最终第 15 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2401839215",
+          "title": "Robust deep feature for spoofing detection — the SJTU system for ASVspoof 2015 challenge",
+          "cited": 85,
+          "available": 5,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 16,
+            "citation_count": 85,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1720000,
+            "scale": 20000,
+            "score": 86.0,
+            "maximum_score": 103.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 16,
+            "selected": false
+          },
+          "selection_reason": "被引 85 次，初榜第 16 名，辅助加分 0%，筛选分 86，最终第 16 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W4412886767",
+          "title": "GigaSpeech 2: An Evolving, Large-Scale and Multi-domain ASR Corpus for Low-Resource Languages with Automated Crawling, Transcription and Refinement",
+          "cited": 82,
+          "available": 3,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 17,
+            "citation_count": 82,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1660000,
+            "scale": 20000,
+            "score": 83.0,
+            "maximum_score": 99.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 17,
+            "selected": false
+          },
+          "selection_reason": "被引 82 次，初榜第 17 名，辅助加分 0%，筛选分 83，最终第 17 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2533075636",
+          "title": "Deep features for automatic spoofing detection",
+          "cited": 80,
+          "available": 4,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 18,
+            "citation_count": 80,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1620000,
+            "scale": 20000,
+            "score": 81.0,
+            "maximum_score": 97.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 18,
+            "selected": false
+          },
+          "selection_reason": "被引 80 次，初榜第 18 名，辅助加分 0%，筛选分 81，最终第 18 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W3170698273",
+          "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+          "cited": 79,
+          "available": 77,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 19,
+            "citation_count": 79,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1600000,
+            "scale": 20000,
+            "score": 80.0,
+            "maximum_score": 96.0,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 19,
+            "selected": false
+          },
+          "selection_reason": "被引 79 次，初榜第 19 名，辅助加分 0%，筛选分 80，最终第 19 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2888930363",
+          "title": "Knowledge Distillation for Sequence Model",
+          "cited": 77,
+          "available": 4,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 20,
+            "citation_count": 77,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1560000,
+            "scale": 20000,
+            "score": 78.0,
+            "maximum_score": 93.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 20,
+            "selected": false
+          },
+          "selection_reason": "被引 77 次，初榜第 20 名，辅助加分 0%，筛选分 78，最终第 20 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2916103538",
+          "title": "Audio Caption: Listen and Tell",
+          "cited": 77,
+          "available": 5,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 21,
+            "citation_count": 77,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1560000,
+            "scale": 20000,
+            "score": 78.0,
+            "maximum_score": 93.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 21,
+            "selected": false
+          },
+          "selection_reason": "被引 77 次，初榜第 21 名，辅助加分 0%，筛选分 78，最终第 21 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W4393147067",
+          "title": "UniCATS: A Unified Context-Aware Text-to-Speech Framework with Contextual VQ-Diffusion and Vocoding",
+          "cited": 76,
+          "available": 6,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 22,
+            "citation_count": 76,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1540000,
+            "scale": 20000,
+            "score": 77.0,
+            "maximum_score": 92.4,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 22,
+            "selected": false
+          },
+          "selection_reason": "被引 76 次，初榜第 22 名，辅助加分 0%，筛选分 77，最终第 22 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W4226132755",
+          "title": "VQTTS: High-Fidelity Text-to-Speech Synthesis with Self-Supervised VQ Acoustic Feature",
+          "cited": 75,
+          "available": 8,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 23,
+            "citation_count": 75,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1520000,
+            "scale": 20000,
+            "score": 76.0,
+            "maximum_score": 91.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 23,
+            "selected": false
+          },
+          "selection_reason": "被引 75 次，初榜第 23 名，辅助加分 0%，筛选分 76，最终第 23 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W3049278490",
+          "title": "Data Augmentation Using Deep Generative Models for Embedding Based Speaker Recognition",
+          "cited": 72,
+          "available": 4,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 24,
+            "citation_count": 72,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1460000,
+            "scale": 20000,
+            "score": 73.0,
+            "maximum_score": 87.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 24,
+            "selected": false
+          },
+          "selection_reason": "被引 72 次，初榜第 24 名，辅助加分 0%，筛选分 73，最终第 24 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W3106495716",
+          "title": "Efficient Context and Schema Fusion Networks for Multi-Domain Dialogue State Tracking",
+          "cited": 72,
+          "available": 30,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 25,
+            "citation_count": 72,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1460000,
+            "scale": 20000,
+            "score": 73.0,
+            "maximum_score": 87.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 25,
+            "selected": false
+          },
+          "selection_reason": "被引 72 次，初榜第 25 名，辅助加分 0%，筛选分 73，最终第 25 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W4376653645",
+          "title": "Mobile-Env: Building Qualified Evaluation Benchmarks for LLM-GUI Interaction",
+          "cited": 72,
+          "available": 6,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 26,
+            "citation_count": 72,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1460000,
+            "scale": 20000,
+            "score": 73.0,
+            "maximum_score": 87.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 26,
+            "selected": false
+          },
+          "selection_reason": "被引 72 次，初榜第 26 名，辅助加分 0%，筛选分 73，最终第 26 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2810350850",
+          "title": "Investigating Raw Wave Deep Neural Networks for End-to-End Speaker Spoofing Detection",
+          "cited": 68,
+          "available": 4,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 27,
+            "citation_count": 68,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1380000,
+            "scale": 20000,
+            "score": 69.0,
+            "maximum_score": 82.8,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 27,
+            "selected": false
+          },
+          "selection_reason": "被引 68 次，初榜第 27 名，辅助加分 0%，筛选分 69，最终第 27 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2963106169",
+          "title": "Semantic Parsing with Dual Learning",
+          "cited": 68,
+          "available": 7,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 28,
+            "citation_count": 68,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1380000,
+            "scale": 20000,
+            "score": 69.0,
+            "maximum_score": 82.8,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 28,
+            "selected": false
+          },
+          "selection_reason": "被引 68 次，初榜第 28 名，辅助加分 0%，筛选分 69，最终第 28 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2797187289",
+          "title": "Adaptive Very Deep Convolutional Residual Network for Noise Robust Speech Recognition",
+          "cited": 65,
+          "available": 5,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 29,
+            "citation_count": 65,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1320000,
+            "scale": 20000,
+            "score": 66.0,
+            "maximum_score": 79.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 29,
+            "selected": false
+          },
+          "selection_reason": "被引 65 次，初榜第 29 名，辅助加分 0%，筛选分 66，最终第 29 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W3035490055",
+          "title": "Neural Graph Matching Networks for Chinese Short Text Matching",
+          "cited": 65,
+          "available": 8,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 30,
+            "citation_count": 65,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1320000,
+            "scale": 20000,
+            "score": 66.0,
+            "maximum_score": 79.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 30,
+            "selected": false
+          },
+          "selection_reason": "被引 65 次，初榜第 30 名，辅助加分 0%，筛选分 66，最终第 30 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2972743990",
+          "title": "On the Usage of Phonetic Information for Text-Independent Speaker Embedding Extraction",
+          "cited": 64,
+          "available": 6,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 31,
+            "citation_count": 64,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1300000,
+            "scale": 20000,
+            "score": 65.0,
+            "maximum_score": 78.0,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 31,
+            "selected": false
+          },
+          "selection_reason": "被引 64 次，初榜第 31 名，辅助加分 0%，筛选分 65，最终第 31 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W3132831312",
+          "title": "LET: Linguistic Knowledge Enhanced Graph Transformer for Chinese Short Text Matching",
+          "cited": 59,
+          "available": 3,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 32,
+            "citation_count": 59,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1200000,
+            "scale": 20000,
+            "score": 60.0,
+            "maximum_score": 72.0,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 32,
+            "selected": false
+          },
+          "selection_reason": "被引 59 次，初榜第 32 名，辅助加分 0%，筛选分 60，最终第 32 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2971124188",
+          "title": "Data Augmentation with Atomic Templates for Spoken Language Understanding",
+          "cited": 57,
+          "available": 6,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 33,
+            "citation_count": 57,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1160000,
+            "scale": 20000,
+            "score": 58.0,
+            "maximum_score": 69.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 33,
+            "selected": false
+          },
+          "selection_reason": "被引 57 次，初榜第 33 名，辅助加分 0%，筛选分 58，最终第 33 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2946824041",
+          "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+          "cited": 52,
+          "available": 50,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 34,
+            "citation_count": 52,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1060000,
+            "scale": 20000,
+            "score": 53.0,
+            "maximum_score": 63.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 34,
+            "selected": false
+          },
+          "selection_reason": "被引 52 次，初榜第 34 名，辅助加分 0%，筛选分 53，最终第 34 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W3034475786",
+          "title": "Unsupervised Dual Paraphrasing for Two-stage Semantic Parsing",
+          "cited": 52,
+          "available": 3,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 35,
+            "citation_count": 52,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1060000,
+            "scale": 20000,
+            "score": 53.0,
+            "maximum_score": 63.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 35,
+            "selected": false
+          },
+          "selection_reason": "被引 52 次，初榜第 35 名，辅助加分 0%，筛选分 53，最终第 35 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W4408355207",
+          "title": "VALL-T: Decoder-Only Generative Transducer for Robust and Decoding-Controllable Text-to-Speech",
+          "cited": 52,
+          "available": 5,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 36,
+            "citation_count": 52,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1060000,
+            "scale": 20000,
+            "score": 53.0,
+            "maximum_score": 63.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 36,
+            "selected": false
+          },
+          "selection_reason": "被引 52 次，初榜第 36 名，辅助加分 0%，筛选分 53，最终第 36 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2397947827",
+          "title": "Very deep convolutional neural networks for LVCSR",
+          "cited": 51,
+          "available": 10,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 37,
+            "citation_count": 51,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1040000,
+            "scale": 20000,
+            "score": 52.0,
+            "maximum_score": 62.4,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 37,
+            "selected": false
+          },
+          "selection_reason": "被引 51 次，初榜第 37 名，辅助加分 0%，筛选分 52，最终第 37 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W3135006803",
+          "title": "Revisiting the Statistics Pooling Layer in Deep Speaker Embedding Learning",
+          "cited": 51,
+          "available": 10,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 38,
+            "citation_count": 51,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1040000,
+            "scale": 20000,
+            "score": 52.0,
+            "maximum_score": 62.4,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 38,
+            "selected": false
+          },
+          "selection_reason": "被引 51 次，初榜第 38 名，辅助加分 0%，筛选分 52，最终第 38 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W3015611708",
+          "title": "Investigation of Specaugment for Deep Speaker Embedding Learning",
+          "cited": 49,
+          "available": 7,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 39,
+            "citation_count": 49,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 1000000,
+            "scale": 20000,
+            "score": 50.0,
+            "maximum_score": 60.0,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 39,
+            "selected": false
+          },
+          "selection_reason": "被引 49 次，初榜第 39 名，辅助加分 0%，筛选分 50，最终第 39 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2759104452",
+          "title": "Agent-Aware Dropout DQN for Safe and Efficient On-line Dialogue Policy Learning",
+          "cited": 48,
+          "available": 4,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 40,
+            "citation_count": 48,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 980000,
+            "scale": 20000,
+            "score": 49.0,
+            "maximum_score": 58.8,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 40,
+            "selected": false
+          },
+          "selection_reason": "被引 48 次，初榜第 40 名，辅助加分 0%，筛选分 49，最终第 40 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2936733796",
+          "title": "Knowledge Distillation for Small Foot-print Deep Speaker Embedding",
+          "cited": 46,
+          "available": 7,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 41,
+            "citation_count": 46,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 940000,
+            "scale": 20000,
+            "score": 47.0,
+            "maximum_score": 56.4,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 41,
+            "selected": false
+          },
+          "selection_reason": "被引 46 次，初榜第 41 名，辅助加分 0%，筛选分 47，最终第 41 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W2882101086",
+          "title": "Structured Dialogue Policy with Graph Neural Networks",
+          "cited": 36,
+          "available": 15,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 42,
+            "citation_count": 36,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 740000,
+            "scale": 20000,
+            "score": 37.0,
+            "maximum_score": 44.4,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 42,
+            "selected": false
+          },
+          "selection_reason": "被引 36 次，初榜第 42 名，辅助加分 0%，筛选分 37，最终第 42 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W3174921180",
+          "title": "Decoupled Dialogue Modeling and Semantic Parsing for Multi-Turn Text-to-SQL",
+          "cited": 27,
+          "available": 10,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 43,
+            "citation_count": 27,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 560000,
+            "scale": 20000,
+            "score": 28.0,
+            "maximum_score": 33.6,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 43,
+            "selected": false
+          },
+          "selection_reason": "被引 27 次，初榜第 43 名，辅助加分 0%，筛选分 28，最终第 43 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W3015737406",
+          "title": "Channel Invariant Speaker Embedding Learning with Joint Multi-Task and Adversarial Training",
+          "cited": 25,
+          "available": 3,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 44,
+            "citation_count": 25,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 520000,
+            "scale": 20000,
+            "score": 26.0,
+            "maximum_score": 31.2,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 44,
+            "selected": false
+          },
+          "selection_reason": "被引 25 次，初榜第 44 名，辅助加分 0%，筛选分 26，最终第 44 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W4415540898",
+          "title": "Pseudo-Autoregressive Neural Codec Language Models for Efficient Zero-Shot Text-to-Speech Synthesis",
+          "cited": 23,
+          "available": 3,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 45,
+            "citation_count": 23,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 480000,
+            "scale": 20000,
+            "score": 24.0,
+            "maximum_score": 28.8,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 45,
+            "selected": false
+          },
+          "selection_reason": "被引 23 次，初榜第 45 名，辅助加分 0%，筛选分 24，最终第 45 名；未纳入"
+        },
+        {
+          "id": "https://openalex.org/W4319982568",
+          "title": "DIR: A Large-Scale Dialogue Rewrite Dataset for Cross-Domain Conversational Text-to-SQL",
+          "cited": 11,
+          "available": 4,
+          "source": "openalex",
+          "representative_impact": {
+            "initial_rank": 46,
+            "citation_count": 11,
+            "citation_source": "openalex",
+            "dimensions": {
+              "github": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "huggingface": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              },
+              "award": {
+                "tier": 0,
+                "status": "低于理论入选线",
+                "evidence": []
+              }
+            },
+            "score_scaled": 240000,
+            "scale": 20000,
+            "score": 12.0,
+            "maximum_score": 14.4,
+            "bonus_percent": 0.0,
+            "settings": {
+              "weights_bp": {
+                "github": 800,
+                "huggingface": 600,
+                "award": 600
+              },
+              "github_stars": 100,
+              "huggingface_downloads": 1000,
+              "huggingface_window_days": 30,
+              "discover_paper_links": false
+            },
+            "query_time": "2026-12-20T07:16:50.614743+00:00",
+            "citation_query_time": "2026-12-12/13 historical OpenAlex snapshot",
+            "final_rank": 46,
+            "selected": false
+          },
+          "selection_reason": "被引 11 次，初榜第 46 名，辅助加分 0%，筛选分 12，最终第 46 名；未纳入"
+        }
+      ]
+    }
+  }
+}

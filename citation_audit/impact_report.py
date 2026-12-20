@@ -9,6 +9,7 @@ from hashlib import sha256
 from .portrait import TRANSLATIONS, avatar, researcher
 from .quotation import presentation
 from .report import CSS, USES_CN, h, link, pair_detail, positive_finding, source_link
+from .report_selection import overview as selection_overview, ranking as selection_ranking, scored_works, work_details as representative_impact_details
 from .report_scholars import author_profile, excluded_author, identifier, scholar_index
 from .state import atomic_write
 
@@ -38,8 +39,15 @@ def pair_link(pair, label=None):
     return f'<a href="#full-{h(pair["id"])}">{h(label or pair["citing"]["title"])} ↗</a>'
 
 
+def report_sections(results):
+    if scored_works(results):
+        return SECTIONS[:2] + [('selection', '代表作综合影响力')] + SECTIONS[2:]
+    return SECTIONS
+
+
 def section(anchor, content):
-    return f'<section id="{anchor}"><h2>{dict(SECTIONS)[anchor]}</h2>{content}</section>'
+    label = '代表作综合影响力' if anchor == 'selection' else dict(SECTIONS)[anchor]
+    return f'<section id="{anchor}"><h2>{label}</h2>{content}</section>'
 
 
 def metrics(items):
@@ -199,26 +207,6 @@ def author_section(scholars, pairs, uses, images, checks, substantial):
     return '<div class="people">' + ''.join(cards) + '</div><p class="note">' + note + '</p>' + ''.join(details)
 
 
-def representative_impact_details(work):
-    record = work.get("representative_impact")
-    if not record:
-        return ""
-    rows = []
-    for key, label in (("github", "GitHub"), ("huggingface", "Hugging Face"), ("award", "论文荣誉")):
-        dimension = record["dimensions"][key]
-        sources = []
-        for evidence in dimension["evidence"]:
-            if evidence.get("url"):
-                metric = f' ({evidence["value"]})' if "value" in evidence else ""
-                sources.append(link(evidence["url"], evidence.get("name") or "来源" + metric))
-            if evidence.get("association_url"):
-                sources.append(link(evidence["association_url"], "归属证据"))
-            if evidence.get("downstream"):
-                sources.append(link(evidence["downstream"]["url"], "独立复用"))
-        rows.append(f'<li>{h(label)} {h(dimension["status"])}（{h(dimension["tier"])}） {" · ".join(sources)}</li>')
-    return '<details><summary>代表作辅助证据</summary><ul>' + ''.join(rows) + '</ul></details>'
-
-
 def work_cards(results, pairs, uses, substantial, findings):
     cards = []
     for i, group in enumerate(results['groups'], 1):
@@ -253,18 +241,26 @@ def work_cards(results, pairs, uses, substantial, findings):
                          for t in ORDER if counts[t])
         if examples:
             findings_html = f'<ul class="work-preview">{"".join(examples)}</ul>'
+            if work.get('representative_impact'):
+                findings_html = (f'<details class="work-example-details"><summary>查看 {len(examples)} 条正向证据示例</summary>'
+                                 f'{findings_html}</details>')
         elif counts['missing'] == len(hits):
             findings_html = '<p class="note">本轮尚无已通过用途验收的正文记录。</p>'
         else:
             findings_html = '<p class="note">已核查材料中未确认实质正向影响。</p>'
-        cards.append(f'<article class="work-card" id="work-{i}"><p class="note">{h(work.get("year"))}</p>'
-                     f'<h3>{link(work.get("source_url") or wid, work["title"])}</h3>'
-                     f'<p class="note">{h(work.get("selection_reason") or "入选依据见选文记录。")} {h(group.get("error"))}</p>'
-                     f'{representative_impact_details(work)}'
-                     f'<p>纳入 <b>{len(hits)}</b> 对 · 正文验收 <b>{len(hits)-counts["missing"]}</b> 对'
+        selection_detail = representative_impact_details(work)
+        if not selection_detail:
+            selection_detail = f'<p class="note">{h(work.get("selection_reason") or "入选依据见选文记录。")} {h(group.get("error"))}</p>'
+        elif group.get('error'):
+            selection_detail += f'<p class="note">{h(group["error"])}</p>'
+        cards.append(f'<article class="work-card" id="work-{i}"><div class="work-card-header"><p class="note">{h(work.get("year"))}</p>'
+                     f'<h3>{link(work.get("source_url") or wid, work["title"])}</h3></div>'
+                     f'<div class="work-card-selection">{selection_detail}</div>'
+                     f'<div class="work-card-citations"><p>纳入 <b>{len(hits)}</b> 对 · 正文验收 <b>{len(hits)-counts["missing"]}</b> 对'
                      f' · 实质正向 <b>{sum(p["id"] in substantial for p in hits)}</b> 对</p>'
-                     f'<div class="segments" aria-hidden="true">{segments}</div><div class="legend">{legend}</div>'
-                     f'{findings_html}{filter_link("work14", wid, f"查看全部 {len(hits)} 对引用")}</article>')
+                     f'<div class="segments" aria-hidden="true">{segments}</div><div class="legend">{legend}</div></div>'
+                     f'<div class="work-card-footer">{findings_html}'
+                     f'{filter_link("work14", wid, f"查看全部 {len(hits)} 对引用")}</div></article>')
     return '<div class="work-grid">' + ''.join(cards) + '</div>' if cards else '<p>本轮暂无入选代表作。</p>'
 
 
@@ -300,6 +296,8 @@ def scope_section(results, config, photo):
 
     fixed = bool(config.get('campus_sample'))
     representative = '按预置论文编号核对署名' if fixed else rule('representative_rule')
+    if fixed and any(g['representative'].get('representative_impact') for g in results['groups']):
+        representative = '历史代表作清单 · 综合影响力评分'
     citing = '按预置施引论文编号核对直接引用关系' if fixed else rule('candidate_rule')
     fields = [
         ('代表作年份', years('work_years')), ('施引论文年份', years('citation_years')),
@@ -500,6 +498,8 @@ def render_impact_report(state, results, config, table, events, name, evidence_f
     overview += metrics([(n, '逐对核查', f'正文验收 {report["body_accepted"]}/{n}'), (len(positive), '肯定线索候选', '按引用对计'),
                          (solid, '采用、复用或扩展', percent(solid, n)), (len(scholars), '已核实头衔或荣誉的署名学者', '按作者档案合并')])
     overview += f'<p>本轮系统判定 {solid} 对为方法采用、资源复用或研究扩展，{counts["comparison"]} 对为实验比较，{counts["background"]} 对为背景提及。正文验收率 {percent(report["body_accepted"], n, 2)}。</p>'
+    overview += selection_overview(results)
+    selection = selection_ranking(results)
     selected_works = [g['representative'] for g in results['groups']]
     citing_works = {p['citing']['id']: p['citing'] for p in pairs}
     distribution = ('<div class="double">'
@@ -550,13 +550,14 @@ def render_impact_report(state, results, config, table, events, name, evidence_f
         records.append(pair_detail(p,results,table,marks[pid],external_identity=external)+'</details>')
     process = process_section(state, results, pairs, events_by_task, name, evidence_file)
     title = h(results['identity']['person']['name'])
+    content = {'scope': scope_section(results, config, images.get('target')), 'overview': overview,
+               'selection': selection, 'distribution': distribution, 'uses': usage, 'authors': authors,
+               'edition': evaluations, 'works': works, 'network': network, 'all14': ''.join(records),
+               'coverage': coverage_html, 'decisions': process}
+    active_sections = report_sections(results)
     nav = '<nav class="report-nav" aria-label="报告导航">' + ''.join(
-        f'<a href="#{anchor}">{label}</a>' for anchor, label in SECTIONS) + '<a class="topic-shortcut" href="#topics">代表作主题</a></nav>'
-    content = dict(zip((anchor for anchor, _ in SECTIONS), [
-        scope_section(results, config, images.get('target')), overview, distribution, usage, authors,
-        evaluations, works, network, ''.join(records), coverage_html, process
-    ]))
-    sections = ''.join(section(anchor, content[anchor]) for anchor, _ in SECTIONS[1:])
+        f'<a href="#{anchor}">{label}</a>' for anchor, label in active_sections) + '<a class="topic-shortcut" href="#topics">代表作主题</a></nav>'
+    sections = ''.join(section(anchor, content[anchor]) for anchor, _ in active_sections[1:])
     page = ('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             '<meta name="citetrace-report-format" content="impact-v2">'
