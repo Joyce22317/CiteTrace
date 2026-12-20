@@ -128,6 +128,8 @@ textarea { resize: vertical; }
 .overview { padding: 21px 22px 18px; }
 .overview-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
 .overview-head h2 { margin-block: 5px; font-size: clamp(22px, 2.5vw, 30px); }
+.preview-portrait { width: 1.15em; height: 1.15em; object-fit: cover; border-radius: 50%; vertical-align: middle; margin-inline-end: .4em; }
+.scholar-list .preview-portrait { width: 1.5em; height: 1.5em; }
 .muted { color: var(--muted); font-size: 13px; line-height: 1.6; }
 .report-links { display: flex; flex-wrap: wrap; gap: 6px; }
 .report-links .button { font-size: 12px; }

@@ -445,6 +445,13 @@ function markMode(text) {
   $('result-mode').replaceChildren(node('span', null, 'signal'), document.createTextNode(text));
 }
 
+function previewPortrait(source, name) {
+  const image = node('img', null, 'preview-portrait');
+  image.src = source;
+  image.alt = `${name}的头像`;
+  return image;
+}
+
 function renderPreview(data) {
   activePreview = data;
   activeCase = undefined;
@@ -455,6 +462,7 @@ function renderPreview(data) {
   const s = data.summary;
   markMode(data.mode === 'sample' ? '历史全量报告' : '实时调查 · 已回查');
   $('result-title').textContent = `${s.teacher} · 学术影响力总览`;
+  if (data.portrait) $('result-title').prepend(previewPortrait(data.portrait, s.teacher));
   $('result-meta').textContent = [data.affiliation, `${s.representatives} 篇代表作`, `${s.distinct_citing_papers} 篇施引论文`, data.label].filter(Boolean).join(' · ');
   $('report-links').replaceChildren(reportLink(data), reportLink(data, true));
   $('metrics').replaceChildren(metric(s.pairs, '纳入核查', '按代表作—施引论文配对'),
@@ -670,6 +678,7 @@ function renderScholars() {
   const records = data.scholars.map(scholar => {
     const record = node('details', null, 'record');
     const heading = node('summary');
+    if (scholar.portrait) heading.append(previewPortrait(scholar.portrait, scholar.name));
     heading.append(node('strong', scholar.name, 'record-title'), node('span', `${scholar.honor} · 共同署名 ${scholar.pairs.length} 对`, 'record-meta'));
     const body = node('div', null, 'record-body');
     body.append(links([link(scholar.official, '官方身份来源 ↗', null, true), link(scholar.profile, '作者档案 ↗', null, true)]));

@@ -8,7 +8,7 @@ from zipfile import ZipFile
 
 from .report_scholars import author_profile, scholar_index
 
-ARCHIVE = Path(__file__).resolve().parents[1] / 'docs/experiments/2026-12-18'
+SAMPLE_REPORTS = Path(__file__).resolve().parents[1] / 'docs/experiments/demo-samples.zip'
 SAMPLES = {'rui_wang': '王瑞', 'lu_chen': '陈露', 'kai_yu': '俞凯'}
 POSITIVE = {'direct', 'joint', 'comparison'}
 SUBSTANTIAL = {'method_adoption', 'resource_reuse', 'extension'}
@@ -121,29 +121,5 @@ def live_preview(root, run_id):
 
 @lru_cache(maxsize=3)
 def sample_preview(key):
-    folder = f'runs/all-branches-1013/{key}/'
-    with (ZipFile(ARCHIVE / 'CiteTrace-replay-all-branches-1013.zip') as replay,
-          ZipFile(ARCHIVE / 'CiteTrace-reports-all-branches-1013.zip') as report,
-          ZipFile(ARCHIVE / f'audit-{key}.zip') as audit):
-        online = json.loads(replay.read('runs/all-branches-1013-online-identity/accepted.json'))
-        summary = json.loads(report.read(f'{key}/summary.json'))
-        quotes = json.loads(report.read(f'{key}/quotes.json'))
-        pairs, trails, people, works = [], {}, {}, {}
-        batches = sorted(n for n in replay.namelist() if n.startswith(folder) and n.endswith('/evidence.json'))
-        for batch in batches:
-            events = event_index(json.loads(audit.read(batch.replace('evidence.json', 'events.json'))))
-            for pair in json.loads(replay.read(batch))['pairs']:
-                pairs.append(pair)
-                trails[pair['id']] = events
-                works.setdefault(pair['target']['id'], pair['target'])
-                for evidence in online.get(pair['id'], {}).get('evidence', []):
-                    author = pair['citing']['authors'][evidence['author_slot'] - 1]
-                    item = people.setdefault(author.get('id') or author['name'],
-                                             scholar_item(author, evidence, [], historical=True))
-                    if pair['id'] not in item['pairs']:
-                        item['pairs'].append(pair['id'])
-    if len(pairs) != summary['pairs'] or len(people) != summary['scholar_count']:
-        raise ValueError('样例证据与归档统计不一致。')
-    return assemble(summary, quotes, pairs, list(works.values()), list(people.values()), trails,
-                    f'/demo/samples/{key}/report.html', 'sample', '2026-12-18 · 全量实验归档',
-                    '上海交通大学', '/demo/samples/reports.zip')
+    with ZipFile(SAMPLE_REPORTS) as archive:
+        return json.loads(archive.read(f'{key}/preview.json'))

@@ -89,14 +89,14 @@ class DemoHandler(Handler):
         parts = url.path.split('/')
         try:
             if url.path == '/demo/samples/reports.zip':
-                data = (demo_preview.ARCHIVE / 'CiteTrace-reports-all-branches-1013.zip').read_bytes()
+                data = demo_preview.SAMPLE_REPORTS.read_bytes()
                 return self.send(data, kind='application/zip', attachment='CiteTrace-samples.zip')
             if len(parts) == 5 and parts[1:3] == ['demo', 'samples'] and parts[3] in demo_preview.SAMPLES:
                 key, item = parts[3:]
                 if item == 'preview.json':
                     return self.send_preview(demo_preview.sample_preview(key))
-                if item in {'report.html', 'quotes.json', 'summary.json'}:
-                    with ZipFile(demo_preview.ARCHIVE / 'CiteTrace-reports-all-branches-1013.zip') as report:
+                if item in {'report.html', 'quotes.json', 'summary.json', 'link-check.json'}:
+                    with ZipFile(demo_preview.SAMPLE_REPORTS) as report:
                         data = report.read(f'{key}/{item}')
                     if item != 'report.html':
                         return self.send(data)
