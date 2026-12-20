@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup
 from pypinyin import lazy_pinyin
 
 from .net import Unavailable
+from .representative import ReviewedEvidence, impact_settings, rank_representatives
 from .state import stable_id
 
 OA = "https://api.openalex.org"
@@ -390,14 +391,25 @@ class Catalog:
             if words and not any(normalized(x) in normalized(work["title"] + " " + " ".join(work.get("topics", []))) for x in words):
                 return "超出配置的研究范围"
             return None
-        reps, publication_rows = self.select(
-            papers, self.config["representatives"],
-            lambda w: (-(w["cited"] if rule == "most_cited" else (w["year"] or 0)), w["id"]), outside)
+        if rule == "citation_impact":
+            # Keep citation-first version selection independent of auxiliary signals.
+            eligible, publication_rows = self.select(papers, len(papers), lambda w: (-w["cited"], w["id"]), outside)
+            settings = impact_settings(self.config.get("representative_impact", {}))
+            evidence = ReviewedEvidence(self.net, settings, self.config.get("representative_evidence", {}))
+            reps = rank_representatives(eligible, self.config["representatives"], settings, evidence)
+            for row in publication_rows:
+                if row["status"] == "纳入" and not row["work"]["representative_impact"]["selected"]:
+                    row["status"] = "超出核查上限"
+        else:
+            reps, publication_rows = self.select(
+                papers, self.config["representatives"],
+                lambda w: (-(w["cited"] if rule == "most_cited" else (w["year"] or 0)), w["id"]), outside)
         if not reps:
             raise Unavailable("已确认身份的发表记录中无符合配置的代表作")
         groups, pairs = [], []
         for rep in reps:
-            rep["selection_reason"] = f"在扫描记录内按 {rule} 排序达到入选上限，入选时数据库被引 {rep['cited']} 次"
+            if rule != "citation_impact":
+                rep["selection_reason"] = f"在扫描记录内按 {rule} 排序达到入选上限，入选时数据库被引 {rep['cited']} 次"
             try:
                 incoming = self.incoming(rep)
                 error = None

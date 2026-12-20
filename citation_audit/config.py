@@ -87,8 +87,23 @@ def effective(value):
         raise ValueError("source must be semantic_scholar or openalex")
     if config["candidate_rule"] not in {"open_then_cited", "most_cited", "recent"}:
         raise ValueError("unknown candidate_rule")
-    if config["representative_rule"] not in {"most_cited", "recent"}:
+    if config["representative_rule"] not in {"most_cited", "recent", "citation_impact"}:
         raise ValueError("unknown representative_rule")
+    if config["representative_rule"] == "citation_impact":
+        from .representative import impact_settings
+        config["representative_impact"] = impact_settings(config.get("representative_impact", {}))
+        evidence = config.get("representative_evidence", {})
+        if not isinstance(evidence, dict) or any(not isinstance(v, dict) for v in evidence.values()):
+            raise ValueError("representative_evidence must map paper IDs to reviewed evidence")
+        for dimensions in evidence.values():
+            if any(key not in {"github", "huggingface", "award"} or not isinstance(claims, list)
+                   or any(not isinstance(claim, dict) for claim in claims) for key, claims in dimensions.items()):
+                raise ValueError("representative evidence dimensions must contain lists of claims")
+            for claims in dimensions.values():
+                for claim in claims:
+                    downstream = claim.get("downstream", [])
+                    if not isinstance(downstream, list) or any(not isinstance(item, dict) for item in downstream):
+                        raise ValueError("downstream evidence must be a list of claims")
     for field in ("work_years", "citation_years"):
         years = config[field]
         if len(years) != 2 or not all(isinstance(y, int) for y in years) or years[0] > years[1]:

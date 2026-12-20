@@ -175,7 +175,7 @@ progress::-webkit-progress-bar{background:#e9eef3}progress::-webkit-progress-val
         <label id="s2-field" hidden>Semantic Scholar 作者 ID（可选）<input name="s2_id" maxlength="20" inputmode="numeric" placeholder="或填写 ORCID"></label>
       </div>
       <fieldset id="filters"><legend>文献筛选</legend><div class="fields">
-        <label>代表作排序<select name="representative_rule"><option value="most_cited">被引量优先</option><option value="recent">发表时间优先</option></select></label>
+        <label>代表作排序<select name="representative_rule"><option value="most_cited">被引量优先</option><option value="citation_impact">被引量与辅助影响力</option><option value="recent">发表时间优先</option></select></label>
         <label>候选排序<select name="candidate_rule"><option value="open_then_cited">开放全文优先，再按被引量</option><option value="most_cited">被引量优先</option><option value="recent">发表时间优先</option></select></label>
         <label>代表作数量<input name="representatives" type="number" min="1" value="1" required></label>
         <label>每篇纳入的直接引文上限<input name="candidates_per_work" type="number" min="1" value="2" required></label>

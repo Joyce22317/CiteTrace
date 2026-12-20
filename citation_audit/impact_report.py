@@ -199,6 +199,26 @@ def author_section(scholars, pairs, uses, images, checks, substantial):
     return '<div class="people">' + ''.join(cards) + '</div><p class="note">' + note + '</p>' + ''.join(details)
 
 
+def representative_impact_details(work):
+    record = work.get("representative_impact")
+    if not record:
+        return ""
+    rows = []
+    for key, label in (("github", "GitHub"), ("huggingface", "Hugging Face"), ("award", "论文荣誉")):
+        dimension = record["dimensions"][key]
+        sources = []
+        for evidence in dimension["evidence"]:
+            if evidence.get("url"):
+                metric = f' ({evidence["value"]})' if "value" in evidence else ""
+                sources.append(link(evidence["url"], evidence.get("name") or "来源" + metric))
+            if evidence.get("association_url"):
+                sources.append(link(evidence["association_url"], "归属证据"))
+            if evidence.get("downstream"):
+                sources.append(link(evidence["downstream"]["url"], "独立复用"))
+        rows.append(f'<li>{h(label)} {h(dimension["status"])}（{h(dimension["tier"])}） {" · ".join(sources)}</li>')
+    return '<details><summary>代表作辅助证据</summary><ul>' + ''.join(rows) + '</ul></details>'
+
+
 def work_cards(results, pairs, uses, substantial, findings):
     cards = []
     for i, group in enumerate(results['groups'], 1):
@@ -240,6 +260,7 @@ def work_cards(results, pairs, uses, substantial, findings):
         cards.append(f'<article class="work-card" id="work-{i}"><p class="note">{h(work.get("year"))}</p>'
                      f'<h3>{link(work.get("source_url") or wid, work["title"])}</h3>'
                      f'<p class="note">{h(work.get("selection_reason") or "入选依据见选文记录。")} {h(group.get("error"))}</p>'
+                     f'{representative_impact_details(work)}'
                      f'<p>纳入 <b>{len(hits)}</b> 对 · 正文验收 <b>{len(hits)-counts["missing"]}</b> 对'
                      f' · 实质正向 <b>{sum(p["id"] in substantial for p in hits)}</b> 对</p>'
                      f'<div class="segments" aria-hidden="true">{segments}</div><div class="legend">{legend}</div>'
@@ -274,7 +295,8 @@ def scope_section(results, config, photo):
 
     def rule(key):
         value = config.get(key)
-        return {'cited': '数据库被引量降序', 'year': '发表年份降序'}.get(value, value or '未记录')
+        return {'cited': '数据库被引量降序', 'year': '发表年份降序',
+                'citation_impact': '被引量与辅助影响力综合排序'}.get(value, value or '未记录')
 
     fixed = bool(config.get('campus_sample'))
     representative = '按预置论文编号核对署名' if fixed else rule('representative_rule')

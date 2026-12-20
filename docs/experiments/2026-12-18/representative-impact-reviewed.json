@@ -1,0 +1,155 @@
+{
+  "https://openalex.org/W2998665041": {
+    "github": [
+      {
+        "url": "https://github.com/cooelf/SG-Net",
+        "association_url": "https://github.com/cooelf/SG-Net",
+        "verified": true,
+        "paper_specific": true
+      }
+    ]
+  },
+  "https://openalex.org/W2995558462": {
+    "github": [
+      {
+        "url": "https://github.com/cooelf/UVR-NMT",
+        "association_url": "https://github.com/cooelf/UVR-NMT",
+        "verified": true,
+        "paper_specific": true
+      }
+    ]
+  },
+  "https://openalex.org/W3175488485": {
+    "github": [
+      {
+        "url": "https://github.com/X-LANCE/text2sql-lgesql",
+        "association_url": "https://github.com/X-LANCE/text2sql-lgesql",
+        "verified": true,
+        "paper_specific": true
+      }
+    ]
+  },
+  "https://openalex.org/W3121976951": {
+    "github": [
+      {
+        "url": "https://github.com/X-LANCE/WebSRC-Baseline",
+        "association_url": "https://github.com/X-LANCE/WebSRC-Baseline",
+        "verified": true,
+        "paper_specific": true
+      }
+    ]
+  },
+  "https://openalex.org/W3170698273": {
+    "github": [
+      {
+        "url": "https://github.com/WowCZ/shadowgnn",
+        "association_url": "https://github.com/WowCZ/shadowgnn",
+        "verified": true,
+        "paper_specific": true
+      }
+    ]
+  },
+  "https://openalex.org/W4389519829": {
+    "github": [
+      {
+        "url": "https://github.com/X-LANCE/text2sql-GPT",
+        "association_url": "https://github.com/X-LANCE/text2sql-GPT",
+        "verified": true,
+        "paper_specific": true
+      }
+    ]
+  },
+  "https://openalex.org/W2963641152": {
+    "github": [
+      {
+        "url": "https://github.com/renll/StateNet",
+        "association_url": "https://github.com/renll/StateNet",
+        "verified": true,
+        "paper_specific": true
+      }
+    ]
+  },
+  "https://openalex.org/W4385574370": {
+    "github": [
+      {
+        "url": "https://github.com/X-LANCE/META-GUI-baseline",
+        "association_url": "https://github.com/X-LANCE/META-GUI-baseline",
+        "verified": true,
+        "paper_specific": true
+      }
+    ]
+  },
+  "https://openalex.org/W4412945617": {
+    "github": [
+      {
+        "url": "https://github.com/SWivid/F5-TTS",
+        "association_url": "https://github.com/SWivid/F5-TTS",
+        "verified": true,
+        "paper_specific": true,
+        "downstream": [
+          {
+            "url": "https://github.com/niknah/ComfyUI-F5-TTS/blob/main/README.md",
+            "key": "niknah/comfyui-f5-tts",
+            "verified": true,
+            "independent": true
+          }
+        ]
+      }
+    ],
+    "huggingface": [
+      {
+        "url": "https://huggingface.co/SWivid/F5-TTS",
+        "association_url": "https://huggingface.co/SWivid/F5-TTS/blob/main/README.md",
+        "verified": true,
+        "paper_specific": true,
+        "downstream": [
+          {
+            "url": "https://huggingface.co/benjamin-paine/fairytaler/blob/main/README.md",
+            "key": "benjamin-paine/fairytaler",
+            "verified": true,
+            "independent": true
+          }
+        ]
+      }
+    ]
+  },
+  "https://openalex.org/W4417287138": {
+    "github": [
+      {
+        "url": "https://github.com/ddlBoJack/MMAR",
+        "association_url": "https://github.com/ddlBoJack/MMAR",
+        "verified": true,
+        "paper_specific": true
+      }
+    ],
+    "huggingface": [
+      {
+        "url": "https://huggingface.co/datasets/BoJack/MMAR",
+        "association_url": "https://github.com/ddlBoJack/MMAR/blob/main/README.md",
+        "verified": true,
+        "paper_specific": true
+      }
+    ]
+  },
+  "https://openalex.org/W4392904491": {
+    "github": [
+      {
+        "url": "https://github.com/X-LANCE/VoiceFlow-TTS",
+        "association_url": "https://github.com/X-LANCE/VoiceFlow-TTS",
+        "verified": true,
+        "paper_specific": true
+      }
+    ]
+  },
+  "https://openalex.org/W1006777433": {
+    "award": [
+      {
+        "url": "https://www.isca-speech.org/ISCA-Awards",
+        "name": "ISCA Award for Best Paper published in Speech Communication (2014–2018)",
+        "level": "full",
+        "verified": true,
+        "paper_specific": true
+      }
+    ]
+  }
+}

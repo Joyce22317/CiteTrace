@@ -1,0 +1,619 @@
+{
+  "王瑞": {
+    "scanned": 43,
+    "candidates": [
+      {
+        "id": "https://openalex.org/W4392616472",
+        "title": "Exploring Human-Like Translation Strategy with Large Language Models",
+        "cited": 295,
+        "available": 71,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2998665041",
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+        "cited": 221,
+        "available": 80,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3049491733",
+        "title": "A Survey of Domain Adaptation for Machine Translation",
+        "cited": 184,
+        "available": 34,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2756978580",
+        "title": "Instance Weighting for Neural Machine Translation Domain Adaptation",
+        "cited": 160,
+        "available": 80,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2995558462",
+        "title": "Neural Machine Translation with Universal Visual Representation",
+        "cited": 151,
+        "available": 80,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2740743644",
+        "title": "Sentence Embedding for Neural Machine Translation Domain Adaptation",
+        "cited": 113,
+        "available": 26,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2768763386",
+        "title": "Syntax-Directed Attention for Neural Machine Translation",
+        "cited": 95,
+        "available": 17,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3024566755",
+        "title": "Machine Reading Comprehension: The Role of Contextualized Language Models and Beyond",
+        "cited": 80,
+        "available": 6,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2995460523",
+        "title": "Data-dependent Gaussian Prior Objective for Language Generation",
+        "cited": 76,
+        "available": 10,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2758137671",
+        "title": "Neural Machine Translation with Source Dependency Representation",
+        "cited": 71,
+        "available": 13,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2768231593",
+        "title": "A Neural Approach to Source Dependence Based Context Model for Statistical Machine Translation",
+        "cited": 70,
+        "available": 6,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2969696767",
+        "title": "Neural Machine Translation With Sentence-Level Topic Context",
+        "cited": 57,
+        "available": 6,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2803739890",
+        "title": "Sentence Selection and Weighting for Neural Machine Translation Domain Adaptation",
+        "cited": 52,
+        "available": 11,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2950037171",
+        "title": "Lattice-Based Transformer Encoder for Neural Machine Translation",
+        "cited": 52,
+        "available": 9,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2950428495",
+        "title": "Unsupervised Bilingual Word Embedding Agreement for Unsupervised Neural Machine Translation",
+        "cited": 40,
+        "available": 5,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2998335012",
+        "title": "Explicit Sentence Compression for Neural Machine Translation",
+        "cited": 38,
+        "available": 11,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2888196092",
+        "title": "Exploring Recombination for Efficient Decoding of Neural Machine Translation",
+        "cited": 35,
+        "available": 5,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2155173537",
+        "title": "Bilingual Continuous-Space Language Model Growing for Statistical Machine Translation",
+        "cited": 33,
+        "available": 6,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3011573365",
+        "title": "Syntax-aware Transformer Encoder for Neural Machine Translation",
+        "cited": 30,
+        "available": 3,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3103544486",
+        "title": "Reference Language based Unsupervised Neural Machine Translation",
+        "cited": 28,
+        "available": 3,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2963949210",
+        "title": "Dynamic Sentence Sampling for Efficient Training of Neural Machine Translation",
+        "cited": 27,
+        "available": 7,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2971254483",
+        "title": "NICT’s Unsupervised Neural and Statistical Machine Translation Systems for the WMT19 News Translation Task",
+        "cited": 27,
+        "available": 3,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3122073869",
+        "title": "Modeling Future Cost for Neural Machine Translation",
+        "cited": 25,
+        "available": 3,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2963329925",
+        "title": "NICT’s Neural and Statistical Machine Translation Systems for the WMT18 News Translation Task",
+        "cited": 23,
+        "available": 7,
+        "source": "openalex"
+      }
+    ]
+  },
+  "陈露": {
+    "scanned": 38,
+    "candidates": [
+      {
+        "id": "https://openalex.org/W3175488485",
+        "title": "LGESQL: Line Graph Enhanced Text-to-SQL Model with Mixed Local and Non-Local Relations",
+        "cited": 275,
+        "available": 80,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2998228050",
+        "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+        "cited": 175,
+        "available": 80,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2963641152",
+        "title": "Towards Universal Dialogue State Tracking",
+        "cited": 170,
+        "available": 26,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W4389519829",
+        "title": "ACT-SQL: In-Context Learning for Text-to-SQL with Automatically-Generated Chain-of-Thought",
+        "cited": 148,
+        "available": 13,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3121976951",
+        "title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+        "cited": 146,
+        "available": 80,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W4385574370",
+        "title": "META-GUI: Towards Multi-modal Conversational Agents on Mobile GUI",
+        "cited": 128,
+        "available": 9,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3170698273",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+        "cited": 79,
+        "available": 77,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3106495716",
+        "title": "Efficient Context and Schema Fusion Networks for Multi-Domain Dialogue State Tracking",
+        "cited": 72,
+        "available": 30,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3035490055",
+        "title": "Neural Graph Matching Networks for Chinese Short Text Matching",
+        "cited": 65,
+        "available": 8,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3132831312",
+        "title": "LET: Linguistic Knowledge Enhanced Graph Transformer for Chinese Short Text Matching",
+        "cited": 59,
+        "available": 3,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2946824041",
+        "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+        "cited": 52,
+        "available": 50,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3034475786",
+        "title": "Unsupervised Dual Paraphrasing for Two-stage Semantic Parsing",
+        "cited": 52,
+        "available": 3,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2759104452",
+        "title": "Agent-Aware Dropout DQN for Safe and Efficient On-line Dialogue Policy Learning",
+        "cited": 48,
+        "available": 4,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2882101086",
+        "title": "Structured Dialogue Policy with Graph Neural Networks",
+        "cited": 36,
+        "available": 15,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3174921180",
+        "title": "Decoupled Dialogue Modeling and Semantic Parsing for Multi-Turn Text-to-SQL",
+        "cited": 27,
+        "available": 10,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W4319982568",
+        "title": "DIR: A Large-Scale Dialogue Rewrite Dataset for Cross-Domain Conversational Text-to-SQL",
+        "cited": 11,
+        "available": 4,
+        "source": "openalex"
+      }
+    ]
+  },
+  "俞凯": {
+    "scanned": 100,
+    "candidates": [
+      {
+        "id": "https://openalex.org/W4412945617",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+        "cited": 764,
+        "available": 75,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2515753980",
+        "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+        "cited": 377,
+        "available": 79,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3175488485",
+        "title": "LGESQL: Line Graph Enhanced Text-to-SQL Model with Mixed Local and Non-Local Relations",
+        "cited": 275,
+        "available": 80,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W4417287138",
+        "title": "MMAR: A Challenging Benchmark for Deep Reasoning in Speech, Audio, Music, and Their Mix",
+        "cited": 249,
+        "available": 3,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3010925296",
+        "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+        "cited": 198,
+        "available": 80,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2998228050",
+        "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+        "cited": 175,
+        "available": 80,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W1006777433",
+        "title": "Deep feature for text-dependent speaker verification",
+        "cited": 174,
+        "available": 19,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2963641152",
+        "title": "Towards Universal Dialogue State Tracking",
+        "cited": 170,
+        "available": 26,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W4389519829",
+        "title": "ACT-SQL: In-Context Learning for Text-to-SQL with Automatically-Generated Chain-of-Thought",
+        "cited": 148,
+        "available": 13,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3121976951",
+        "title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+        "cited": 146,
+        "available": 80,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W4385574370",
+        "title": "META-GUI: Towards Multi-modal Conversational Agents on Mobile GUI",
+        "cited": 128,
+        "available": 9,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2888968865",
+        "title": "Angular Softmax for Short-Duration Text-independent Speaker Verification",
+        "cited": 111,
+        "available": 19,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2406778302",
+        "title": "Multi-task learning for text-dependent speaker verification",
+        "cited": 105,
+        "available": 9,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W4392904491",
+        "title": "VoiceFlow: Efficient Text-To-Speech with Rectified Flow Matching",
+        "cited": 100,
+        "available": 6,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W4412888872",
+        "title": "SLAM-Omni: Timbre-Controllable Voice Interaction System with Single-Stage Training",
+        "cited": 90,
+        "available": 4,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2401839215",
+        "title": "Robust deep feature for spoofing detection — the SJTU system for ASVspoof 2015 challenge",
+        "cited": 85,
+        "available": 5,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W4412886767",
+        "title": "GigaSpeech 2: An Evolving, Large-Scale and Multi-domain ASR Corpus for Low-Resource Languages with Automated Crawling, Transcription and Refinement",
+        "cited": 82,
+        "available": 3,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2533075636",
+        "title": "Deep features for automatic spoofing detection",
+        "cited": 80,
+        "available": 4,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3170698273",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+        "cited": 79,
+        "available": 77,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2888930363",
+        "title": "Knowledge Distillation for Sequence Model",
+        "cited": 77,
+        "available": 4,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2916103538",
+        "title": "Audio Caption: Listen and Tell",
+        "cited": 77,
+        "available": 5,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W4393147067",
+        "title": "UniCATS: A Unified Context-Aware Text-to-Speech Framework with Contextual VQ-Diffusion and Vocoding",
+        "cited": 76,
+        "available": 6,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W4226132755",
+        "title": "VQTTS: High-Fidelity Text-to-Speech Synthesis with Self-Supervised VQ Acoustic Feature",
+        "cited": 75,
+        "available": 8,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3049278490",
+        "title": "Data Augmentation Using Deep Generative Models for Embedding Based Speaker Recognition",
+        "cited": 72,
+        "available": 4,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3106495716",
+        "title": "Efficient Context and Schema Fusion Networks for Multi-Domain Dialogue State Tracking",
+        "cited": 72,
+        "available": 30,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W4376653645",
+        "title": "Mobile-Env: Building Qualified Evaluation Benchmarks for LLM-GUI Interaction",
+        "cited": 72,
+        "available": 6,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2810350850",
+        "title": "Investigating Raw Wave Deep Neural Networks for End-to-End Speaker Spoofing Detection",
+        "cited": 68,
+        "available": 4,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2963106169",
+        "title": "Semantic Parsing with Dual Learning",
+        "cited": 68,
+        "available": 7,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2797187289",
+        "title": "Adaptive Very Deep Convolutional Residual Network for Noise Robust Speech Recognition",
+        "cited": 65,
+        "available": 5,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3035490055",
+        "title": "Neural Graph Matching Networks for Chinese Short Text Matching",
+        "cited": 65,
+        "available": 8,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2972743990",
+        "title": "On the Usage of Phonetic Information for Text-Independent Speaker Embedding Extraction",
+        "cited": 64,
+        "available": 6,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3132831312",
+        "title": "LET: Linguistic Knowledge Enhanced Graph Transformer for Chinese Short Text Matching",
+        "cited": 59,
+        "available": 3,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2971124188",
+        "title": "Data Augmentation with Atomic Templates for Spoken Language Understanding",
+        "cited": 57,
+        "available": 6,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2946824041",
+        "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+        "cited": 52,
+        "available": 50,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3034475786",
+        "title": "Unsupervised Dual Paraphrasing for Two-stage Semantic Parsing",
+        "cited": 52,
+        "available": 3,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W4408355207",
+        "title": "VALL-T: Decoder-Only Generative Transducer for Robust and Decoding-Controllable Text-to-Speech",
+        "cited": 52,
+        "available": 5,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2397947827",
+        "title": "Very deep convolutional neural networks for LVCSR",
+        "cited": 51,
+        "available": 10,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3135006803",
+        "title": "Revisiting the Statistics Pooling Layer in Deep Speaker Embedding Learning",
+        "cited": 51,
+        "available": 10,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3015611708",
+        "title": "Investigation of Specaugment for Deep Speaker Embedding Learning",
+        "cited": 49,
+        "available": 7,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2759104452",
+        "title": "Agent-Aware Dropout DQN for Safe and Efficient On-line Dialogue Policy Learning",
+        "cited": 48,
+        "available": 4,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2936733796",
+        "title": "Knowledge Distillation for Small Foot-print Deep Speaker Embedding",
+        "cited": 46,
+        "available": 7,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W2882101086",
+        "title": "Structured Dialogue Policy with Graph Neural Networks",
+        "cited": 36,
+        "available": 15,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3174921180",
+        "title": "Decoupled Dialogue Modeling and Semantic Parsing for Multi-Turn Text-to-SQL",
+        "cited": 27,
+        "available": 10,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W3015737406",
+        "title": "Channel Invariant Speaker Embedding Learning with Joint Multi-Task and Adversarial Training",
+        "cited": 25,
+        "available": 3,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W4415540898",
+        "title": "Pseudo-Autoregressive Neural Codec Language Models for Efficient Zero-Shot Text-to-Speech Synthesis",
+        "cited": 23,
+        "available": 3,
+        "source": "openalex"
+      },
+      {
+        "id": "https://openalex.org/W4319982568",
+        "title": "DIR: A Large-Scale Dialogue Rewrite Dataset for Cross-Domain Conversational Text-to-SQL",
+        "cited": 11,
+        "available": 4,
+        "source": "openalex"
+      }
+    ]
+  }
+}
